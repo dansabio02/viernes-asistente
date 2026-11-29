@@ -295,14 +295,17 @@ function preferenciaTrato() {
 }
 function setEstado(e) {
   const body = document.body; body.setAttribute("data-state", e);
-  const st = $("statusText"), sub = $("orbSub"), orb = $("orbStage");
-  if (st) st.textContent = e === "listening" ? "ESCUCHANDO" : e === "speaking" ? "HABLANDO" : "EN ESPERA";
+  const sub = $("orbSub"), micBtn = $("btnMic");
   if (sub) {
     const enConversacion = cfg.escuchaModo === "conversacion" && Date.now() - ultimaRespuesta < VENTANA_CONVERSACION;
-    sub.textContent = e === "listening" ? (enConversacion ? "CONVERSACIÓN CONTINUA (no hace falta «Viernes»)" : "MICRÓFONO ACTIVO") : e === "speaking" ? "RESPONDIENDO…" : "SISTEMA EN ESPERA";
+    sub.textContent = e === "listening" ? (enConversacion ? "CONVERSACIÓN CONTINUA" : "MICRÓFONO ACTIVO") : e === "speaking" ? "RESPONDIENDO…" : "SISTEMA EN ESPERA";
   }
-  if (orb) orb.classList.toggle("active", e !== "standby");
-  const btn = $("btnStop"); if (btn) btn.disabled = e !== "speaking";
+  // Clases en el botón de micrófono para estilo visual del reactor
+  if (micBtn) {
+    micBtn.classList.remove("listening", "speaking");
+    if (e === "listening") micBtn.classList.add("listening");
+    if (e === "speaking") micBtn.classList.add("speaking");
+  }
   // Eco propio: mientras VIERNES habla el oído no contará esos marcos como voz externa
   if (VE) VE.escucharMudo(e === "speaking");
 }
@@ -709,6 +712,29 @@ function procesarVoz(texto) {
   // su propia voz, pero no tanto que corte una respuesta rápida del jefe.
   if (Date.now() - finHablaTime < 400) return;
   const n = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+
+  // ── NAVEGACIÓN WEB ──
+  // Detectar peticiones de búsqueda/navegación en internet
+  const nWeb = n.trim();
+  const palabrasWeb = ["busca","buscar","búscame","buscame","encuentra","encuentrame","busca en","busca en internet","busca en la web","ve a","vete a","abre la web","abre en","navega","qué dice","lee la web","lee esta página","investiga"];
+  const esWeb = palabrasWeb.some(p => nWeb.startsWith(p)) || nWeb.includes("en internet") || nWeb.includes("en la web");
+  if (esWeb && window.webNavegar) {
+    // Quitar palabras de activación si las hay
+    let consulta = nWeb;
+    const w = cfg.wakeWords.split(",").map(s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+    for (const wake of w) {
+      if (consulta.startsWith(wake + " ")) consulta = consulta.slice(wake.length + 1).trim();
+    }
+    // Quitar palabras de búsqueda iniciales
+    for (const p of ["busca","buscar","búscame","buscame","encuentra","encuentrame","busca en internet","busca en la web","ve a","vete a","abre la web","abre en","navega"]) {
+      if (consulta.startsWith(p + " ")) consulta = consulta.slice(p.length + 1).trim();
+    }
+    if (consulta) {
+      log("Navegación web: " + consulta, "ok");
+      webNavegar(consulta);
+      return;
+    }
+  }
 
   // ── COMPUERTA ACÚSTICA (oído frontal) ──
   // Solo se acepta lo que el oído frontal clasifique como voz HUMANA
@@ -2622,143 +2648,30 @@ function actualizarPassEstado() {
   else { el.textContent = "Estado: 🔒 bloqueado"; el.style.color = "var(--red)"; }
 }
 
+/* ==== AJUSTES (solo elementos que existen en el nuevo HTML) ==== */
 function bindAjustes() {
-  const map = {
-    setProvider: v => cfg.provider = v, setApiKey: v => cfg.apiKey = v,
-    setModel: v => cfg.model = v, setReasoning: v => cfg.reasoning = v,
-    setGroqVisionModel: v => cfg.groqVisionModel = v, setMaxTokens: v => cfg.maxTokens = parseInt(v)||4096,
-    setWebSearch: v => cfg.webSearch = v, setXSearch: v => cfg.xSearch = v,
-    setVoiceEngine: v => cfg.voiceEngine = v, setXaiVoice: v => cfg.xaiVoice = v,
-    setXaiLang: v => cfg.xaiLang = v, setBrowserVoice: v => cfg.browserVoice = v, setTtsVoz: v => cfg.ttsVoz = v,
-    setUserName: v => cfg.userName = v, setAltName: v => cfg.altName = v,
-    setWakeWords: v => cfg.wakeWords = v, setLanguage: v => { cfg.language = v; if (recognition) recognition.lang = v; },
-    setImageDetail: v => cfg.imageDetail = v, setMaxImage: v => cfg.maxImage = v,
-    setConnectionMode: v => cfg.connectionMode = v, setBaseUrl: v => cfg.baseUrl = v, setProxyBase: v => cfg.proxyBase = v
-  };
-  for (const [id, fn] of Object.entries(map)) {
-    const el = $(id); if (!el) continue;
-    el.addEventListener("change", () => { fn(el.value); save(); });
-  }
-  const checks = { setAutoSpeak:"autoSpeak", setSounds:"sounds", setHandsFree:"handsFree", setAutoStartMic:"autoStartMic", setAutoAttach:"autoAttach", setMirror:"mirror", setMemory:"memory", setRememberKey:"rememberKey", setPreferServerKey:"preferServerKey" };
-  for (const [id, key] of Object.entries(checks)) {
-    const el = $(id); if (!el) continue;
-    el.addEventListener("change", () => { cfg[key] = el.checked; save(); });
-  }
-  // Escucha continua: modo estructural (palabra de activación) o libre
-  const sModoW = $("setEscuchaModo");
-  if (sModoW) sModoW.addEventListener("change", () => {
-    cfg.escuchaModo = sModoW.value; save();
-    try { localStorage.setItem("viernes_escucha_modo_set", "1"); } catch (e) {}
-    const txt = sModoW.value === "libre" ? "atiende todo lo que se hable"
-      : sModoW.value === "conversacion" ? "conversación continua tras responder (45 s)"
-      : "solo con «Viernes»";
-    log("Escucha continua: " + txt, "ok");
-  });
-  // Oído personal (Voice ID): interruptor, rigor, enseñar y borrar
-  const vzOnW = $("setVozId");
-  if (vzOnW) vzOnW.addEventListener("change", () => {
-    try { localStorage.setItem("viernes_vozid_on", vzOnW.checked ? "1" : "0"); } catch (e) {}
-    // Al activar, limpiar cualquier válvula colgada para empezar con el rigor del usuario
-    if (vzOnW.checked) {
-      try { localStorage.removeItem("viernes_vozid_valvula_hasta"); } catch (e) {}
-      if (window.ViernesVozId) { ViernesVozId.quitarValvula(); }
-    }
-    if (vzOnW.checked && window.ViernesVozId) {
-      toast("Preparando el oído personal…");
-      ViernesVozId.iniciar(false).then(() => { log("Oído personal activado — el micrófono auxiliar se abrirá al verificar", "ok"); refrescarVozIdEstado(); });
-    } else if (window.ViernesVozId) { ViernesVozId.cerrar(); log("Oído personal desactivado", "warn"); }
-    refrescarVozIdEstado();
-  });
-  const vzUmW = $("setVozIdUmbral");
-  if (vzUmW) vzUmW.addEventListener("change", () => { try { localStorage.setItem("viernes_vozid_umbral", vzUmW.value); } catch (e) {} refrescarVozIdEstado(); });
-  const vzEnW = $("btnVozIdEnsenar");
-  if (vzEnW) vzEnW.addEventListener("click", ensenarVozUI);
-  const vzBoW = $("btnVozIdBorrar");
-  if (vzBoW) vzBoW.addEventListener("click", () => {
-    if (!window.ViernesVozId) return;
-    ViernesVozId.borrar(); log("Perfil de voz borrado", "warn"); toast("Su voz quedó borrada del teléfono."); refrescarVozIdEstado();
-  });
-  // Oído anti-ruido (Echo): interruptor propio (localStorage viernes_escucha_cfg)
-  const btnRec = $("btnAgregarRec");
-  if (btnRec) btnRec.addEventListener("click", agregarRecordatorioUI);
-  renderRecordatorios();
-  sincronizarNativo();
-  const soWire = $("setOido");
-  if (soWire) soWire.addEventListener("change", () => {
-    try { localStorage.setItem("viernes_escucha_cfg", JSON.stringify({ apagado: !soWire.checked })); } catch (e) {}
-    if (soWire.checked) {
-      oidoCaidoSesion = false;
-      try { localStorage.removeItem("viernes_oido_bloqueado"); } catch (e) {}
-      if (listening && VE) VE.abrir().then((ok) => { if (ok) log("Oído anti-ruido activado", "ok"); });
-      log("Oído anti-ruido (Echo) activado", "ok");
-    } else {
-      if (VE) VE.cerrar();
-      log("Oído anti-ruido desactivado — la escucha básica sigue", "warn");
-    }
-  });
-  const ranges = { setRate:"rate", setPitch:"pitch", setFollowUp:"followUp" };
-  for (const [id, key] of Object.entries(ranges)) {
-    const el = $(id); if (!el) continue;
-    el.addEventListener("input", () => { cfg[key] = parseFloat(el.value)||0; save(); });
-  }
-  $("setRate").addEventListener("input", () => $("rateValue").textContent = cfg.rate.toFixed(2)+"×");
-  $("setPitch").addEventListener("input", () => $("pitchValue").textContent = cfg.pitch.toFixed(2));
-  $("setFollowUp").addEventListener("input", () => $("followUpValue").textContent = cfg.followUp+" s");
+  // Motor de voz: solo si existe el selector (en Ajustes, oculto en modo reactor)
   const sMotorW = $("setMotorVoz");
   if (sMotorW) sMotorW.addEventListener("change", () => {
     cfg.motorVoz = sMotorW.value; save();
     log("Motor de voz: " + (sMotorW.value === "vosk" ? "Vosk (offline)" : "Google Web Speech"), "ok");
   });
-  // tabs
-  document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
-    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-    document.querySelectorAll(".settings-panel").forEach(x => x.classList.remove("active"));
-    t.classList.add("active");
-    const p = document.querySelector(`.settings-panel[data-panel="${t.dataset.tab}"]`);
-    if (p) p.classList.add("active");
-  }));
-  $("btnTestApi").addEventListener("click", async () => {
-    const res = $("apiTestResult"); res.textContent = "Probando…";
-    try { const r = await groqChat([{ role: "user", content: "ok" }]); res.textContent = "✅ OK"; res.style.color = "var(--green)"; }
-    catch (e) { res.textContent = "❌ " + e.message; res.style.color = "var(--red)"; }
+  // Botón de navegación web
+  const btnWeb = $("btnWeb");
+  if (btnWeb) btnWeb.addEventListener("click", async () => {
+    const texto = prompt("¿Qué desea buscar o navegar en la web?");
+    if (texto) await webNavegar(texto);
   });
-  $("btnClearKey").addEventListener("click", () => { cfg.apiKey = ""; $("setApiKey").value = ""; save(); log("Clave borrada","warn"); });
-  $("btnTestVoice").addEventListener("click", () => hablar("Hola " + cfg.userName + ", soy Viernes."));
-  $("btnExportData").addEventListener("click", () => { const b = new Blob([JSON.stringify({cfg,historial},null,2)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="viernes_datos.json"; a.click(); });
-  $("btnClearHistory").addEventListener("click", () => { historial = []; localStorage.removeItem("viernes_hist"); log("Historial borrado","ok"); });
-  $("btnResetAll").addEventListener("click", () => { if (confirm("¿Restaurar todo?")) { localStorage.removeItem("viernes_cfg"); localStorage.removeItem("viernes_hist"); location.reload(); } });
-  $("setKeyToggle").addEventListener("click", () => { const i = $("setApiKey"); i.type = i.type === "password" ? "text" : "password"; });
-  // Bloqueo por frase secreta
-  const pl = $("setPassLock");
-  if (pl) pl.addEventListener("change", () => { cfg.passLock = pl.checked; save(); actualizarPassEstado(); });
-  const pp = $("setPassphrase");
-  if (pp) pp.addEventListener("change", () => { cfg.passphrase = pp.value.trim(); save(); });
-  const pt = $("setPassTimeout");
-  if (pt) pt.addEventListener("input", () => { cfg.passTimeout = parseInt(pt.value) || 10; const o = $("passTimeoutValue"); if (o) o.textContent = cfg.passTimeout + " min"; save(); });
 }
 
-/* ==== OÍDO PERSONAL (Voice ID) — interfaz en Ajustes ==== */
+/* ==== OÍDO PERSONAL (Voice ID) — funciones sin UI en modo reactor ==== */
 function refrescarVozIdEstado() {
-  const el = $("vozIdEstado"); if (!el || !window.ViernesVozId) return;
-  const e = ViernesVozId.estado();
-  if (!e.encendido) { el.textContent = "Estado: desactivado"; el.style.color = "var(--muted)"; return; }
-  if (!e.tienePerfil) { el.textContent = "Estado: active y enseñe su voz (3 muestras)"; el.style.color = "var(--amber, orange)"; return; }
-  if (e.valvulaActiva) {
-    const restante = Math.ceil((e.valvulaHasta - Date.now()) / 60000);
-    el.innerHTML = "Estado: <b>VÁLVULA ACTIVA</b> — rigor bajado a Laxo (" + restante + " min restantes). <button id=\"btnVozIdReensenar\" style=\"background:none;border:none;color:var(--green);cursor:pointer;margin-left:8px\">Re-enseñar mi voz</button>";
-    const btn = $("btnVozIdReensenar");
-    if (btn && !btn._vzid_wired) { btn._vzid_wired = true; btn.addEventListener("click", ensenarVozUI); }
-    el.style.color = "var(--amber, orange)";
-    return;
-  }
-  el.textContent = "Estado: activo — su voz inscrita (" + e.nMuestras + " muestras, " + new Date(e.fecha).toLocaleDateString("es-MX") + ")";
-  el.style.color = "var(--green)";
+  // Sin elemento de estado en modo reactor; se mantiene por compatibilidad
 }
 async function ensenarVozUI() {
   if (!window.ViernesVozId) return;
   if (speaking) { toast("Espere a que termine de hablar y vuelva a intentarlo."); return; }
   try { localStorage.setItem("viernes_vozid_on", "1"); } catch (e) {}
-  const so = $("setVozId"); if (so) so.checked = true;
   toast("Preparando el oído personal…");
   const r = await ViernesVozId.enseniar((i, ms, reintento) => {
     toast((reintento ? "Otra vez — " : "") + "Muestra " + i + " de 3: hable normal unos 5 segundos…");
@@ -2770,52 +2683,12 @@ async function ensenarVozUI() {
     log("Oído personal: " + r.error, "error");
     toast("No pude aprender su voz: " + r.error);
   }
-  refrescarVozIdEstado();
 }
 
-/* ==== RECONOCIMIENTO DE HABLANTE (Picovoice Eagle) ==== */
+/* ==== RECONOCIMIENTO DE HABLANTE (Picovoice Eagle) — sin UI en modo reactor ==== */
 function initEagleUI() {
   if (!window.ViernesVoice) return;
-  const V = window.ViernesVoice;
-  const res = (txt, ok) => { const el = $("pvResultado"); if (el) { el.textContent = txt; el.style.color = ok ? "var(--green)" : "var(--red)"; } };
-  const keyInput = $("pvAccessKey");
-  if (keyInput) {
-    keyInput.value = V.getAccessKey();
-    keyInput.addEventListener("change", () => V.setAccessKey(keyInput.value.trim()));
-  }
-  window.renderVoces = () => {
-    const cont = $("pvVoces"); if (!cont) return;
-    const perfiles = V.getPerfiles();
-    const nombres = Object.keys(perfiles);
-    cont.innerHTML = nombres.length
-      ? nombres.map(n => `<span style="background:rgba(72,233,255,.1);border:1px solid var(--border);border-radius:6px;padding:4px 10px;margin:4px 6px 0 0;display:inline-flex;align-items:center;gap:8px">${n}<button onclick="window.ViernesVoice.borrarPerfil('${n}');window.renderVoces()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px">✕</button></span>`).join("")
-      : "<span style='color:var(--muted)'>Sin voces inscritas</span>";
-  };
-  window.renderVoces();
-  const btnIns = $("btnInscribirVoz");
-  if (btnIns) btnIns.addEventListener("click", async () => {
-    const nombre = ($("pvNombre") && $("pvNombre").value) || "Señor Daniel";
-    res("Grabando 15 s… hable con naturalidad.", true);
-    try { const pct = await V.inscribirVoz(nombre, 15); res("✅ Voz de " + nombre + " inscrita (" + pct + "%)", true); window.renderVoces(); }
-    catch (e) { res("❌ " + e.message, false); }
-  });
-  const btnVer = $("btnVerificarVoz");
-  if (btnVer) btnVer.addEventListener("click", async () => {
-    res("Grabando 5 s…", true);
-    try {
-      const r = await V.verificarVoz(5);
-      if (r && r.score > 0.5) res("✅ Voz reconocida: " + r.nombre + " (" + Math.round(r.score*100) + "%)", true);
-      else res("⚠️ Voz no reconocida (puntaje bajo)", false);
-    } catch (e) { res("❌ " + e.message, false); }
-  });
-  const btnTest = $("btnAutotestVoz");
-  if (btnTest) btnTest.addEventListener("click", async () => {
-    res("Ejecutando autoprueba…", true);
-    try {
-      const t = await V.autotest();
-      res(t.ok ? "✅ Autoprueba OK" : "❌ " + t.pasos.map(p => p.txt).join(" · "), t.ok);
-    } catch (e) { res("❌ " + e.message, false); }
-  });
+  // Sin UI en modo reactor; las funciones siguen disponibles vía código
 }
 
 /* ==== STARFIELD + ORB ==== */
@@ -2970,28 +2843,21 @@ function brainNetwork() {
 function init() {
   try { Object.assign(cfg, JSON.parse(localStorage.getItem("viernes_cfg") || "{}")); } catch (e) {}
   // Migración: por defecto ahora es conversación continua (tipo Gemini).
-  // Si el cfg guardado trae el modo anterior "despertar", se actualiza.
-  // Si el usuario nunca eligió el modo (sin flag de configuración), se fuerza
-  // "conversacion" para que no tenga que decir «Viernes» cada vez.
   if (cfg.escuchaModo === "despertar") cfg.escuchaModo = "conversacion";
   if (!localStorage.getItem("viernes_escucha_modo_set")) {
     cfg.escuchaModo = "conversacion";
   }
   // Migración: forzar motor de voz a Vosk (offline) para evitar error de red
-  // del Web Speech API de Google. Si el cfg guardado tiene "webspeech",
-  // se cambia a "vosk" automáticamente.
   if (cfg.motorVoz === "webspeech") cfg.motorVoz = "vosk";
   // Migración única: actualizar cerebro guardado por versiones anteriores
-  // (20B/medio/4096 → 120B/alto/8192). Se respeta una clave personalizada.
   try {
     const mig = localStorage.getItem("viernes_mig");
     if (mig !== "3") {
-      if (mig !== "2") { // migración antigua: cerebro 20B → 120B
+      if (mig !== "2") {
         if (cfg.model === "openai/gpt-oss-20b") cfg.model = "openai/gpt-oss-120b";
         if (cfg.reasoning === "medium") cfg.reasoning = "high";
         if (cfg.maxTokens === 4096) cfg.maxTokens = 8192;
       }
-      // migración 3: el modelo de visión qwen no existe → llama-4-scout (visión real de Groq)
       if (/qwen/.test(cfg.groqVisionModel || "")) cfg.groqVisionModel = "meta-llama/llama-4-scout-17b-16e-instruct";
       localStorage.setItem("viernes_mig", "3");
       save();
@@ -2999,83 +2865,32 @@ function init() {
   } catch (e) {}
   try { historial = JSON.parse(localStorage.getItem("viernes_hist") || "[]"); } catch (e) {}
   starfield(); brainNetwork(); actualizarReloj(); setInterval(actualizarReloj, 1000);
-  /* ── Chat de texto inferior (móvil: modo texto cuando no se puede usar voz) ── */
-  (function(){
-    const wrap = $("chatInputWrap");
-    const inp  = $("chatInput");
-    const btn  = $("chatSend");
-    const tog  = $("chatToggle");
-    if(!wrap || !inp || !btn || !tog) return;
-
-    let abierto = false;
-    tog.addEventListener("click", (e) => {
-      e.stopPropagation();
-      abierto = !abierto;
-      wrap.hidden = !abierto;
-      tog.setAttribute("aria-expanded", String(abierto));
-      if (abierto) {
-        try { inp.focus(); } catch (e) {}
-      }
-    });
-    // Enviar con Enter
-    inp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); enviarChat(); }
-    });
-    btn.addEventListener("click", enviarChat);
-    function enviarChat() {
-      const t = (inp.value || "").trim();
-      if (!t) return;
-      wrap.hidden = true; abierto = false;
-      tog.setAttribute("aria-expanded", "false");
-      inp.value = "";
-      enviarTexto(t);
-    }
-    // Cerrar al tocar fuera
-    document.addEventListener("click", (e) => {
-      if (abierto && !wrap.contains(e.target) && !tog.contains(e.target)) {
-        wrap.hidden = true; abierto = false;
-        tog.setAttribute("aria-expanded", "false");
-      }
-    });
-  })();
-
   aplicarUI(); bindAjustes(); initEagleUI(); initMailUI(); initOutlookUI();
-  // Base de memoria: local + espejo en la nube (sin pedir PIN aquí; el canal solo se usa si ya existe)
   if (Mi) { Mi.inicializar(); Mi.configurar((ruta) => { if (!pinNotas) throw new Error("sin pin"); return apiMemoria(ruta); }); }
-  // Memoria del servidor: subir notas pendientes y leer la bitácora de su ausencia
   if (pinNotas) { subirColaNotas().then((n) => { if (n) log("Notas pendientes subidas: " + n, "ok"); }); }
-  setTimeout(() => sincronizarBitacora(false), 2500); // deja respirar el arranque
-  // recordatorios hechos por el atajo (sin abrir la app) entran al motor local
+  setTimeout(() => sincronizarBitacora(false), 2500);
   setTimeout(() => sincronizarPendientes(false), 4000);
   setInterval(() => sincronizarPendientes(true), 5 * 60 * 1000);
-  // La clave vive en el Worker de Cloudflare: no se requiere onboarding.
   document.body.setAttribute("data-ready","true");
   iniciarReconocimiento(); // calienta el permiso (no arranca)
-  // listeners principales
-  $("btnPower").addEventListener("click", () => listening ? desactivarMicrofono() : activarMicrofono());
-  $("btnMic").addEventListener("click", () => listening ? desactivarMicrofono() : activarMicrofono());
-  $("btnStop").addEventListener("click", () => { hablarGen++; if (synth) synth.cancel(); if (audioActual) { try { audioActual.pause(); } catch (e) {} audioActual = null; } speaking = false; busy = false; setEstado(listening?"listening":"standby"); });
-  // (entró por voz, sale por voz: consola de texto retirada)
-  const bc = $("btnClear"); if (bc) bc.addEventListener("click", () => { historial = []; });
-  const bcx = $("btnImportClose"); if (bcx) bcx.addEventListener("click", () => { clearTimeout(impTimer); const el = $("importante"); if (el) el.classList.remove("open"); });
-  $("btnQuickVision").addEventListener("click", () => visionPregunta("Describe con detalle lo que ves."));
-  document.querySelectorAll(".vision-quick button").forEach(b => b.addEventListener("click", () => visionPregunta(b.dataset.visionPrompt)));
-  $("btnCameraToggle").addEventListener("click", toggleCamara);
-  $("btnCameraPlaceholder").addEventListener("click", toggleCamara);
-  $("btnSwitchCamera").addEventListener("click", () => toast("Cambio de cámara no disponible"));
-  $("btnScreenShare").addEventListener("click", async () => {
-    try { const s = await navigator.mediaDevices.getDisplayMedia({video:true}); $("camera").srcObject = s; $("cameraPlaceholder").hidden = true; document.body.classList.add("cam-on"); log("Pantalla compartida","ok"); }
-    catch (e) { log("Error pantalla: " + e.message, "error"); }
+  // listeners principales: solo botón de micrófono y navegación web
+  const btnMic = $("btnMic");
+  if (btnMic) btnMic.addEventListener("click", () => listening ? desactivarMicrofono() : activarMicrofono());
+  const btnPower = $("btnPower");
+  if (btnPower) btnPower.addEventListener("click", () => listening ? desactivarMicrofono() : activarMicrofono());
+  // Botón de navegación web
+  const btnWeb = $("btnWeb");
+  if (btnWeb) btnWeb.addEventListener("click", async () => {
+    const texto = prompt("¿Qué desea buscar o navegar en la web?");
+    if (texto) await webNavegar(texto);
   });
-  $("btnClearLog").addEventListener("click", () => $("log").innerHTML = "");
-  $("btnOpenSettings").addEventListener("click", () => abrirModal("settingsModal"));
-  $("btnCloseSettings").addEventListener("click", () => cerrarModal("settingsModal"));
-  $("btnSettingsDone").addEventListener("click", () => cerrarModal("settingsModal"));
-  $("btnHelp").addEventListener("click", () => abrirModal("helpModal"));
-  $("btnCloseHelp").addEventListener("click", () => cerrarModal("helpModal"));
-  const ha = $("helpAskUrl"); if (ha) ha.textContent = WORKER_URL + "/ask?texto=¿…?&pin=SU_PIN&raw=1";
+  // Cerrar alerta importante
+  const btnImportClose = $("btnImportClose");
+  if (btnImportClose) btnImportClose.addEventListener("click", () => {
+    const el = $("importante"); if (el) el.classList.remove("open");
+  });
   if (cfg.autoStartMic) setTimeout(activarMicrofono, 800);
-  log("VIERNES MARK IV iniciado", "ok");
+  log("VIERNES MARK V iniciado", "ok");
 }
 
 document.addEventListener("DOMContentLoaded", init);
