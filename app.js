@@ -374,10 +374,18 @@ function iniciarReconocimiento() {
     }
     let fin = "", inter = "", confSum = 0, confN = 0;
     for (let i = e.resultIndex; i < e.results.length; i++) {
-      const r = e.results[i]; if (r.isFinal) { fin += r[0].transcript + " "; if (r[0].confidence && r[0].confidence > 0) { confSum += r[0].confidence; confN++; } } else inter += r[0].transcript;
+      const r = e.results[i];
+      if (r.isFinal) {
+        fin += r[0].transcript + " ";
+        if (r[0].confidence && r[0].confidence > 0) { confSum += r[0].confidence; confN++; }
+      } else {
+        inter += r[0].transcript;
+        // Resultado intermedio: el usuario sigue hablando, marcar para no cortar
+        ultimoResultadoInterino = Date.now();
+      }
     }
-    // Mientras usted sigue hablando, la frase se acumula: solo se procesa tras una pausa
-    if (inter) programarVuelco();
+    // Solo procesar frases FINALes (isFinal). Los intermedios solo mantienen
+    // viva la ventana de voz para no cortar a medio decir.
     if (fin) acumularFinal(fin.trim(), confN ? confSum / confN : 0);
   };
   recognition.onerror = (e) => {
@@ -468,15 +476,27 @@ function acumularFinal(texto, conf) {
   } else bufferConf = 0, bufferConfN = 0;
   programarVuelco();
 }
-/* Umbral de silencio antes de procesar una frase. 350 ms era demasiado corto:
-   una pausa natural dentro de una frase hacía que Chrome enviara isFinal y
-   Viernes respondiera a medias. Ahora espera ~1 s sin ningún resultado del
-   reconocedor antes de volcar el buffer. */
-const SILENCIO_FRASE_MS = busy ? 1500 : 1000;
+/* Umbral de silencio antes de procesar una frase. 1 s era demasiado corto:
+   una pausa natural dentro de una frase (respirar, pensar entre palabras)
+   hacía que Chrome enviara isFinal y Viernes respondiera a medias. Ahora
+   espera 2 s sin ningún resultado final antes de volcar el buffer. Si
+   Viernes está pensando, esperamos 2,5 s para dar tiempo a que termine
+   de procesar la frase anterior. */
+const SILENCIO_FRASE_MS = busy ? 2500 : 2000;
+/* Ventana de voz activa: si hay resultados intermedios (sin isFinal) dentro
+   de este lapso, consideramos que el usuario sigue hablando y no cortamos
+   la frase aunque Chrome envíe isFinal prematuro. */
+const VENTANA_VOZ_ACTIVA_MS = 3000;
+let ultimoResultadoInterino = 0;
 function programarVuelco() {
   clearTimeout(bufferTimer);
-  // Fusión adaptativa: mientras Viernes piensa, Chrome suele partir más la frase — ventana más larga
-  bufferTimer = setTimeout(volcarBuffer, busy ? 1500 : 1000);
+  // Solo programar vuelco si hace suficiente tiempo desde el último resultado
+  // interino (evita cortar mientras el usuario sigue hablando).
+  const desdeUltimoInterino = Date.now() - ultimoResultadoInterino;
+  const espera = desdeUltimoInterino < VENTANA_VOZ_ACTIVA_MS
+    ? VENTANA_VOZ_ACTIVA_MS - desdeUltimoInterino + 500
+    : (busy ? 2500 : 2000);
+  bufferTimer = setTimeout(volcarBuffer, espera);
 }
 async function volcarBuffer() {
   const completo = (bufferFin || "").trim();
@@ -2957,6 +2977,10 @@ function init() {
   if (!localStorage.getItem("viernes_escucha_modo_set")) {
     cfg.escuchaModo = "conversacion";
   }
+  // Migración: forzar motor de voz a Vosk (offline) para evitar error de red
+  // del Web Speech API de Google. Si el cfg guardado tiene "webspeech",
+  // se cambia a "vosk" automáticamente.
+  if (cfg.motorVoz === "webspeech") cfg.motorVoz = "vosk";
   // Migración única: actualizar cerebro guardado por versiones anteriores
   // (20B/medio/4096 → 120B/alto/8192). Se respeta una clave personalizada.
   try {
