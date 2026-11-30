@@ -703,41 +703,14 @@ function compuertaVoz() {
 
 function procesarVoz(texto) {
   // Guardas: Viernes está hablando o acaba de hablar (eco del altavoz del teléfono).
-  // busy (pensando) NO bloquea: si Chrome parte la frase, el resto llega mientras piensa.
   if (speaking) return;
-  // 400 ms de anti-eco del altavoz del teléfono: suficiente para no tragarse
-  // su propia voz, pero no tanto que corte una respuesta rápida del jefe.
+  // 400 ms de anti-eco del altavoz del teléfono.
   if (Date.now() - finHablaTime < 400) return;
   const n = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 
-  // ── NAVEGACIÓN WEB ──
-  // Detectar peticiones de búsqueda/navegación en internet
-  const nWeb = n.trim();
-  const palabrasWeb = ["busca","buscar","búscame","buscame","encuentra","encuentrame","busca en","busca en internet","busca en la web","ve a","vete a","abre la web","abre en","navega","qué dice","lee la web","lee esta página","investiga"];
-  const esWeb = palabrasWeb.some(p => nWeb.startsWith(p)) || nWeb.includes("en internet") || nWeb.includes("en la web");
-  if (esWeb && window.webNavegar) {
-    // Quitar palabras de activación si las hay
-    let consulta = nWeb;
-    const w = cfg.wakeWords.split(",").map(s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
-    for (const wake of w) {
-      if (consulta.startsWith(wake + " ")) consulta = consulta.slice(wake.length + 1).trim();
-    }
-    // Quitar palabras de búsqueda iniciales
-    for (const p of ["busca","buscar","búscame","buscame","encuentra","encuentrame","busca en internet","busca en la web","ve a","vete a","abre la web","abre en","navega"]) {
-      if (consulta.startsWith(p + " ")) consulta = consulta.slice(p.length + 1).trim();
-    }
-    if (consulta) {
-      log("Navegación web: " + consulta, "ok");
-      webNavegar(consulta);
-      return;
-    }
-  }
-
   // ── COMPUERTA ACÚSTICA (oído frontal) ──
   // Solo se acepta lo que el oído frontal clasifique como voz HUMANA
-  // sostenida frente al micrófono: la TV, máquinas, portazos, copas y el
-  // eco del altavoz quedan fuera, igual que en el Echo. Si el oído no
-  // pudo abrirse (permiso/caso raro), la compuerta degrada silenciosa.
+  // sostenida frente al micrófono.
   if (!compuertaVoz()) {
     log("Escucha: descartado «" + String(texto).slice(0, 44) + "» — no era voz humana frente al mic", "warn");
     return;
@@ -746,10 +719,17 @@ function procesarVoz(texto) {
   const w = cfg.wakeWords.split(",").map(s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
   // Despertar estricto: la palabra debe ABRIR la frase (tolera UNA palabra
   // de cortesía antes) y se reconocen variantes fonéticas del micrófono.
-  // Un «…el viernes vamos…» en medio NO despierta a VIERNES.
   const wake = extraerDespertar(texto, n, w);
   const palabras = n.split(/\s+/).filter(Boolean);
-  if (Date.now() - ultimaRespuesta < cfg.followUp * 1000) { enviarTexto(texto); return; }
+
+  // Siempre atender si está en ventana de seguimiento inmediato (tras responder Viernes)
+  if (Date.now() - ultimaRespuesta < cfg.followUp * 1000) {
+    if (!verificarPassphrase(texto)) { setEstado("listening"); toast("🔒 Bloqueado. Diga la frase de acceso."); return; }
+    enviarTexto(texto);
+    ultimaRespuesta = Date.now(); // reinicia ventana de conversación
+    return;
+  }
+
   if (wake) {
     let cmd = wake.cmd;
     if (!cmd) {
@@ -768,24 +748,14 @@ function procesarVoz(texto) {
     ultimaRespuesta = Date.now(); // reinicia ventana de conversación
   } else if (cfg.handsFree) {
     const ahora = Date.now();
-    const enVentanaSeguimiento = ahora - ultimaRespuesta < cfg.followUp * 1000;
     const enVentanaConversacion = cfg.escuchaModo === "conversacion" && ahora - ultimaRespuesta < VENTANA_CONVERSACION;
     const modo = String(cfg.escuchaModo || "despertar");
 
-    // Siempre atender si está en ventana de seguimiento inmediato (tras responder Viernes)
-    if (enVentanaSeguimiento) {
-      if (!verificarPassphrase(texto)) { setEstado("listening"); toast("🔒 Bloqueado. Diga la frase de acceso."); return; }
-      enviarTexto(texto);
-      ultimaRespuesta = Date.now(); // reinicia ventana de conversación
-      return;
-    }
-
-    if (modo === "libre") {
-      // MODO LIBRE: procesar todo lo que se diga, sin «Viernes» — pero NO los
-      // blips: una sola palabra corta suele ser un sonido mal transcrito
-      // (portazo, golpe, copa), no una petición.
+    if (enVentanaConversacion) {
+      // MODO CONVERSACIÓN (tipo Gemini Live): tras responder, Viernes se queda
+      // escuchando sin requerir «Viernes» durante la ventana extendida.
       if (palabras.length < 2 && n.replace(/\s/g, "").length < 8) {
-        log("Escucha: blip descartado («" + n + "»)", "warn");
+        log("Conversación: blip descartado («" + n + "»)", "warn");
         return;
       }
       if (!verificarPassphrase(texto)) { setEstado("listening"); toast("🔒 Bloqueado. Diga la frase de acceso."); return; }
@@ -794,12 +764,10 @@ function procesarVoz(texto) {
       return;
     }
 
-    if (modo === "conversacion" && enVentanaConversacion) {
-      // MODO CONVERSACIÓN (tipo Gemini Live): tras responder, Viernes se queda
-      // escuchando sin requerir «Viernes» durante la ventana extendida. Sigue
-      // filtrando blips y usa el oído de voz humana para que la TV no se cuele.
+    // MODO LIBRE: procesar todo lo que se diga, sin «Viernes»
+    if (modo === "libre") {
       if (palabras.length < 2 && n.replace(/\s/g, "").length < 8) {
-        log("Conversación: blip descartado («" + n + "»)", "warn");
+        log("Escucha: blip descartado («" + n + "»)", "warn");
         return;
       }
       if (!verificarPassphrase(texto)) { setEstado("listening"); toast("🔒 Bloqueado. Diga la frase de acceso."); return; }
