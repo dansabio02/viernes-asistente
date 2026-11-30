@@ -831,15 +831,137 @@ function desactivarMicrofono() {
 /* ────────────────────────────────────────────────────────────
    INICIALIZACIÓN
    ──────────────────────────────────────────────────────────── */
-function aplicarUI() {}
+function aplicarUI() {
+  // Conexión
+  const setProvider = $("setProvider");
+  if (setProvider) setProvider.value = cfg.provider || "";
+  const setModel = $("setModel");
+  if (setModel) setModel.value = cfg.model || "";
+  const setReasoning = $("setReasoning");
+  if (setReasoning) setReasoning.value = cfg.reasoning || "high";
+  const setMaxTokens = $("setMaxTokens");
+  if (setMaxTokens) setMaxTokens.value = cfg.maxTokens || 8192;
+  const setProxyBase = $("setProxyBase");
+  if (setProxyBase) setProxyBase.value = cfg.proxyBase || "";
+
+  // Voz
+  const setMotorVoz = $("setMotorVoz");
+  if (setMotorVoz) setMotorVoz.value = cfg.motorVoz || "webspeech";
+  const setTtsVoz = $("setTtsVoz");
+  if (setTtsVoz) setTtsVoz.value = cfg.ttsVoz || "es-MX-DaliaNeural";
+  const setRate = $("setRate");
+  if (setRate) setRate.value = cfg.rate || 1.0;
+  const setPitch = $("setPitch");
+  if (setPitch) setPitch.value = cfg.pitch || 1.0;
+  const setAutoSpeak = $("setAutoSpeak");
+  if (setAutoSpeak) setAutoSpeak.checked = cfg.autoSpeak;
+
+  // Interacción
+  const setUserName = $("setUserName");
+  if (setUserName) setUserName.value = cfg.userName || "";
+  const setAltName = $("setAltName");
+  if (setAltName) setAltName.value = cfg.altName || "";
+  const setWakeWords = $("setWakeWords");
+  if (setWakeWords) setWakeWords.value = cfg.wakeWords || "viernes";
+  const setLanguage = $("setLanguage");
+  if (setLanguage) setLanguage.value = cfg.language || "es-MX";
+  const setFollowUp = $("setFollowUp");
+  if (setFollowUp) setFollowUp.value = cfg.followUp || 12;
+  const setAutoStartMic = $("setAutoStartMic");
+  if (setAutoStartMic) setAutoStartMic.checked = cfg.autoStartMic;
+  const setHandsFree = $("setHandsFree");
+  if (setHandsFree) setHandsFree.checked = cfg.handsFree;
+
+  // Correo
+  const setGmailClientId = $("setGmailClientId");
+  if (setGmailClientId) setGmailClientId.value = cfg.gmailClientId || "";
+  const setOutlookClientId = $("setOutlookClientId");
+  if (setOutlookClientId) setOutlookClientId.value = cfg.outlookClientId || "";
+
+  // Visión
+  const setImageDetail = $("setImageDetail");
+  if (setImageDetail) setImageDetail.value = cfg.imageDetail || "auto";
+  const setMaxImage = $("setMaxImage");
+  if (setMaxImage) setMaxImage.value = cfg.maxImage || "1280";
+  const setAutoAttach = $("setAutoAttach");
+  if (setAutoAttach) setAutoAttach.checked = cfg.autoAttach;
+  const setMirror = $("setMirror");
+  if (setMirror) setMirror.checked = cfg.mirror;
+
+  // Sistema
+  const setMemory = $("setMemory");
+  if (setMemory) setMemory.checked = cfg.memory;
+}
 function bindAjustes() {
-  const sMotorW = $("setMotorVoz");
-  if (sMotorW)
-    sMotorW.addEventListener("change", () => {
-      cfg.motorVoz = sMotorW.value;
-      save();
-      log("Motor de voz: " + (sMotorW.value === "vosk" ? "Vosk (offline)" : "Google Web Speech"), "ok");
-    });
+  // Conexión
+  const setProvider = $("setProvider");
+  if (setProvider) setProvider.addEventListener("change", () => { cfg.provider = setProvider.value; save(); });
+  const setModel = $("setModel");
+  if (setModel) setModel.addEventListener("change", () => { cfg.model = setModel.value; save(); });
+  const setReasoning = $("setReasoning");
+  if (setReasoning) setReasoning.addEventListener("change", () => { cfg.reasoning = setReasoning.value; save(); });
+  const setMaxTokens = $("setMaxTokens");
+  if (setMaxTokens) setMaxTokens.addEventListener("input", () => { cfg.maxTokens = parseInt(setMaxTokens.value) || 8192; save(); });
+  const setProxyBase = $("setProxyBase");
+  if (setProxyBase) setProxyBase.addEventListener("input", () => { cfg.proxyBase = setProxyBase.value; save(); });
+
+  // Voz
+  const setMotorVoz = $("setMotorVoz");
+  if (setMotorVoz) setMotorVoz.addEventListener("change", () => {
+    cfg.motorVoz = setMotorVoz.value;
+    save();
+    log("Motor de voz: " + (setMotorVoz.value === "vosk" ? "Vosk (offline)" : "Google Web Speech"), "ok");
+  });
+  const setTtsVoz = $("setTtsVoz");
+  if (setTtsVoz) setTtsVoz.addEventListener("change", () => { cfg.ttsVoz = setTtsVoz.value; save(); });
+  const setRate = $("setRate");
+  if (setRate) setRate.addEventListener("input", () => { cfg.rate = parseFloat(setRate.value) || 1.0; save(); });
+  const setPitch = $("setPitch");
+  if (setPitch) setPitch.addEventListener("input", () => { cfg.pitch = parseFloat(setPitch.value) || 1.0; save(); });
+  const setAutoSpeak = $("setAutoSpeak");
+  if (setAutoSpeak) setAutoSpeak.addEventListener("change", () => { cfg.autoSpeak = setAutoSpeak.checked; save(); });
+
+  // Interacción
+  const setUserName = $("setUserName");
+  if (setUserName) setUserName.addEventListener("input", () => { cfg.userName = setUserName.value; save(); });
+  const setAltName = $("setAltName");
+  if (setAltName) setAltName.addEventListener("input", () => { cfg.altName = setAltName.value; save(); });
+  const setWakeWords = $("setWakeWords");
+  if (setWakeWords) setWakeWords.addEventListener("input", () => { cfg.wakeWords = setWakeWords.value; save(); });
+  const setLanguage = $("setLanguage");
+  if (setLanguage) setLanguage.addEventListener("change", () => { cfg.language = setLanguage.value; save(); });
+  const setFollowUp = $("setFollowUp");
+  if (setFollowUp) setFollowUp.addEventListener("input", () => { cfg.followUp = parseInt(setFollowUp.value) || 12; save(); });
+  const setAutoStartMic = $("setAutoStartMic");
+  if (setAutoStartMic) setAutoStartMic.addEventListener("change", () => { cfg.autoStartMic = setAutoStartMic.checked; save(); });
+  const setHandsFree = $("setHandsFree");
+  if (setHandsFree) setHandsFree.addEventListener("change", () => { cfg.handsFree = setHandsFree.checked; save(); });
+
+  // Correo
+  const setGmailClientId = $("setGmailClientId");
+  if (setGmailClientId) setGmailClientId.addEventListener("input", () => { cfg.gmailClientId = setGmailClientId.value; save(); });
+  const setOutlookClientId = $("setOutlookClientId");
+  if (setOutlookClientId) setOutlookClientId.addEventListener("input", () => { cfg.outlookClientId = setOutlookClientId.value; save(); });
+  const btnConnectGmail = $("btnConnectGmail");
+  if (btnConnectGmail) btnConnectGmail.addEventListener("click", () => { log("Conectar Gmail pendiente", "warn"); toast("Conectar Gmail pendiente"); });
+  const btnConnectOutlook = $("btnConnectOutlook");
+  if (btnConnectOutlook) btnConnectOutlook.addEventListener("click", () => { log("Conectar Outlook pendiente", "warn"); toast("Conectar Outlook pendiente"); });
+
+  // Visión
+  const setImageDetail = $("setImageDetail");
+  if (setImageDetail) setImageDetail.addEventListener("change", () => { cfg.imageDetail = setImageDetail.value; save(); });
+  const setMaxImage = $("setMaxImage");
+  if (setMaxImage) setMaxImage.addEventListener("change", () => { cfg.maxImage = setMaxImage.value; save(); });
+  const setAutoAttach = $("setAutoAttach");
+  if (setAutoAttach) setAutoAttach.addEventListener("change", () => { cfg.autoAttach = setAutoAttach.checked; save(); });
+  const setMirror = $("setMirror");
+  if (setMirror) setMirror.addEventListener("change", () => { cfg.mirror = setMirror.checked; save(); });
+
+  // Sistema
+  const setMemory = $("setMemory");
+  if (setMemory) setMemory.addEventListener("change", () => { cfg.memory = setMemory.checked; save(); });
+
+  // Botón web
   const btnWeb = $("btnWeb");
   if (btnWeb)
     btnWeb.addEventListener("click", async () => {
