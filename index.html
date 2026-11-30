@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="VIERNES">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="description" content="VIERNES · Asistente personal con navegación web autónoma y cerebro de Groq">
-  <title>VIERNES · Asistente del Señor Daniel</title>
+  <meta name="description" content="VIERNES · Asistente personal con cerebro de Groq">
+  <title>VIERNES · Asistente Personal</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 57,18 57,46 32,60 7,46 7,18' fill='none' stroke='%2348e9ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2348e9ff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,53 +19,25 @@
 </head>
 <body data-state="standby" data-ready="true">
 
-  <!-- Sprite de iconos -->
   <svg class="svg-sprite" aria-hidden="true" focusable="false">
     <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5M12 18.5V22M8.5 22h7"/></symbol>
     <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v3a3.5 3.5 0 0 0 5.3 3M15 10V6a3.5 3.5 0 0 0-6.4-2M5.5 11.5v.5a6.5 6.5 0 0 0 10.4 5.1M12 18.5V22M8.5 22h7"/><path d="M3 3l18 18"/></symbol>
-    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.7 18-3.8-7.5L3 9.7 21 3Z"/></symbol>
-    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
-    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
-    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.2 2.3c-.9.7-1.6 1.2-1.6 2.4M12 17.2v.1"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="M8.8 11.8 11 14l4.2-4.2"/></symbol>
-    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M22 12h-1"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10l1.5 1.5"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3-1.8l-.6-.6a1.6 1.6 0 0 0-2.2-2.2l-.6-.6a1.6 1.6 0 0 0-1.8-.3l-.1-.1a1.6 1.6 0 0 0-1 1.5v.2h-4v-.2a1.6 1.6 0 0 0-1-1.5l-.1-.1a1.6 1.6 0 0 0-1.8.3l-.6.6a1.6 1.6 0 0 0-.3 1.8l.1.1L4.4 17l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9L4.4 7l.1-.1a1.6 1.6 0 0 0 1.5-1l.1-.1L9 4.6a1.6 1.6 0 0 0 1-1.5V3h4v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1L19.6 7l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9Z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.2-2h7.2l1.2 2h1.7A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-9Z"/><circle cx="12" cy="13" r="4"/></symbol>
-    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5-2 2 2 2.5-3"/></symbol>
-    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h3.5L13 4.5v15L7.5 15H4V9Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
-    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6.5"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
-    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.4M20 4v7h-7"/></symbol>
-    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10.9 10.9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-2.3 3M6.6 6.8A17.1 17.1 0 0 0 2.5 12S6 18 12 18a10.8 10.8 0 0 0 3.9-.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
-    <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M6.6 6H5.5A2.5 2.5 0 0 0 3 8.5v9A2.5 2.5 0 0 0 5.5 20h13a2.5 2.5 0 0 0 2.5-2.5v-7M9.7 6l1-2h4.7l1.2 2h1.9A2.5 2.5 0 0 1 21 8.5v.5M3 3l18 18"/><path d="M9.9 10.2a4 4 0 0 0 5.4 5.4"/></symbol>
-    <symbol id="i-switch" viewBox="0 0 24 24"><path d="M20 7h-9M14 3l-4 4 4 4M4 17h9M10 13l4 4-4 4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
   </svg>
 
-  <!-- Fondo espacial -->
   <canvas id="starfield" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
 
-  <!-- Reactor central -->
   <section class="reactor-shell" aria-label="Núcleo de Viernes">
     <div class="reactor-core" id="orbStage">
       <div class="orbit orbit-outer"></div>
       <div class="orbit orbit-middle"></div>
       <div class="orbit orbit-inner"></div>
       <div class="coil-ring">
-        <div class="coil c1"></div>
-        <div class="coil c2"></div>
-        <div class="coil c3"></div>
-        <div class="coil c4"></div>
-        <div class="coil c5"></div>
-        <div class="coil c6"></div>
-        <div class="coil c7"></div>
-        <div class="coil c8"></div>
+        <div class="coil c1"></div><div class="coil c2"></div><div class="coil c3"></div><div class="coil c4"></div>
+        <div class="coil c5"></div><div class="coil c6"></div><div class="coil c7"></div><div class="coil c8"></div>
       </div>
       <div class="containment-ring"></div>
       <div class="core">
@@ -79,33 +51,21 @@
     </div>
   </section>
 
-  <!-- Botón de micrófono -->
   <button class="mic-btn" id="btnMic" title="Micrófono" aria-label="Activar micrófono">
     <svg class="mic-on-icon"><use href="#i-mic"/></svg>
     <svg class="mic-off-icon"><use href="#i-mic-off"/></svg>
   </button>
 
-  <!-- Botón de configuración -->
   <button class="config-btn" id="btnConfig" title="Configuración" aria-label="Configuración">
     <svg class="config-icon"><use href="#i-settings"/></svg>
   </button>
 
-  <!-- Botón de navegación web -->
   <button class="web-btn" id="btnWeb" title="Navegación web" aria-label="Navegación web autónoma" hidden>
     <svg><use href="#i-globe"/></svg>
   </button>
 
-  <!-- Toasts -->
   <div class="toasts" id="toasts" aria-live="assertive"></div>
 
-  <!-- Alerta importante -->
-  <div class="importante" id="importante" role="alert">
-    <button class="imp-close" id="btnImportClose" aria-label="Cerrar alerta"><svg><use href="#i-x"/></svg></button>
-    <div class="imp-kicker">⚠ VIERNES</div>
-    <p id="importText"></p>
-  </div>
-
-  <!-- MODAL DE CONFIGURACIÓN COMPLETO -->
   <div class="modal config-modal" id="configModal" role="dialog" aria-modal="true">
     <div class="config-card">
       <header class="config-header">
@@ -117,92 +77,39 @@
           <button class="tab active" data-tab="conexion"><svg><use href="#i-globe"/></svg> Conexión</button>
           <button class="tab" data-tab="voz"><svg><use href="#i-volume"/></svg> Voz</button>
           <button class="tab" data-tab="interaccion"><svg><use href="#i-mic"/></svg> Interacción</button>
-          <button class="tab" data-tab="correo"><svg><use href="#i-mail"/></svg> Correo</button>
-          <button class="tab" data-tab="vision"><svg><use href="#i-camera"/></svg> Visión</button>
           <button class="tab" data-tab="sistema"><svg><use href="#i-shield"/></svg> Sistema</button>
         </nav>
         <div class="settings-panels">
-          <!-- CONEXIÓN -->
           <section class="settings-panel active" data-panel="conexion">
             <h3>Núcleo de Inferencia</h3>
-            <div class="field-group">
-              <label for="setProvider">Proveedor de IA</label>
-              <select id="setProvider"><option value="groq">Groq</option><option value="xai">xAI Grok</option></select>
-            </div>
-            <div class="field-group">
-              <label for="setModel">Modelo de Texto</label>
-              <select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option><option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option><option value="meta-llama/llama-4-scout-17b-16e-instruct">meta-llama/llama-4-scout</option></select>
-            </div>
-            <div class="two-fields">
-              <div class="field-group"><label for="setReasoning">Razonamiento</label><select id="setReasoning"><option value="low">Bajo</option><option value="medium">Medio</option><option value="high">Alto</option></select></div>
-              <div class="field-group"><label for="setMaxTokens">Máx. Tokens</label><input type="number" id="setMaxTokens" min="512" max="32768" step="256"></div>
-            </div>
+            <div class="field-group"><label for="setProvider">Proveedor de IA</label><select id="setProvider"><option value="groq">Groq</option><option value="xai">xAI Grok</option></select></div>
+            <div class="field-group"><label for="setModel">Modelo de Texto</label><select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option><option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option><option value="meta-llama/llama-4-scout-17b-16e-instruct">meta-llama/llama-4-scout</option></select></div>
+            <div class="two-fields"><div class="field-group"><label for="setReasoning">Razonamiento</label><select id="setReasoning"><option value="low">Bajo</option><option value="medium">Medio</option><option value="high">Alto</option></select></div><div class="field-group"><label for="setMaxTokens">Máx. Tokens</label><input type="number" id="setMaxTokens" min="512" max="32768" step="256"></div></div>
             <div class="field-group"><label for="setProxyBase">URL del Proxy</label><input type="url" id="setProxyBase" placeholder="https://viernes-proxy...workers.dev"></div>
             <div class="settings-actions-row"><button class="btn btn-secondary" id="btnTestConexion">Probar Conexión</button></div>
           </section>
 
-          <!-- VOZ -->
           <section class="settings-panel" data-panel="voz">
             <h3>Motor de Voz</h3>
-            <div class="two-fields">
-              <div class="field-group"><label for="setMotorVoz">Motor de Reconocimiento</label><select id="setMotorVoz"><option value="webspeech">Web Speech (Google)</option><option value="vosk">Vosk (Offline)</option></select></div>
-              <div class="field-group"><label for="setTtsVoz">Voz Neural (TTS)</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option><option value="es-ES-ElviraNeural">Elvira (es-ES)</option><option value="es-ES-AlvaroNeural">Álvaro (es-ES)</option></select></div>
-            </div>
-            <div class="two-fields">
-              <div class="field-group"><label for="setRate">Velocidad</label><input type="range" id="setRate" min="0.5" max="2.0" step="0.1"></div>
-              <div class="field-group"><label for="setPitch">Tono</label><input type="range" id="setPitch" min="0.5" max="2.0" step="0.1"></div>
-            </div>
+            <div class="two-fields"><div class="field-group"><label for="setMotorVoz">Motor de Reconocimiento</label><select id="setMotorVoz"><option value="webspeech">Web Speech (Google)</option><option value="vosk">Vosk (Offline)</option></select></div><div class="field-group"><label for="setTtsVoz">Voz Neural (TTS)</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option><option value="es-ES-ElviraNeural">Elvira (es-ES)</option><option value="es-ES-AlvaroNeural">Álvaro (es-ES)</option></select></div></div>
+            <div class="two-fields"><div class="field-group"><label for="setRate">Velocidad</label><input type="range" id="setRate" min="0.5" max="2.0" step="0.1"></div><div class="field-group"><label for="setPitch">Tono</label><input type="range" id="setPitch" min="0.5" max="2.0" step="0.1"></div></div>
             <label class="check-row"><input type="checkbox" id="setAutoSpeak"><span>Responder en voz alta</span></label>
             <div class="settings-actions-row"><button class="btn btn-secondary" id="btnTestVoz">Probar Voz</button></div>
           </section>
 
-          <!-- INTERACCIÓN -->
           <section class="settings-panel" data-panel="interaccion">
             <h3>Interacción</h3>
-            <div class="two-fields">
-              <div class="field-group"><label for="setUserName">Nombre del Jefe</label><input type="text" id="setUserName" maxlength="30"></div>
-              <div class="field-group"><label for="setAltName">Nombre Alternativo</label><input type="text" id="setAltName" maxlength="30"></div>
-            </div>
-            <div class="two-fields">
-              <div class="field-group"><label for="setWakeWords">Palabra de Activación</label><input type="text" id="setWakeWords" placeholder="viernes"></div>
-              <div class="field-group"><label for="setLanguage">Idioma Reconocimiento</label><select id="setLanguage"><option value="es-ES">Español (España)</option><option value="es-MX">Español (México)</option><option value="es-US">Español (EE.UU.)</option></select></div>
-            </div>
-            <div class="two-fields">
-              <div class="field-group"><label for="setFollowUp">Ventana de Seguimiento (seg)</label><input type="number" id="setFollowUp" min="0" max="60" step="1"></div>
-              <div class="field-group"><label for="setMotorVoz">Motor de Voz</label><select id="setMotorVoz2"><option value="webspeech">Web Speech (Google)</option><option value="vosk">Vosk (Offline)</option></select></div>
-            </div>
+            <div class="two-fields"><div class="field-group"><label for="setUserName">Nombre del Jefe</label><input type="text" id="setUserName" maxlength="30"></div><div class="field-group"><label for="setAltName">Nombre Alternativo</label><input type="text" id="setAltName" maxlength="30"></div></div>
+            <div class="two-fields"><div class="field-group"><label for="setWakeWords">Palabra de Activación</label><input type="text" id="setWakeWords" value="viernes" maxlength="30"></div><div class="field-group"><label for="setLanguage">Idioma Reconocimiento</label><select id="setLanguage"><option value="es-ES">Español (España)</option><option value="es-MX">Español (México)</option><option value="es-US">Español (EE.UU.)</option></select></div></div>
+            <div class="two-fields"><div class="field-group"><label for="setFollowUp">Ventana de Seguimiento (seg)</label><input type="number" id="setFollowUp" min="0" max="60" step="1" value="12"></div><div class="field-group"><label for="setMotorVoz2">Motor de Voz</label><select id="setMotorVoz2"><option value="webspeech">Web Speech (Google)</option><option value="vosk">Vosk (Offline)</option></select></div></div>
             <label class="check-row"><input type="checkbox" id="setHandsFree"><span>Escucha Continua</span></label>
             <label class="check-row"><input type="checkbox" id="setAutoStartMic"><span>Activar al Abrir</span></label>
           </section>
 
-          <!-- CORREO -->
-          <section class="settings-panel" data-panel="correo">
-            <h3>Correo y Calendario</h3>
-            <div class="field-group"><label for="setGmailClientId">Gmail Client ID</label><input type="text" id="setGmailClientId" placeholder="Deja vacío para usar el servidor"></div>
-            <div class="field-group"><label for="setOutlookClientId">Outlook Client ID</label><input type="text" id="setOutlookClientId" placeholder="Deja vacío para usar el servidor"></div>
-            <div class="settings-actions-row">
-              <button class="btn btn-secondary" id="btnConnectGmail">Conectar Gmail</button>
-              <button class="btn btn-secondary" id="btnConnectOutlook">Conectar Outlook</button>
-            </div>
-            <div class="info-box"><div class="info-body"><p class="info-title">Estado</p><p id="correoStatus">No conectado</p></div></div>
-          </section>
-
-          <!-- VISIÓN -->
-          <section class="settings-panel" data-panel="vision">
-            <h3>Visión por Cámara</h3>
-            <div class="two-fields">
-              <div class="field-group"><label for="setImageDetail">Nivel de Detalle</label><select id="setImageDetail"><option value="auto">Automático</option><option value="low">Bajo</option><option value="high">Alto</option></select></div>
-              <div class="field-group"><label for="setMaxImage">Resolución Máxima</label><select id="setMaxImage"><option value="512">512 px</option><option value="768">768 px</option><option value="1024">1024 px</option><option value="1280">1280 px</option></select></div>
-            </div>
-            <label class="check-row"><input type="checkbox" id="setAutoAttach"><span>Adjuntar imagen en cada mensaje</span></label>
-            <label class="check-row"><input type="checkbox" id="setMirror"><span>Espejar vista previa</span></label>
-          </section>
-
-          <!-- SISTEMA -->
           <section class="settings-panel" data-panel="sistema">
             <h3>Sistema y Memoria</h3>
             <label class="check-row"><input type="checkbox" id="setMemory"><span>Recordar Conversación</span></label>
-            <label class="check-row"><input type="checkbox" id="setAutoStartMic"><span>Activar al Abrir</span></label>
+            <label class="check-row"><input type="checkbox" id="setAutoStartMic2"><span>Activar al Abrir</span></label>
             <div class="settings-actions-row">
               <button class="btn btn-secondary" id="btnExportData">Exportar Datos</button>
               <button class="btn btn-secondary" id="btnClearHistorial">Borrar Historial</button>
@@ -214,17 +121,14 @@
     </div>
   </div>
 
-  <!-- Toasts -->
   <div class="toasts" id="toasts" aria-live="assertive"></div>
 
-  <!-- Alerta importante -->
   <div class="importante" id="importante" role="alert">
     <button class="imp-close" id="btnImportClose" aria-label="Cerrar alerta"><svg><use href="#i-x"/></svg></button>
     <div class="imp-kicker">⚠ VIERNES</div>
     <p id="importText"></p>
   </div>
 
-  <!-- Scripts -->
   <script src="app.js"></script>
   <script src="vosk-stt.js"></script>
   <script src="viernes-desktop/pc-skills.js"></script>

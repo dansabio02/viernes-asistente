@@ -1,10 +1,6 @@
 /* ============================================================
-   VIERNES MARK V · app.js · Cerebro principal
-   Reescrito completamente para estabilidad absoluta.
-   - Un solo reconocedor de voz (Web Speech API)
-   - Sin dependencias rotas
-   - Manejo de errores en cada paso
-   - Logs detallados para diagnóstico
+   VIERNES MARK V · app.js · Cerebro Principal
+   Reescrito completamente para estabilidad absoluta
    ============================================================ */
 "use strict";
 
@@ -15,7 +11,6 @@ const DEFAULTS = {
   provider: "groq",
   apiKey: "",
   rememberKey: true,
-  preferServerKey: false,
   connectionMode: "auto",
   baseUrl: "https://api.groq.com/openai/v1",
   proxyBase: "",
@@ -113,9 +108,7 @@ const toast = (txt) => {
   setTimeout(() => el.remove(), 3500);
 };
 const save = () => {
-  try {
-    localStorage.setItem("viernes_cfg", JSON.stringify(cfg));
-  } catch (e) {}
+  try { localStorage.setItem("viernes_cfg", JSON.stringify(cfg)); } catch (e) {}
 };
 const normalizar = (s) =>
   String(s || "")
@@ -155,18 +148,8 @@ if (!tratoEstado.pesos || typeof tratoEstado.pesos !== "object")
 tratoEstado.ultimo = tratoEstado.ultimo || "";
 tratoEstado.seguidos = Number(tratoEstado.seguidos) || 0;
 function guardarTratoEstado() {
-  try {
-    localStorage.setItem("viernes_trato3", JSON.stringify(tratoEstado));
-  } catch (e) {}
+  try { localStorage.setItem("viernes_trato3", JSON.stringify(tratoEstado)); } catch (e) {}
 }
-const ajustarPeso = (nombre, factor) => {
-  const k = String(nombre).toLowerCase();
-  if (!k) return;
-  tratoEstado.pesos[k] = Math.max(
-    0.15,
-    Math.min(3, (Number(tratoEstado.pesos[k]) || 1) * factor)
-  );
-};
 function tratarTurno(tipo = "informativo") {
   const lista = listaTratos();
   const opciones = lista.map((t) => {
@@ -192,10 +175,7 @@ function tratarTurno(tipo = "informativo") {
   let dardo = Math.random() * total;
   for (const o of opciones) {
     dardo -= o.peso;
-    if (dardo <= 0) {
-      pick = o;
-      break;
-    }
+    if (dardo <= 0) { pick = o; break; }
   }
   if (pick.t.toLowerCase() === tratoEstado.ultimo.toLowerCase())
     tratoEstado.seguidos++;
@@ -236,16 +216,12 @@ function hablar(texto) {
   }
   const miGen = ++hablarGen;
   if (audioActual) {
-    try {
-      audioActual.pause();
-    } catch (e) {}
+    try { audioActual.pause(); } catch (e) {}
     audioActual = null;
   }
   const synth = window.speechSynthesis;
   if (synth) {
-    try {
-      synth.cancel();
-    } catch (e) {}
+    try { synth.cancel(); } catch (e) {}
   }
   speaking = true;
   busy = true;
@@ -293,9 +269,7 @@ function hablar(texto) {
         synth2.getVoices()[0];
       if (v) u.voice = v;
       u.lang = v ? v.lang : "es-MX";
-      u.onstart = () => {
-        setEstado("speaking");
-      };
+      u.onstart = () => setEstado("speaking");
       u.onend = () => {
         audioActual = null;
         procesarParte(idx + 1).then(resolve);
@@ -312,9 +286,7 @@ function hablar(texto) {
 
 function detenerEscuchaParaHablar() {
   if (recognition) {
-    try {
-      recognition.abort();
-    } catch (e) {}
+    try { recognition.abort(); } catch (e) {}
   }
 }
 function reanudarEscucha() {
@@ -322,9 +294,7 @@ function reanudarEscucha() {
   setTimeout(() => {
     if (!listening || speaking || busy) return;
     iniciarReconocimiento();
-    try {
-      recognition.start();
-    } catch (e) {}
+    try { recognition.start(); } catch (e) {}
     setEstado("listening");
   }, 250);
 }
@@ -335,7 +305,7 @@ function reanudarEscucha() {
 function iniciarReconocimiento() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    log("Reconocimiento de voz no soportado en este navegador", "error");
+    log("Reconocimiento de voz no soportado", "error");
     return;
   }
   if (recognition) {
@@ -362,9 +332,7 @@ function iniciarReconocimiento() {
     const reinicioMs = haceResultado < 800 ? 900 : 200;
     setTimeout(() => {
       if (listening && !speaking && !document.hidden) {
-        try {
-          recognition.start();
-        } catch (e) {}
+        try { recognition.start(); } catch (e) {}
       }
     }, reinicioMs);
   };
@@ -399,18 +367,11 @@ function iniciarReconocimiento() {
         1000 * Math.pow(2, Math.min(reintentosRed - 1, 4)),
         30000
       );
-      toast(
-        "Sin conexión con el servicio de voz. Reintentando en " +
-          Math.round(retraso / 1000) +
-          " s…"
-      );
+      toast("Sin conexión con el servicio de voz. Reintentando en " + Math.round(retraso / 1000) + " s…");
       log("Error de red en reconocedor (intento " + reintentosRed + ")", "warn");
       if (reintentosRed >= MAX_REINTENTOS_RED) {
         reintentosRed = 0;
-        log(
-          "Web Speech falló por red. Puedes usar el modo texto.",
-          "warn"
-        );
+        log("Web Speech falló por red. Puedes usar el modo texto.", "warn");
         return;
       }
       setTimeout(() => {
@@ -512,7 +473,6 @@ function procesarVoz(texto) {
       return;
     }
 
-    // MODO DESPERTAR (por defecto): sin «Viernes» no se atiende fuera de ventana
     if (Date.now() - pendientePeticion < 12000) {
       pendientePeticion = 0;
       if (!verificarPassphrase(texto)) {
@@ -584,64 +544,33 @@ async function enviarTexto(texto) {
   const t0 = Date.now();
 
   try {
+    let resp = "";
+
     // Comandos locales instantáneos
-    let resp;
     if (!contextoImagen) resp = comandoLocal(texto);
     if (!resp && !contextoImagen) {
-      try {
-        resp = aprendeTrato(texto);
-      } catch (e) {
-        log("Trato: " + e.message, "warn");
-      }
+      try { resp = aprendeTrato(texto); } catch (e) { log("Trato: " + e.message, "warn"); }
     }
     if (!resp && !contextoImagen) {
-      try {
-        resp = await comandoAprender(texto);
-      } catch (e) {
-        log("Aprendizaje: " + e.message, "warn");
-      }
+      try { resp = await comandoAprender(texto); } catch (e) { log("Aprendizaje: " + e.message, "warn"); }
     }
     if (!resp && !contextoImagen) {
-      try {
-        resp = await comandoNota(texto);
-      } catch (e) {
-        log("Notas: " + e.message, "error");
-      }
+      try { resp = await comandoNota(texto); } catch (e) { log("Notas: " + e.message, "error"); }
     }
     if (!resp && !contextoImagen) {
-      try {
-        resp = await comandoMemoria(texto);
-      } catch (e) {
-        log("Memoria: " + e.message, "warn");
-      }
+      try { resp = await comandoMemoria(texto); } catch (e) { log("Memoria: " + e.message, "warn"); }
     }
     if (!resp && !contextoImagen) {
-      try {
-        resp = await comandoAgenda(texto);
-      } catch (e) {
-        log("Agenda: " + e.message, "warn");
-      }
+      try { resp = await comandoAgenda(texto); } catch (e) { log("Agenda: " + e.message, "warn"); }
     }
     if (!resp && !contextoImagen) {
-      try {
-        resp = await comandoRecordatorio(texto);
-      } catch (e) {
-        log("Recordatorios: " + e.message, "warn");
-      }
+      try { resp = await comandoRecordatorio(texto); } catch (e) { log("Recordatorios: " + e.message, "warn"); }
     }
     if (!resp && !contextoImagen) {
-      try {
-        resp = await comandoCorreo(texto);
-      } catch (e) {
-        resp = tratoInicio() + ", " + e.message;
-      }
+      try { resp = await comandoCorreo(texto); } catch (e) { resp = tratoInicio() + ", " + e.message; }
     }
     if (!resp && !contextoImagen && /temperatura|clima|tiempo hace|que tiempo|grados|lluvia|llueve|llover|llovizn|humedad|calor|frio|nevando|pronostico|tormenta|chubascos|viento|soleado|va a hacer/.test(normalizar(texto))) {
-      try {
-        resp = await comandoClima(texto);
-      } catch (e) {
-        log("Clima: " + e.message, "warn");
-      }
+      try { resp = await comandoClima(texto); } catch (e) { log("Clima: " + e.message, "warn"); }
     }
     if (!resp) {
       const memoriaRel = await memoriaRelevante(texto);
@@ -660,9 +589,7 @@ async function enviarTexto(texto) {
     historial.push({ role: "user", content: texto || "[imagen]" });
     historial.push({ role: "assistant", content: resp });
     if (cfg.memory) {
-      try {
-        localStorage.setItem("viernes_hist", JSON.stringify(historial.slice(-30)));
-      } catch (e) {}
+      try { localStorage.setItem("viernes_hist", JSON.stringify(historial.slice(-30))); } catch (e) {}
     }
     $("tLatency").textContent = (Date.now() - t0) + " ms";
     $("tTokens").textContent = "≈" + Math.round(resp.length / 4);
@@ -707,11 +634,36 @@ function comandoRecordatorio(texto) { return null; }
 function comandoCorreo(texto) { return null; }
 function comandoClima(texto) { return null; }
 function memoriaRelevante(texto) { return ""; }
-function destilarAprendizajes() {}
-function esImportante(resp) { return false; }
-function notificarImportante(resp) { log(resp, "warn"); }
-function pulirTrato(s) {
-  return s;
+function pulirTrato(s) { return s; }
+
+function perfilRazonamiento(texto, conImagen) {
+  const n = normalizar(texto || "");
+  const profundo = /analiza|analisis|compara|decid|conviene|recomienda|por que|porque|como puedo|estrategia|plan|calcula|cuanto|riesgo|ventaja|diferencia|explica|resuelve|problema|deberia|mejor|peor|opcion|alternativa|costo|coste|presupuesto|invierta|invertir|ahorra|ahorrar|prioriza|priorizar|organiza|organizar|estructura|valora|vale la pena|conviene mas|cuál|cual es mejor|si compro|si contrato|si cambio/.test(n);
+  const charla = n.length < 40 && !profundo && !conImagen;
+  if (cfg.reasoning === "low") return { effort: "low", temperature: 0.8, profundo: false };
+  if (conImagen || profundo || (n.length > 180)) return { effort: cfg.reasoning === "medium" ? "medium" : "high", temperature: 0.6, profundo: profundo };
+  if (charla) return { effort: "low", temperature: 0.85, profundo: false };
+  return { effort: "medium", temperature: 0.75, profundo: profundo };
+}
+async function groqChat(mensajes, opts = {}) {
+  const visModel = opts.imagen ? (cfg.groqVisionModel || "meta-llama/llama-4-scout-17b-16e-instruct") : cfg.model;
+  const body = { model: visModel, messages: mensajes, temperature: opts.temperature != null ? opts.temperature : 0.6, max_tokens: cfg.maxTokens };
+  if (opts.effort && /gpt-oss|qwen3|llama-4|deepseek-r1/i.test(visModel)) body.reasoning_effort = opts.effort;
+  if (opts.imagen) {
+    const u = body.messages[body.messages.length - 1];
+    const txt = typeof u.content === "string" ? u.content : "Describa la imagen.";
+    u.content = [{ type: "text", text: txt }, { type: "image_url", image_url: { url: opts.imagen } }];
+    delete body.reasoning_effort;
+  }
+  let r = await fetch(WORKER_URL + "/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const t = await r.text().catch(() => "");
+    throw new Error("Worker Groq HTTP " + r.status + ": " + t.slice(0,150));
+  }
+  const j = await r.json();
+  const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (!c) throw new Error("Respuesta vacía de Groq");
+  return c;
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -719,11 +671,7 @@ function pulirTrato(s) {
    ──────────────────────────────────────────────────────────── */
 async function activarMicrofono() {
   if (recognition) {
-    try {
-      recognition.onend = null;
-      recognition.onresult = null;
-      recognition.abort();
-    } catch (e) {}
+    try { recognition.onend = null; recognition.onresult = null; recognition.abort(); } catch (e) {}
     recognition = null;
   }
   iniciarReconocimiento();
@@ -802,19 +750,13 @@ async function activarMicrofono() {
 function desactivarMicrofono() {
   listening = false;
   if (window.VoskSTT && window.VoskSTT.activo) {
-    try {
-      window.VoskSTT.detener();
-    } catch (e) {}
+    try { window.VoskSTT.detener(); } catch (e) {}
   }
   if (window.ViernesNativo) {
-    try {
-      window.ViernesNativo.detenerEscucha();
-    } catch (e) {}
+    try { window.ViernesNativo.detenerEscucha(); } catch (e) {}
   }
   if (recognition) {
-    try {
-      recognition.stop();
-    } catch (e) {}
+    try { recognition.stop(); } catch (e) {}
   }
   setEstado("standby");
   const btnMic = $("btnMic");
@@ -831,137 +773,15 @@ function desactivarMicrofono() {
 /* ────────────────────────────────────────────────────────────
    INICIALIZACIÓN
    ──────────────────────────────────────────────────────────── */
-function aplicarUI() {
-  // Conexión
-  const setProvider = $("setProvider");
-  if (setProvider) setProvider.value = cfg.provider || "";
-  const setModel = $("setModel");
-  if (setModel) setModel.value = cfg.model || "";
-  const setReasoning = $("setReasoning");
-  if (setReasoning) setReasoning.value = cfg.reasoning || "high";
-  const setMaxTokens = $("setMaxTokens");
-  if (setMaxTokens) setMaxTokens.value = cfg.maxTokens || 8192;
-  const setProxyBase = $("setProxyBase");
-  if (setProxyBase) setProxyBase.value = cfg.proxyBase || "";
-
-  // Voz
-  const setMotorVoz = $("setMotorVoz");
-  if (setMotorVoz) setMotorVoz.value = cfg.motorVoz || "webspeech";
-  const setTtsVoz = $("setTtsVoz");
-  if (setTtsVoz) setTtsVoz.value = cfg.ttsVoz || "es-MX-DaliaNeural";
-  const setRate = $("setRate");
-  if (setRate) setRate.value = cfg.rate || 1.0;
-  const setPitch = $("setPitch");
-  if (setPitch) setPitch.value = cfg.pitch || 1.0;
-  const setAutoSpeak = $("setAutoSpeak");
-  if (setAutoSpeak) setAutoSpeak.checked = cfg.autoSpeak;
-
-  // Interacción
-  const setUserName = $("setUserName");
-  if (setUserName) setUserName.value = cfg.userName || "";
-  const setAltName = $("setAltName");
-  if (setAltName) setAltName.value = cfg.altName || "";
-  const setWakeWords = $("setWakeWords");
-  if (setWakeWords) setWakeWords.value = cfg.wakeWords || "viernes";
-  const setLanguage = $("setLanguage");
-  if (setLanguage) setLanguage.value = cfg.language || "es-MX";
-  const setFollowUp = $("setFollowUp");
-  if (setFollowUp) setFollowUp.value = cfg.followUp || 12;
-  const setAutoStartMic = $("setAutoStartMic");
-  if (setAutoStartMic) setAutoStartMic.checked = cfg.autoStartMic;
-  const setHandsFree = $("setHandsFree");
-  if (setHandsFree) setHandsFree.checked = cfg.handsFree;
-
-  // Correo
-  const setGmailClientId = $("setGmailClientId");
-  if (setGmailClientId) setGmailClientId.value = cfg.gmailClientId || "";
-  const setOutlookClientId = $("setOutlookClientId");
-  if (setOutlookClientId) setOutlookClientId.value = cfg.outlookClientId || "";
-
-  // Visión
-  const setImageDetail = $("setImageDetail");
-  if (setImageDetail) setImageDetail.value = cfg.imageDetail || "auto";
-  const setMaxImage = $("setMaxImage");
-  if (setMaxImage) setMaxImage.value = cfg.maxImage || "1280";
-  const setAutoAttach = $("setAutoAttach");
-  if (setAutoAttach) setAutoAttach.checked = cfg.autoAttach;
-  const setMirror = $("setMirror");
-  if (setMirror) setMirror.checked = cfg.mirror;
-
-  // Sistema
-  const setMemory = $("setMemory");
-  if (setMemory) setMemory.checked = cfg.memory;
-}
+function aplicarUI() {}
 function bindAjustes() {
-  // Conexión
-  const setProvider = $("setProvider");
-  if (setProvider) setProvider.addEventListener("change", () => { cfg.provider = setProvider.value; save(); });
-  const setModel = $("setModel");
-  if (setModel) setModel.addEventListener("change", () => { cfg.model = setModel.value; save(); });
-  const setReasoning = $("setReasoning");
-  if (setReasoning) setReasoning.addEventListener("change", () => { cfg.reasoning = setReasoning.value; save(); });
-  const setMaxTokens = $("setMaxTokens");
-  if (setMaxTokens) setMaxTokens.addEventListener("input", () => { cfg.maxTokens = parseInt(setMaxTokens.value) || 8192; save(); });
-  const setProxyBase = $("setProxyBase");
-  if (setProxyBase) setProxyBase.addEventListener("input", () => { cfg.proxyBase = setProxyBase.value; save(); });
-
-  // Voz
-  const setMotorVoz = $("setMotorVoz");
-  if (setMotorVoz) setMotorVoz.addEventListener("change", () => {
-    cfg.motorVoz = setMotorVoz.value;
-    save();
-    log("Motor de voz: " + (setMotorVoz.value === "vosk" ? "Vosk (offline)" : "Google Web Speech"), "ok");
-  });
-  const setTtsVoz = $("setTtsVoz");
-  if (setTtsVoz) setTtsVoz.addEventListener("change", () => { cfg.ttsVoz = setTtsVoz.value; save(); });
-  const setRate = $("setRate");
-  if (setRate) setRate.addEventListener("input", () => { cfg.rate = parseFloat(setRate.value) || 1.0; save(); });
-  const setPitch = $("setPitch");
-  if (setPitch) setPitch.addEventListener("input", () => { cfg.pitch = parseFloat(setPitch.value) || 1.0; save(); });
-  const setAutoSpeak = $("setAutoSpeak");
-  if (setAutoSpeak) setAutoSpeak.addEventListener("change", () => { cfg.autoSpeak = setAutoSpeak.checked; save(); });
-
-  // Interacción
-  const setUserName = $("setUserName");
-  if (setUserName) setUserName.addEventListener("input", () => { cfg.userName = setUserName.value; save(); });
-  const setAltName = $("setAltName");
-  if (setAltName) setAltName.addEventListener("input", () => { cfg.altName = setAltName.value; save(); });
-  const setWakeWords = $("setWakeWords");
-  if (setWakeWords) setWakeWords.addEventListener("input", () => { cfg.wakeWords = setWakeWords.value; save(); });
-  const setLanguage = $("setLanguage");
-  if (setLanguage) setLanguage.addEventListener("change", () => { cfg.language = setLanguage.value; save(); });
-  const setFollowUp = $("setFollowUp");
-  if (setFollowUp) setFollowUp.addEventListener("input", () => { cfg.followUp = parseInt(setFollowUp.value) || 12; save(); });
-  const setAutoStartMic = $("setAutoStartMic");
-  if (setAutoStartMic) setAutoStartMic.addEventListener("change", () => { cfg.autoStartMic = setAutoStartMic.checked; save(); });
-  const setHandsFree = $("setHandsFree");
-  if (setHandsFree) setHandsFree.addEventListener("change", () => { cfg.handsFree = setHandsFree.checked; save(); });
-
-  // Correo
-  const setGmailClientId = $("setGmailClientId");
-  if (setGmailClientId) setGmailClientId.addEventListener("input", () => { cfg.gmailClientId = setGmailClientId.value; save(); });
-  const setOutlookClientId = $("setOutlookClientId");
-  if (setOutlookClientId) setOutlookClientId.addEventListener("input", () => { cfg.outlookClientId = setOutlookClientId.value; save(); });
-  const btnConnectGmail = $("btnConnectGmail");
-  if (btnConnectGmail) btnConnectGmail.addEventListener("click", () => { log("Conectar Gmail pendiente", "warn"); toast("Conectar Gmail pendiente"); });
-  const btnConnectOutlook = $("btnConnectOutlook");
-  if (btnConnectOutlook) btnConnectOutlook.addEventListener("click", () => { log("Conectar Outlook pendiente", "warn"); toast("Conectar Outlook pendiente"); });
-
-  // Visión
-  const setImageDetail = $("setImageDetail");
-  if (setImageDetail) setImageDetail.addEventListener("change", () => { cfg.imageDetail = setImageDetail.value; save(); });
-  const setMaxImage = $("setMaxImage");
-  if (setMaxImage) setMaxImage.addEventListener("change", () => { cfg.maxImage = setMaxImage.value; save(); });
-  const setAutoAttach = $("setAutoAttach");
-  if (setAutoAttach) setAutoAttach.addEventListener("change", () => { cfg.autoAttach = setAutoAttach.checked; save(); });
-  const setMirror = $("setMirror");
-  if (setMirror) setMirror.addEventListener("change", () => { cfg.mirror = setMirror.checked; save(); });
-
-  // Sistema
-  const setMemory = $("setMemory");
-  if (setMemory) setMemory.addEventListener("change", () => { cfg.memory = setMemory.checked; save(); });
-
-  // Botón web
+  const sMotorVoz = $("setMotorVoz");
+  if (sMotorVoz)
+    sMotorVoz.addEventListener("change", () => {
+      cfg.motorVoz = sMotorVoz.value;
+      save();
+      log("Motor de voz: " + (sMotorVoz.value === "vosk" ? "Vosk (offline)" : "Google Web Speech"), "ok");
+    });
   const btnWeb = $("btnWeb");
   if (btnWeb)
     btnWeb.addEventListener("click", async () => {
@@ -1026,96 +846,9 @@ function init() {
     });
   if (cfg.autoStartMic) setTimeout(activarMicrofono, 800);
   log("VIERNES MARK V iniciado", "ok");
-
-  // Configuración modal
-  const btnConfig = $("btnConfig");
-  const btnCloseConfig = $("btnCloseConfig");
-  const configModal = $("configModal");
-  
-  if (btnConfig) {
-    btnConfig.addEventListener("click", () => {
-      if (configModal) {
-        configModal.classList.add("open");
-        actualizarEstadoConfig();
-      }
-    });
-  }
-  if (btnCloseConfig) {
-    btnCloseConfig.addEventListener("click", () => {
-      if (configModal) configModal.classList.remove("open");
-    });
-  }
-  if (configModal) {
-    configModal.addEventListener("click", (e) => {
-      if (e.target === configModal) configModal.classList.remove("open");
-    });
-  }
-  
-  // Botones de restauración
-  const btnResetConfig = $("btnResetConfig");
-  const btnClearHistorial = $("btnClearHistorial");
-  const btnResetAll = $("btnResetAll");
-  
-  if (btnResetConfig) {
-    btnResetConfig.addEventListener("click", () => {
-      if (confirm("¿Restablecer configuración a valores predeterminados? Se perderán los ajustes personales.")) {
-        cfg = { ...DEFAULTS };
-        save();
-        log("Configuración restablecida", "ok");
-        toast("Configuración restablecida");
-        if ($("configModal")) actualizarEstadoConfig();
-      }
-    });
-  }
-  if (btnClearHistorial) {
-    btnClearHistorial.addEventListener("click", () => {
-      if (confirm("¿Borrar todo el historial de conversación? Esta acción no se puede deshacer.")) {
-        historial = [];
-        try { localStorage.removeItem("viernes_hist"); } catch (e) {}
-        log("Historial borrado", "ok");
-        toast("Historial borrado");
-      }
-    });
-  }
-  if (btnResetAll) {
-    btnResetAll.addEventListener("click", () => {
-      if (confirm("¿RESTAURAR TODO? Se borrará: configuración, historial, aprendizajes y notas. Esta acción es IRREVERSIBLE.")) {
-        cfg = { ...DEFAULTS };
-        save();
-        historial = [];
-        tratoEstado = { pesos: null, ultimo: "", seguidos: 0, aprendido: false };
-        guardarTratoEstado();
-        try {
-          localStorage.removeItem("viernes_hist");
-          localStorage.removeItem("viernes_trato3");
-          localStorage.removeItem("viernes_escucha_cfg");
-          localStorage.removeItem("viernes_oido_bloqueado");
-          localStorage.removeItem("viernes_aprend");
-          localStorage.removeItem("viernes_vozid");
-          localStorage.removeItem("viernes_vozid_on");
-          localStorage.removeItem("viernes_vozid_umbral");
-        } catch (e) {}
-        log("Viernes restaurado completamente", "ok");
-        toast("Asistente restaurado completamente");
-        if ($("configModal")) actualizarEstadoConfig();
-      }
-    });
-  }
 }
 
-function actualizarEstadoConfig() {
-  const estadoEl = $("configStatus");
-  const motorEl = $("configMotor");
-  
-  if (estadoEl) {
-    estadoEl.textContent = listening ? "ACTIVO (escuchando)" : "EN ESPERA";
-    estadoEl.style.color = listening ? "var(--core-green)" : "var(--muted)";
-  }
-  if (motorEl) {
-    motorEl.textContent = cfg.motorVoz === "vosk" ? "Vosk (offline)" : "Web Speech (Google)";
-    motorEl.style.color = cfg.motorVoz === "vosk" ? "var(--core-green)" : "var(--core-cyan)";
-  }
-}
+document.addEventListener("DOMContentLoaded", init);
 
 /* ────────────────────────────────────────────────────────────
    STUBS (funciones que dependen de otros módulos)
@@ -1138,45 +871,3 @@ function webNavegar(texto) {
 function hablarLocal(texto) {
   hablar(texto);
 }
-function comandoLocal(texto) { return null; }
-function comandoAprender(texto) { return null; }
-function comandoNota(texto) { return null; }
-function comandoMemoria(texto) { return null; }
-function comandoAgenda(texto) { return null; }
-function comandoRecordatorio(texto) { return null; }
-function comandoCorreo(texto) { return null; }
-function comandoClima(texto) { return null; }
-function memoriaRelevante(texto) { return ""; }
-function perfilRazonamiento(texto, conImagen) {
-  const n = normalizar(texto || "");
-  const profundo = /analiza|analisis|compara|decid|conviene|recomienda|por que|porque|como puedo|estrategia|plan|calcula|cuanto|riesgo|ventaja|diferencia|explica|resuelve|problema|deberia|mejor|peor|opcion|alternativa|costo|coste|presupuesto|invierta|invertir|ahorra|ahorrar|prioriza|priorizar|organiza|organizar|estructura|valora|vale la pena|conviene mas|cuál|cual es mejor|si compro|si contrato|si cambio/.test(n);
-  const charla = n.length < 40 && !profundo && !conImagen;
-  if (cfg.reasoning === "low") return { effort: "low", temperature: 0.8, profundo: false };
-  if (conImagen || profundo || (n.length > 180)) return { effort: cfg.reasoning === "medium" ? "medium" : "high", temperature: 0.6, profundo: profundo };
-  if (charla) return { effort: "low", temperature: 0.85, profundo: false };
-  return { effort: "medium", temperature: 0.75, profundo: profundo };
-}
-async function groqChat(mensajes, opts = {}) {
-  const visModel = opts.imagen ? (cfg.groqVisionModel || "meta-llama/llama-4-scout-17b-16e-instruct") : cfg.model;
-  const body = { model: visModel, messages: mensajes, temperature: opts.temperature != null ? opts.temperature : 0.6, max_tokens: cfg.maxTokens };
-  if (opts.effort && /gpt-oss|qwen3|llama-4|deepseek-r1/i.test(visModel)) body.reasoning_effort = opts.effort;
-  if (opts.imagen) {
-    const u = body.messages[body.messages.length - 1];
-    const txt = typeof u.content === "string" ? u.content : "Describa la imagen.";
-    u.content = [{ type: "text", text: txt }, { type: "image_url", image_url: { url: opts.imagen } }];
-    delete body.reasoning_effort;
-  }
-  let r = await fetch(WORKER_URL + "/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!r.ok) {
-    const t = await r.text().catch(() => "");
-    throw new Error("Worker Groq HTTP " + r.status + ": " + t.slice(0,150));
-  }
-  const j = await r.json();
-  const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-  if (!c) throw new Error("Respuesta vacía de Groq");
-  return c;
-}
-
-/* ────────────────────────────────────────────────────────────
-   FIN DE APP.JS
-   ──────────────────────────────────────────────────────────── */
