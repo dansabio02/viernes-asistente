@@ -1,11 +1,10 @@
 /* ============================================================
-   VIERNES MARK V · Cerebro principal
-   Reescrito completamente para estabilidad.
-   - Un solo reconocimiento de voz (Web Speech API)
-   - Oído Personal (Voice ID) opcional y opcional
-   - Razonamiento en dos pasos
-   - Navegación web opcional
-   - Manejo robusto de errores en todo momento
+   VIERNES MARK V · app.js · Cerebro principal
+   Reescrito completamente para estabilidad absoluta.
+   - Un solo reconocedor de voz (Web Speech API)
+   - Oído Personal (Voice ID) opcional y aislado
+   - Sin dependencias rotas
+   - Manejo de errores en cada paso
    ============================================================ */
 "use strict";
 
@@ -38,7 +37,7 @@ const DEFAULTS = {
   userName: "Señor Daniel",
   altName: "Jefe",
   wakeWords: "viernes",
-  escuchaModo: "conversacion", // despertar | conversacion | libre
+  escuchaModo: "conversacion",
   language: "es-MX",
   followUp: 12,
   handsFree: true,
@@ -53,12 +52,14 @@ const DEFAULTS = {
   passphrase: "papá llegó",
   passTimeout: 10,
   outlookPrimero: false,
-  motorVoz: "webspeech" // webspeech | vosk
+  motorVoz: "webspeech"
 };
 let cfg = { ...DEFAULTS };
+let passUnlocked = false;
+let passUnlockTime = 0;
 
 /* ────────────────────────────────────────────────────────────
-   ESTADO GLOBAL
+   ESTADO GLOBAL DEL RECONOCEDOR
    ──────────────────────────────────────────────────────────── */
 let recognition = null;
 let listening = false;
@@ -76,13 +77,18 @@ let bufferConf = 0;
 let bufferConfN = 0;
 let reintentosRed = 0;
 const MAX_REINTENTOS_RED = 3;
-const VENTANA_CONVERSACION = 45000; // 45 segundos
-const SEGUNDOS_ANTI_ECO = 400; // ms después de que Viernes habla
-const SEGUNDOS_SILENCIO = 800; // ms de silencio antes de procesar
-const SEGUNDOS_VENTANA_VOZ = 1000; // ms de ventana de voz activa
+const VENTANA_CONVERSACION = 45000;
+const SEGUNDOS_ANTI_ECO = 400;
+const SEGUNDOS_SILENCIO = 800;
+const SEGUNDOS_VENTANA_VOZ = 1000;
+let ultimoResultadoInterino = 0;
+let aprendiendoVoz = false;
+let avisoValvulaVoz = false;
+let contextoImagen = null;
+let historial = [];
 
 /* ────────────────────────────────────────────────────────────
-   UTILIDADES
+   UTILIDADES BÁSICAS
    ──────────────────────────────────────────────────────────── */
 const $ = (id) => document.getElementById(id);
 const log = (txt, tipo = "ok") => {
@@ -125,7 +131,7 @@ const WORKER_URL =
     "https://viernes-proxy.danielnaula156.workers.dev").replace(/\/$/, "");
 
 /* ────────────────────────────────────────────────────────────
-   SISTEMA DE TRATO (Señor, Jefe, etc.)
+   TRATO (Señor, Jefe, etc.)
    ──────────────────────────────────────────────────────────── */
 const TRATOS_FIJOS = ["Señor", "Señor Daniel", "Jefe"];
 function listaTratos() {
@@ -216,7 +222,7 @@ function prepararRespuesta(respuesta) {
 }
 
 /* ────────────────────────────────────────────────────────────
-   AUDIO / TTS (Web Speech API)
+   TTS (Web Speech API)
    ──────────────────────────────────────────────────────────── */
 let audioActual = null;
 let hablarGen = 0;
@@ -321,7 +327,7 @@ function reanudarEscucha() {
 }
 
 /* ────────────────────────────────────────────────────────────
-   SISTEMA DE VOZ (Web Speech API)
+   RECONOCEDOR DE VOZ (Web Speech API)
    ──────────────────────────────────────────────────────────── */
 function iniciarReconocimiento() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -399,7 +405,7 @@ function iniciarReconocimiento() {
       if (reintentosRed >= MAX_REINTENTOS_RED) {
         reintentosRed = 0;
         log(
-          "Web Speech falló por red. Puedes usar el modo texto (barra inferior).",
+          "Web Speech falló por red. Puedes usar el modo texto.",
           "warn"
         );
         return;
@@ -433,13 +439,11 @@ function procesarVoz(texto) {
   if (Date.now() - finHablaTime < 400) return;
   const n = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-  // Despertar estricto
   const w = cfg.wakeWords
     .split(",")
     .map((s) => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
   const wake = extraerDespertar(texto, n, w);
 
-  // Si está en ventana de seguimiento (tras responder), atender siempre
   if (Date.now() - ultimaRespuesta < cfg.followUp * 1000) {
     if (!verificarPassphrase(texto)) {
       setEstado("listening");
@@ -468,10 +472,61 @@ function procesarVoz(texto) {
     enviarTexto(cmd);
     ultimaRespuesta = Date.now();
     return;
-  }
+  } else if (cfg.handsFree) {
+    const ahora = Date.now();
+    const enVentanaConversacion =
+      cfg.escuchaModo === "conversacion" &&
+      ahora - ultimaRespuesta < VENTANA_CONVERSACION;
+    const modo = String(cfg.escuchaModo || "despertar");
 
-  // Si no hay palabra de activación y no es ventana de conversación, ignorar
-  log("Escucha continua: ignorado «" + n.slice(0, 44) + "» — sin palabra de activación", "warn");
+    if (enVentanaConversacion) {
+      if (palabras.length < 2 && n.replace(/\s/g, "").length < 8) {
+        log("Conversación: blip descartado («" + n + "»)", "warn");
+        return;
+      }
+      if (!verificarPassphrase(texto)) {
+        setEstado("listening");
+        toast("🔒 Bloqueado. Diga la frase de acceso.");
+        return;
+      }
+      enviarTexto(texto);
+      ultimaRespuesta = Date.now();
+      return;
+    }
+
+    if (modo === "libre") {
+      if (palabras.length < 2 && n.replace(/\s/g, "").length < 8) {
+        log("Escucha: blip descartado («" + n + "»)", "warn");
+        return;
+      }
+      if (!verificarPassphrase(texto)) {
+        setEstado("listening");
+        toast("🔒 Bloqueado. Diga la frase de acceso.");
+        return;
+      }
+      enviarTexto(texto);
+      ultimaRespuesta = Date.now();
+      return;
+    }
+
+    // MODO DESPERTAR (por defecto): sin «Viernes» no se atiende fuera de ventana
+    if (Date.now() - pendientePeticion < 12000) {
+      pendientePeticion = 0;
+      if (!verificarPassphrase(texto)) {
+        setEstado("listening");
+        toast("🔒 Bloqueado. Diga la frase de acceso.");
+        return;
+      }
+      enviarTexto(texto);
+      ultimaRespuesta = Date.now();
+      return;
+    }
+    log("Escucha continua: ignorado «" + n.slice(0, 44) + "» — sin palabra de activación", "warn");
+    return;
+  } else if (Date.now() - pendientePeticion < 12000) {
+    pendientePeticion = 0;
+    enviarTexto(texto);
+  }
 }
 
 function extraerDespertar(texto, n, lista) {
@@ -496,7 +551,6 @@ function extraerDespertar(texto, n, lista) {
       }
     }
   }
-  // Despertar al final: "…me escuchas viernes"
   for (const k of lista) {
     for (const v of variantesDe(k)) {
       const fin = v + "\\b[¿¡\"'««.,;!?]*$";
@@ -520,13 +574,14 @@ async function enviarTexto(texto) {
   if (!texto && !contextoImagen) return;
   busy = true;
   textoEnCurso = texto;
-  $("btnStop").disabled = false;
+  const btnStop = $("btnStop");
+  if (btnStop) btnStop.disabled = false;
   setEstado("speaking");
   log("Usuario: " + (texto || "[imagen]"), "ok");
   const t0 = Date.now();
 
   try {
-    // 1. Comandos locales instantáneos
+    // Comandos locales instantáneos
     let resp;
     if (!contextoImagen) resp = comandoLocal(texto);
     if (!resp && !contextoImagen) {
@@ -586,7 +641,6 @@ async function enviarTexto(texto) {
       }
     }
     if (!resp) {
-      // Cerebro (Groq)
       const memoriaRel = await memoriaRelevante(texto);
       const { effort, temperature } = perfilRazonamiento(texto, !!contextoImagen);
       const msgs = [
@@ -621,7 +675,8 @@ async function enviarTexto(texto) {
   } finally {
     busy = false;
     textoEnCurso = "";
-    $("btnStop").disabled = true;
+    const btnStop = $("btnStop");
+    if (btnStop) btnStop.disabled = true;
     contextoImagen = null;
     const ap = $("attachPreview");
     if (ap) ap.hidden = true;
@@ -629,7 +684,7 @@ async function enviarTexto(texto) {
 }
 
 /* ────────────────────────────────────────────────────────────
-   FUNCIONES AUXILIARES (stubs para que no fallen)
+   STUBS (funciones que dependen de otros módulos)
    ──────────────────────────────────────────────────────────── */
 function comandoLocal(texto) { return null; }
 function comandoAprender(texto) { return null; }
@@ -643,36 +698,14 @@ function memoriaRelevante(texto) { return ""; }
 function destilarAprendizajes() {}
 function esImportante(resp) { return false; }
 function notificarImportante(resp) { log(resp, "warn"); }
-function normalizar(texto) {
-  return String(texto || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-function verificarPassphrase(cmd) {
-  if (!cfg.passLock) return true;
-  if (passUnlocked && Date.now() - passUnlockTime > cfg.passTimeout * 60000)
-    passUnlocked = false;
-  if (passUnlocked) return true;
-  const fp = (cfg.passphrase || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-  if (!fp) return true;
-  const cn = cmd.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  if (cn.includes(fp)) {
-    passUnlocked = true;
-    passUnlockTime = Date.now();
-    return true;
-  }
-  return false;
+function pulirTrato(s) {
+  return s;
 }
 
 /* ────────────────────────────────────────────────────────────
    ACTIVAR / DESACTIVAR MICRÓFONO
    ──────────────────────────────────────────────────────────── */
 async function activarMicrofono() {
-  // Recrear el reconocedor para evitar estado "used"
   if (recognition) {
     try {
       recognition.onend = null;
@@ -710,7 +743,6 @@ async function activarMicrofono() {
       log("Vosk error: " + e.message, "error");
     }
   } else {
-    // Web Speech API (Google) - motor por defecto
     try {
       recognition.start();
       iniciadoOk = true;
@@ -738,7 +770,6 @@ async function activarMicrofono() {
     return;
   }
 
-  // Actualizar UI de botones
   const btnMic = $("btnMic");
   const btnPower = $("btnPower");
   if (btnMic) btnMic.classList.add("active");
@@ -866,7 +897,7 @@ function init() {
 document.addEventListener("DOMContentLoaded", init);
 
 /* ────────────────────────────────────────────────────────────
-   STUBS para funciones que dependen de otros módulos
+   STUBS (funciones que dependen de otros módulos)
    ──────────────────────────────────────────────────────────── */
 function starfield() {}
 function brainNetwork() {}
@@ -886,3 +917,25 @@ function webNavegar(texto) {
 function hablarLocal(texto) {
   hablar(texto);
 }
+
+/* ────────────────────────────────────────────────────────────
+   STUBS (funciones que dependen de otros módulos)
+   ──────────────────────────────────────────────────────────── */
+let Mi = {
+  inicializar: function() {},
+  configurar: function(cb) { cb(function(ruta) { return Promise.resolve(null); }); },
+  almacenar: function(tipo, texto, meta) {}
+};
+let pinNotas = null;
+let apiMemoria = function(ruta) { return Promise.resolve(null); };
+let ubicacionActual = null;
+
+function comandoLocal(texto) { return null; }
+function comandoAprender(texto) { return null; }
+function comandoNota(texto) { return null; }
+function comandoMemoria(texto) { return null; }
+function comandoAgenda(texto) { return null; }
+function comandoRecordatorio(texto) { return null; }
+function comandoCorreo(texto) { return null; }
+function comandoClima(texto) { return null; }
+function memoriaRelevante(texto) { return ""; }
