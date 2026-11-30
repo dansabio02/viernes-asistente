@@ -582,8 +582,10 @@ async function activarMicrofono() {
   listening = true; setEstado("listening");
   lastReconSenal = Date.now();
 
-  // ── Elegir motor de reconocimiento ──
+  // ── Intentar iniciar el reconocimiento ──
   const motor = String(cfg.motorVoz || "webspeech");
+  let iniciadoOk = false;
+
   if (motor === "vosk" && window.VoskSTT) {
     // Vosk: reconocimiento offline, sin servidor de Google
     try {
@@ -594,15 +596,13 @@ async function activarMicrofono() {
       });
       if (r.ok) {
         log("Vosk offline activado — reconocimiento sin internet", "ok");
+        iniciadoOk = true;
       } else {
         log("Vosk falló: " + (r.error || "error desconocido"), "error");
         toast("Vosk no pudo iniciar: " + (r.error || "error desconocido"));
-        // Fallback a Web Speech
-        try { recognition.start(); } catch (e) { log("Error al iniciar micrófono: " + e.message, "error"); }
       }
     } catch (e) {
       log("Vosk error: " + e.message, "error");
-      try { recognition.start(); } catch (e2) { log("Error al iniciar micrófono: " + e2.message, "error"); }
     }
   } else if (window.ViernesNativo) {
     // App nativa: el micrófono lo lleva el servicio en primer plano (funciona con la pantalla bloqueada)
@@ -611,25 +611,44 @@ async function activarMicrofono() {
       if (!t || speaking || Date.now() - finHablaTime < 2500) return;
       acumularFinal(String(t).trim(), 0);
     };
-    try { window.ViernesNativo.iniciarEscucha(); log("Escucha nativa activa (funciona con la pantalla bloqueada)", "ok"); } catch (e) { log("Escucha nativa: " + e.message, "error"); }
+    try { window.ViernesNativo.iniciarEscucha(); log("Escucha nativa activa (funciona con la pantalla bloqueada)", "ok"); iniciadoOk = true; } catch (e) { log("Escucha nativa: " + e.message, "error"); }
   } else {
+    // Web Speech API (Google) - motor por defecto
     try {
       recognition.start();
+      iniciadoOk = true;
     } catch (e) {
       log("Error al iniciar micrófono: " + e.message, "error");
       // Si start() falla, el reconocedor puede estar en estado roto: recrearlo y reintentar una vez
       try {
         recognition = null;
         iniciarReconocimiento();
-        if (recognition) recognition.start();
-        log("Micrófono reiniciado tras error de start()", "ok");
+        if (recognition) {
+          recognition.start();
+          iniciadoOk = true;
+          log("Micrófono reiniciado tras error de start()", "ok");
+        }
       } catch (e2) {
         log("Error reiniciando micrófono: " + e2.message, "error");
       }
     }
   }
-  $("btnPower").classList.add("active"); $("btnMic").classList.add("active");
-  $("powerLabel").textContent = "ACTIVO";
+
+  if (!iniciadoOk) {
+    listening = false;
+    setEstado("standby");
+    toast("No se pudo activar el micrófono. Verifica permisos.");
+    log("Fallo al iniciar micrófono", "error");
+    return;
+  }
+
+  // Actualizar UI de botones (solo si existen)
+  const btnMic = $("btnMic");
+  const btnPower = $("btnPower");
+  if (btnMic) btnMic.classList.add("active");
+  if (btnPower) btnPower.classList.add("active");
+  const powerLabel = $("powerLabel");
+  if (powerLabel) powerLabel.textContent = "ACTIVO";
   log("Escucha activa. Di «Viernes»…", "ok");
   pedirCandado();
   // Oído frontal: línea de audio con AEC+NS+AGC para vigilar la habitación.
