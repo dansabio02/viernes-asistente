@@ -2,9 +2,9 @@
    VIERNES MARK V · app.js · Cerebro principal
    Reescrito completamente para estabilidad absoluta.
    - Un solo reconocedor de voz (Web Speech API)
-   - Oído Personal (Voice ID) opcional y aislado
    - Sin dependencias rotas
    - Manejo de errores en cada paso
+   - Logs detallados para diagnóstico
    ============================================================ */
 "use strict";
 
@@ -219,6 +219,9 @@ function prepararRespuesta(respuesta) {
   const trato = m ? m[1] : tratarTurno("conversa");
   if (!cuerpo) return trato + ", estamos en línea.";
   return trato + ", " + cuerpo.charAt(0).toLowerCase() + cuerpo.slice(1);
+}
+function pulirTrato(s) {
+  return s;
 }
 
 /* ────────────────────────────────────────────────────────────
@@ -686,6 +689,15 @@ async function enviarTexto(texto) {
 /* ────────────────────────────────────────────────────────────
    STUBS (funciones que dependen de otros módulos)
    ──────────────────────────────────────────────────────────── */
+let Mi = {
+  inicializar: function() {},
+  configurar: function(cb) { cb(function(ruta) { return Promise.resolve(null); }); },
+  almacenar: function(tipo, texto, meta) {}
+};
+let pinNotas = null;
+let apiMemoria = function(ruta) { return Promise.resolve(null); };
+let ubicacionActual = null;
+
 function comandoLocal(texto) { return null; }
 function comandoAprender(texto) { return null; }
 function comandoNota(texto) { return null; }
@@ -917,19 +929,6 @@ function webNavegar(texto) {
 function hablarLocal(texto) {
   hablar(texto);
 }
-
-/* ────────────────────────────────────────────────────────────
-   STUBS (funciones que dependen de otros módulos)
-   ──────────────────────────────────────────────────────────── */
-let Mi = {
-  inicializar: function() {},
-  configurar: function(cb) { cb(function(ruta) { return Promise.resolve(null); }); },
-  almacenar: function(tipo, texto, meta) {}
-};
-let pinNotas = null;
-let apiMemoria = function(ruta) { return Promise.resolve(null); };
-let ubicacionActual = null;
-
 function comandoLocal(texto) { return null; }
 function comandoAprender(texto) { return null; }
 function comandoNota(texto) { return null; }
@@ -939,3 +938,36 @@ function comandoRecordatorio(texto) { return null; }
 function comandoCorreo(texto) { return null; }
 function comandoClima(texto) { return null; }
 function memoriaRelevante(texto) { return ""; }
+function perfilRazonamiento(texto, conImagen) {
+  const n = normalizar(texto || "");
+  const profundo = /analiza|analisis|compara|decid|conviene|recomienda|por que|porque|como puedo|estrategia|plan|calcula|cuanto|riesgo|ventaja|diferencia|explica|resuelve|problema|deberia|mejor|peor|opcion|alternativa|costo|coste|presupuesto|invierta|invertir|ahorra|ahorrar|prioriza|priorizar|organiza|organizar|estructura|valora|vale la pena|conviene mas|cuál|cual es mejor|si compro|si contrato|si cambio/.test(n);
+  const charla = n.length < 40 && !profundo && !conImagen;
+  if (cfg.reasoning === "low") return { effort: "low", temperature: 0.8, profundo: false };
+  if (conImagen || profundo || (n.length > 180)) return { effort: cfg.reasoning === "medium" ? "medium" : "high", temperature: 0.6, profundo: profundo };
+  if (charla) return { effort: "low", temperature: 0.85, profundo: false };
+  return { effort: "medium", temperature: 0.75, profundo: profundo };
+}
+async function groqChat(mensajes, opts = {}) {
+  const visModel = opts.imagen ? (cfg.groqVisionModel || "meta-llama/llama-4-scout-17b-16e-instruct") : cfg.model;
+  const body = { model: visModel, messages: mensajes, temperature: opts.temperature != null ? opts.temperature : 0.6, max_tokens: cfg.maxTokens };
+  if (opts.effort && /gpt-oss|qwen3|llama-4|deepseek-r1/i.test(visModel)) body.reasoning_effort = opts.effort;
+  if (opts.imagen) {
+    const u = body.messages[body.messages.length - 1];
+    const txt = typeof u.content === "string" ? u.content : "Describa la imagen.";
+    u.content = [{ type: "text", text: txt }, { type: "image_url", image_url: { url: opts.imagen } }];
+    delete body.reasoning_effort;
+  }
+  let r = await fetch(WORKER_URL + "/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) {
+    const t = await r.text().catch(() => "");
+    throw new Error("Worker Groq HTTP " + r.status + ": " + t.slice(0,150));
+  }
+  const j = await r.json();
+  const c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (!c) throw new Error("Respuesta vacía de Groq");
+  return c;
+}
+
+/* ────────────────────────────────────────────────────────────
+   FIN DE APP.JS
+   ──────────────────────────────────────────────────────────── */
