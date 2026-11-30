@@ -1,6 +1,10 @@
 /* ============================================================
-   VIERNES MARK V · app.js · Cerebro Principal
-   Reescrito completamente para estabilidad absoluta
+   VIERNES MARK V · app.js · Cerebro principal
+   Reescrito completamente para estabilidad absoluta.
+   - Un solo reconocedor de voz (Web Speech API)
+   - Oído Personal (Voice ID) opcional y aislado
+   - Sin dependencias rotas
+   - Manejo de errores en cada paso
    ============================================================ */
 "use strict";
 
@@ -11,6 +15,7 @@ const DEFAULTS = {
   provider: "groq",
   apiKey: "",
   rememberKey: true,
+  preferServerKey: false,
   connectionMode: "auto",
   baseUrl: "https://api.groq.com/openai/v1",
   proxyBase: "",
@@ -150,6 +155,14 @@ tratoEstado.seguidos = Number(tratoEstado.seguidos) || 0;
 function guardarTratoEstado() {
   try { localStorage.setItem("viernes_trato3", JSON.stringify(tratoEstado)); } catch (e) {}
 }
+const ajustarPeso = (nombre, factor) => {
+  const k = String(nombre).toLowerCase();
+  if (!k) return;
+  tratoEstado.pesos[k] = Math.max(
+    0.15,
+    Math.min(3, (Number(tratoEstado.pesos[k]) || 1) * factor)
+  );
+};
 function tratarTurno(tipo = "informativo") {
   const lista = listaTratos();
   const opciones = lista.map((t) => {
@@ -175,7 +188,10 @@ function tratarTurno(tipo = "informativo") {
   let dardo = Math.random() * total;
   for (const o of opciones) {
     dardo -= o.peso;
-    if (dardo <= 0) { pick = o; break; }
+    if (dardo <= 0) {
+      pick = o;
+      break;
+    }
   }
   if (pick.t.toLowerCase() === tratoEstado.ultimo.toLowerCase())
     tratoEstado.seguidos++;
@@ -305,7 +321,7 @@ function reanudarEscucha() {
 function iniciarReconocimiento() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
-    log("Reconocimiento de voz no soportado", "error");
+    log("Reconocimiento de voz no soportado en este navegador", "error");
     return;
   }
   if (recognition) {
@@ -367,7 +383,11 @@ function iniciarReconocimiento() {
         1000 * Math.pow(2, Math.min(reintentosRed - 1, 4)),
         30000
       );
-      toast("Sin conexión con el servicio de voz. Reintentando en " + Math.round(retraso / 1000) + " s…");
+      toast(
+        "Sin conexión con el servicio de voz. Reintentando en " +
+          Math.round(retraso / 1000) +
+          " s…"
+      );
       log("Error de red en reconocedor (intento " + reintentosRed + ")", "warn");
       if (reintentosRed >= MAX_REINTENTOS_RED) {
         reintentosRed = 0;
@@ -544,9 +564,8 @@ async function enviarTexto(texto) {
   const t0 = Date.now();
 
   try {
-    let resp = "";
+    let resp;
 
-    // Comandos locales instantáneos
     if (!contextoImagen) resp = comandoLocal(texto);
     if (!resp && !contextoImagen) {
       try { resp = aprendeTrato(texto); } catch (e) { log("Trato: " + e.message, "warn"); }
@@ -634,8 +653,6 @@ function comandoRecordatorio(texto) { return null; }
 function comandoCorreo(texto) { return null; }
 function comandoClima(texto) { return null; }
 function memoriaRelevante(texto) { return ""; }
-function pulirTrato(s) { return s; }
-
 function perfilRazonamiento(texto, conImagen) {
   const n = normalizar(texto || "");
   const profundo = /analiza|analisis|compara|decid|conviene|recomienda|por que|porque|como puedo|estrategia|plan|calcula|cuanto|riesgo|ventaja|diferencia|explica|resuelve|problema|deberia|mejor|peor|opcion|alternativa|costo|coste|presupuesto|invierta|invertir|ahorra|ahorrar|prioriza|priorizar|organiza|organizar|estructura|valora|vale la pena|conviene mas|cuál|cual es mejor|si compro|si contrato|si cambio/.test(n);
