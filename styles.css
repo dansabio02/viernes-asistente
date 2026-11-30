@@ -643,3 +643,223 @@ body[data-state="error"] .core-label{color:var(--core-red);text-shadow:0 0 12px 
   .core-label{font-size:.65rem;}
   .core-sub{font-size:.5rem;}
 }
+
+/* ============================================================
+   BOTÓN DE CONFIGURACIÓN
+   ============================================================ */
+.config-btn{
+  position:fixed;
+  top:calc(20% + env(safe-area-inset-top));
+  right:calc(8% + env(safe-area-inset-right));
+  width:56px;
+  height:56px;
+  border:none;
+  border-radius:50%;
+  background:radial-gradient(circle at 30% 30%,rgba(124,92,255,.12),rgba(2,8,18,.5));
+  border:2px solid var(--core-violet);
+  color:var(--core-violet);
+  cursor:pointer;
+  z-index:50;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  transition:all .25s ease;
+  box-shadow:
+    0 0 25px rgba(124,92,255,.25),
+    inset 0 0 15px rgba(124,92,255,.08);
+}
+
+.config-btn svg{
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.config-btn:active{
+  transform:scale(.92);
+}
+
+.config-btn.active{
+  border-color:var(--core-green);
+  color:var(--core-green);
+  box-shadow:
+    0 0 35px rgba(0,255,159,.4),
+    inset 0 0 20px rgba(0,255,159,.15);
+}
+
+/* ============================================================
+   MODAL DE CONFIGURACIÓN
+   ============================================================ */
+.config-modal{
+  position:fixed;
+  inset:0;
+  z-index:70;
+  background:rgba(2,8,18,.7);
+  backdrop-filter:blur(10px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .3s ease;
+}
+.config-modal.open{
+  opacity:1;
+  pointer-events:auto;
+}
+
+.config-card{
+  position:relative;
+  width:min(92vw,520px);
+  max-height:85vh;
+  overflow-y:auto;
+  background:rgba(2,8,18,.96);
+  border:1px solid var(--border);
+  border-radius:16px;
+  box-shadow:0 20px 80px rgba(0,0,0,.8),0 0 40px var(--glow-core);
+  transform:translateY(20px);
+  transition:transform .3s ease;
+}
+.config-modal.open .config-card{
+  transform:translateY(0);
+}
+
+.config-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 20px;
+  border-bottom:1px solid var(--border);
+  background:rgba(0,0,0,.3);
+}
+.config-header-left{
+  display:flex;
+  flex-direction:column;
+}
+.config-kicker{
+  font-family:'Share Tech Mono',monospace;
+  font-size:.58rem;
+  letter-spacing:.24em;
+  color:var(--core-violet);
+  text-transform:uppercase;
+}
+.config-header h2{
+  margin:0;
+  font-size:1.02rem;
+  font-weight:700;
+  color:#fff;
+  margin-top:3px;
+}
+
+.config-body{
+  padding:20px;
+}
+
+.config-section{
+  margin-bottom:24px;
+}
+.config-section h3{
+  font-family:'Share Tech Mono',monospace;
+  font-size:.7rem;
+  letter-spacing:.2em;
+  color:var(--core-violet);
+  margin:0 0 16px 0;
+  text-transform:uppercase;
+}
+
+.config-field{
+  margin-bottom:14px;
+}
+.config-field label{
+  font-family:'Share Tech Mono',monospace;
+  font-size:.62rem;
+  letter-spacing:.14em;
+  color:var(--muted);
+  text-transform:uppercase;
+  display:block;
+  margin-bottom:6px;
+}
+.config-field span{
+  font-size:.86rem;
+  color:var(--text);
+}
+
+.config-actions{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.config-actions .btn-reset{
+  background:rgba(0,255,159,.1);
+  border:1px solid var(--green);
+  color:var(--core-green);
+}
+.config-actions .btn-clear{
+  background:rgba(255,179,0,.1);
+  border:1px solid var(--core-amber);
+  color:var(--core-amber);
+}
+.config-actions .btn-reset-all{
+  background:rgba(255,77,77,.1);
+  border:1px solid var(--core-red);
+  color:var(--core-red);
+}
+.config-actions button{
+  padding:10px 16px;
+  border-radius:10px;
+  font-family:'Share Tech Mono',monospace;
+  font-size:.68rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:all .18s;
+}
+.config-actions button:active{
+  transform:scale(.95);
+}
+
+.config-warning{
+  margin-top:16px;
+  padding:12px;
+  background:rgba(255,179,0,.1);
+  border:1px solid var(--core-amber);
+  border-radius:10px;
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+}
+.config-warning svg{
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:var(--core-amber);
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  margin-top:2px;
+  flex-shrink:0;
+}
+.config-warning span{
+  font-size:.7rem;
+  color:var(--muted);
+  line-height:1.4;
+}
+
+/* ============================================================
+   RESPONSIVE PARA CONFIGURACIÓN
+   ============================================================ */
+@media (max-width:600px){
+  .config-card{
+    width:min(95vw,480px);
+    margin:20px;
+  }
+  .config-actions{
+    flex-direction:column;
+  }
+  .config-actions button{
+    width:100%;
+  }
+}

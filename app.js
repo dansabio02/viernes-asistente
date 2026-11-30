@@ -904,9 +904,96 @@ function init() {
     });
   if (cfg.autoStartMic) setTimeout(activarMicrofono, 800);
   log("VIERNES MARK V iniciado", "ok");
+
+  // Configuración modal
+  const btnConfig = $("btnConfig");
+  const btnCloseConfig = $("btnCloseConfig");
+  const configModal = $("configModal");
+  
+  if (btnConfig) {
+    btnConfig.addEventListener("click", () => {
+      if (configModal) {
+        configModal.classList.add("open");
+        actualizarEstadoConfig();
+      }
+    });
+  }
+  if (btnCloseConfig) {
+    btnCloseConfig.addEventListener("click", () => {
+      if (configModal) configModal.classList.remove("open");
+    });
+  }
+  if (configModal) {
+    configModal.addEventListener("click", (e) => {
+      if (e.target === configModal) configModal.classList.remove("open");
+    });
+  }
+  
+  // Botones de restauración
+  const btnResetConfig = $("btnResetConfig");
+  const btnClearHistorial = $("btnClearHistorial");
+  const btnResetAll = $("btnResetAll");
+  
+  if (btnResetConfig) {
+    btnResetConfig.addEventListener("click", () => {
+      if (confirm("¿Restablecer configuración a valores predeterminados? Se perderán los ajustes personales.")) {
+        cfg = { ...DEFAULTS };
+        save();
+        log("Configuración restablecida", "ok");
+        toast("Configuración restablecida");
+        if ($("configModal")) actualizarEstadoConfig();
+      }
+    });
+  }
+  if (btnClearHistorial) {
+    btnClearHistorial.addEventListener("click", () => {
+      if (confirm("¿Borrar todo el historial de conversación? Esta acción no se puede deshacer.")) {
+        historial = [];
+        try { localStorage.removeItem("viernes_hist"); } catch (e) {}
+        log("Historial borrado", "ok");
+        toast("Historial borrado");
+      }
+    });
+  }
+  if (btnResetAll) {
+    btnResetAll.addEventListener("click", () => {
+      if (confirm("¿RESTAURAR TODO? Se borrará: configuración, historial, aprendizajes y notas. Esta acción es IRREVERSIBLE.")) {
+        cfg = { ...DEFAULTS };
+        save();
+        historial = [];
+        tratoEstado = { pesos: null, ultimo: "", seguidos: 0, aprendido: false };
+        guardarTratoEstado();
+        try {
+          localStorage.removeItem("viernes_hist");
+          localStorage.removeItem("viernes_trato3");
+          localStorage.removeItem("viernes_escucha_cfg");
+          localStorage.removeItem("viernes_oido_bloqueado");
+          localStorage.removeItem("viernes_aprend");
+          localStorage.removeItem("viernes_vozid");
+          localStorage.removeItem("viernes_vozid_on");
+          localStorage.removeItem("viernes_vozid_umbral");
+        } catch (e) {}
+        log("Viernes restaurado completamente", "ok");
+        toast("Asistente restaurado completamente");
+        if ($("configModal")) actualizarEstadoConfig();
+      }
+    });
+  }
 }
 
-document.addEventListener("DOMContentLoaded", init);
+function actualizarEstadoConfig() {
+  const estadoEl = $("configStatus");
+  const motorEl = $("configMotor");
+  
+  if (estadoEl) {
+    estadoEl.textContent = listening ? "ACTIVO (escuchando)" : "EN ESPERA";
+    estadoEl.style.color = listening ? "var(--core-green)" : "var(--muted)";
+  }
+  if (motorEl) {
+    motorEl.textContent = cfg.motorVoz === "vosk" ? "Vosk (offline)" : "Web Speech (Google)";
+    motorEl.style.color = cfg.motorVoz === "vosk" ? "var(--core-green)" : "var(--core-cyan)";
+  }
+}
 
 /* ────────────────────────────────────────────────────────────
    STUBS (funciones que dependen de otros módulos)
