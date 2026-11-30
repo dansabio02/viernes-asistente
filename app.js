@@ -13,7 +13,7 @@ const DEFAULTS = {
   language: "es-MX", followUp: 12, handsFree: true, autoStartMic: false,
   cameraDevice: "", imageDetail: "auto", maxImage: "1280", autoAttach: false, mirror: false, memory: true,
   passLock: false, passphrase: "papá llegó", passTimeout: 10, outlookPrimero: false,
-  motorVoz: "vosk"
+  motorVoz: "webspeech"
 };
 let passUnlocked = false;
 let passUnlockTime = 0;
@@ -482,23 +482,20 @@ function acumularFinal(texto, conf) {
 /* Umbral de silencio antes de procesar una frase. 1 s era demasiado corto:
    una pausa natural dentro de una frase (respirar, pensar entre palabras)
    hacía que Chrome enviara isFinal y Viernes respondiera a medias. Ahora
-   espera 2 s sin ningún resultado final antes de volcar el buffer. Si
-   Viernes está pensando, esperamos 2,5 s para dar tiempo a que termine
-   de procesar la frase anterior. */
-const SILENCIO_FRASE_MS = busy ? 2500 : 2000;
+   espera 0.8 s sin ningún resultado final antes de volcar el buffer. Si
+   Viernes está pensando, esperamos 1.2 s. */
+const SILENCIO_FRASE_MS = busy ? 1200 : 800;
 /* Ventana de voz activa: si hay resultados intermedios (sin isFinal) dentro
    de este lapso, consideramos que el usuario sigue hablando y no cortamos
    la frase aunque Chrome envíe isFinal prematuro. */
-const VENTANA_VOZ_ACTIVA_MS = 3000;
+const VENTANA_VOZ_ACTIVA_MS = 1000;
 let ultimoResultadoInterino = 0;
 function programarVuelco() {
   clearTimeout(bufferTimer);
-  // Solo programar vuelco si hace suficiente tiempo desde el último resultado
-  // interino (evita cortar mientras el usuario sigue hablando).
   const desdeUltimoInterino = Date.now() - ultimoResultadoInterino;
   const espera = desdeUltimoInterino < VENTANA_VOZ_ACTIVA_MS
-    ? VENTANA_VOZ_ACTIVA_MS - desdeUltimoInterino + 500
-    : (busy ? 2500 : 2000);
+    ? Math.max(500, VENTANA_VOZ_ACTIVA_MS - desdeUltimoInterino)
+    : (busy ? 1200 : 800);
   bufferTimer = setTimeout(volcarBuffer, espera);
 }
 async function volcarBuffer() {
@@ -2847,8 +2844,6 @@ function init() {
   if (!localStorage.getItem("viernes_escucha_modo_set")) {
     cfg.escuchaModo = "conversacion";
   }
-  // Migración: forzar motor de voz a Vosk (offline) para evitar error de red
-  if (cfg.motorVoz === "webspeech") cfg.motorVoz = "vosk";
   // Migración única: actualizar cerebro guardado por versiones anteriores
   try {
     const mig = localStorage.getItem("viernes_mig");
