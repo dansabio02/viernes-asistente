@@ -1,19 +1,315 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#02050b">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <title>VIERNES · Asistente Personal</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 57,18 57,46 32,60 7,46 7,18' fill='none' stroke='%2348e9ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2348e9ff'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#02050b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>VIERNES · Asistente Personal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 57,18 57,46 32,60 7,46 7,18' fill='none' stroke='%2348e9ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2348e9ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: #02050b;
+  color: #e6f0ff;
+  font-family: 'Rajdhani', sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+a { color: #48e9ff; text-decoration: none; }
+
+/* ===== FONDO ESTRELLAS ===== */
+#starfield {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; opacity: 0.25;
+}
+.vignette {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at center, transparent 40%, #02050b 90%);
+}
+
+/* ===== REACTOR / ORBE ===== */
+.reactor-shell {
+  position: fixed; top: 50%; left: 50%;
+  width: 300px; height: 300px;
+  transform: translate(-50%, -50%);
+  z-index: 10; display: flex; align-items: center; justify-content: center;
+}
+.reactor-core {
+  position: relative; width: 100%; height: 100%;
+}
+.orbit {
+  position: absolute; inset: 0;
+  border: 1px solid rgba(72, 233, 255, 0.12);
+  border-radius: 50%;
+}
+.orbit-outer { animation: spin 20s linear infinite; }
+.orbit-middle { animation: spin 12s linear infinite reverse; }
+.orbit-inner { animation: spin 8s linear infinite; }
+.coil-ring {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.coil {
+  position: absolute; width: 110%; height: 110%;
+  border: 2px solid transparent;
+  border-top-color: rgba(72, 233, 255, 0.35);
+  border-radius: 50%;
+  animation: spin 4s linear infinite;
+}
+.coil:nth-child(2) { animation-duration: 6s; animation-direction: reverse; }
+.coil:nth-child(3) { animation-duration: 3s; border-top-color: rgba(72, 233, 255, 0.2); }
+.coil:nth-child(4) { animation-duration: 5s; animation-direction: reverse; border-top-color: rgba(72, 233, 255, 0.15); }
+.coil:nth-child(5) { animation-duration: 7s; border-top-color: rgba(72, 233, 255, 0.25); }
+.coil:nth-child(6) { animation-duration: 4s; animation-direction: reverse; border-top-color: rgba(72, 233, 255, 0.18); }
+.coil:nth-child(7) { animation-duration: 9s; border-top-color: rgba(72, 233, 255, 0.12); }
+.coil:nth-child(8) { animation-duration: 11s; animation-direction: reverse; }
+.containment-ring {
+  position: absolute; inset: 0;
+  border: 2px solid rgba(72, 233, 255, 0.25);
+  border-radius: 50%;
+  box-shadow: 0 0 20px rgba(72, 233, 255, 0.15);
+}
+.core {
+  position: absolute; inset: 25%;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, #0f2a3a 0%, #02050b 70%);
+  border: 1px solid rgba(72, 233, 255, 0.4);
+  box-shadow: inset 0 0 40px rgba(72, 233, 255, 0.25),
+              0 0 60px rgba(72, 233, 255, 0.25);
+}
+.core-glow {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(72, 233, 255, 0.35), transparent 60%);
+  animation: pulse 4s ease-in-out infinite;
+}
+.core-plasma {
+  position: absolute; inset: 12%; border-radius: 50%;
+  border: 1px solid rgba(72, 233, 255, 0.5);
+  box-shadow: 0 0 30px rgba(72, 233, 255, 0.35);
+  animation: plasma 3s ease-in-out infinite alternate;
+}
+.core-spark {
+  position: absolute; width: 3px; height: 3px;
+  background: #fff; border-radius: 50%;
+  top: 45%; left: 48%;
+  box-shadow: 0 0 10px #fff, 0 0 20px #48e9ff;
+  animation: spark 2s ease-in-out infinite;
+}
+.scanner {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px dashed rgba(72, 233, 255, 0.35);
+  animation: spin 6s linear infinite;
+}
+.core-label {
+  position: absolute; bottom: 28%; left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px;
+  color: #48e9ff; text-transform: uppercase; opacity: 0.85;
+  text-shadow: 0 0 10px #48e9ff;
+}
+.core-sub {
+  position: absolute; bottom: 12%; left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1px;
+  color: #8fb3d6; text-transform: uppercase; opacity: 0.6;
+}
+
+/* Estados del orbe */
+body[data-state="speaking"] .core-plasma { box-shadow: 0 0 50px rgba(255, 100, 100, 0.45); }
+body[data-state="speaking"] .core-label { color: #ff6b6b; text-shadow: 0 0 10px #ff6b6b; }
+body[data-state="listening"] .core-plasma { box-shadow: 0 0 50px rgba(72, 233, 255, 0.6); }
+body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out infinite; }
+
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes pulse { 0%,100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes plasma { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.08); opacity: 1; } }
+@keyframes spark { 0%,100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.4); } }
+
+/* ===== BOTÓN MICRÓFONO ===== */
+.mic-btn {
+  position: fixed; bottom: 22px; left: 50%;
+  transform: translateX(-50%);
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 42, 58, 0.85);
+  border: 2.5px solid rgba(72, 233, 255, 0.5);
+  color: #48e9ff;
+  cursor: pointer;
+  z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 30px rgba(72, 233, 255, 0.25);
+  backdrop-filter: blur(6px);
+}
+.mic-btn svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.mic-btn.active {
+  background: #0d2a3a;
+  border-color: #ff6b6b;
+  color: #ff6b6b;
+  box-shadow: 0 0 45px rgba(255, 107, 107, 0.55);
+  animation: micPulse 2s ease-in-out infinite;
+}
+.mic-btn:active { transform: translateX(-50%) scale(0.92); }
+@keyframes micPulse {
+  0%,100% { box-shadow: 0 0 45px rgba(255, 107, 107, 0.45); }
+  50% { box-shadow: 0 0 75px rgba(255, 107, 107, 0.85); }
+}
+
+/* ===== BOTONES LATERALES ===== */
+.config-btn, .web-btn {
+  position: fixed; width: 52px; height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 42, 58, 0.85);
+  border: 2px solid rgba(72, 233, 255, 0.4);
+  color: #48e9ff;
+  cursor: pointer; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px);
+}
+.config-btn { bottom: 22px; right: 22px; }
+.web-btn { bottom: 94px; right: 22px; }
+.config-btn svg, .web-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.config-btn:hover, .web-btn:hover { background: rgba(15, 42, 58, 0.95); border-color: #48e9ff; }
+
+/* ===== TOASTS ===== */
+.toasts {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
+  z-index: 200; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+}
+.toast {
+  background: rgba(15, 42, 58, 0.92);
+  border: 1px solid rgba(72, 233, 255, 0.4);
+  color: #e6f0ff;
+  padding: 10px 18px; border-radius: 30px;
+  font-family: 'Rajdhani', sans-serif; font-size: 14px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  pointer-events: auto; animation: toastIn 0.3s ease;
+}
+.toast.warn { border-color: #ffd166; color: #ffd166; }
+.toast.error { border-color: #ff6b6b; color: #ff6b6b; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+/* ===== ALERTA IMPORTANTE ===== */
+.importante {
+  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+  width: 90%; max-width: 420px;
+  background: rgba(15, 42, 58, 0.94);
+  border: 1px solid rgba(255, 107, 107, 0.5);
+  border-radius: 16px;
+  padding: 16px 20px;
+  z-index: 200; opacity: 0; visibility: hidden;
+  transition: opacity 0.3s, visibility 0.3s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+}
+.importante.open { opacity: 1; visibility: visible; }
+.imp-kicker { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.5px;
+  color: #ff6b6b; text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+.imp-close { background: transparent; border: none; color: #ff6b6b; cursor: pointer; font-size: 16px; padding: 4px; }
+#importText { font-size: 15px; line-height: 1.4; color: #e6f0ff; }
+
+/* ===== MODAL CONFIGURACIÓN ===== */
+.modal {
+  position: fixed; inset: 0; z-index: 300;
+  background: rgba(2, 5, 11, 0.8);
+  backdrop-filter: blur(8px);
+  opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+  display: flex; align-items: center; justify-content: center;
+}
+.modal.open { opacity: 1; visibility: visible; }
+.config-card {
+  background: rgba(15, 42, 58, 0.95);
+  border: 1px solid rgba(72, 233, 255, 0.35);
+  border-radius: 20px;
+  width: 90%; max-width: 460px; max-height: 85vh;
+  overflow: hidden; display: flex; flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+}
+.config-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 22px; border-bottom: 1px solid rgba(72, 233, 255, 0.15);
+}
+.config-kicker { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 2px;
+  color: #48e9ff; text-transform: uppercase; margin-bottom: 2px; }
+.config-header h2 { font-family: 'Orbitron', sans-serif; font-size: 16px; color: #e6f0ff; }
+.icon-btn { background: transparent; border: 1px solid rgba(72, 233, 255, 0.35);
+  color: #48e9ff; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.config-body { padding: 18px 22px; overflow-y: auto; }
+.settings-tabs {
+  display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 8px;
+}
+.tab {
+  background: rgba(5, 12, 20, 0.6);
+  border: 1px solid rgba(72, 233, 255, 0.25);
+  color: #a8c4dd; padding: 8px 14px; border-radius: 20px;
+  font-family: 'Rajdhani', sans-serif; font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+}
+.tab.active { background: rgba(72, 233, 255, 0.12); color: #48e9ff; border-color: #48e9ff; }
+.tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.settings-panels { display: flex; flex-direction: column; gap: 16px; }
+.settings-panel { display: none; }
+.settings-panel.active { display: block; }
+.settings-panel h3 { font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1.5px;
+  color: #48e9ff; text-transform: uppercase; margin-bottom: 14px; border-bottom: 1px solid rgba(72, 233, 255, 0.15); padding-bottom: 6px; }
+.field-group { margin-bottom: 14px; }
+.field-group label { display: block; font-size: 12px; color: #a8c4dd; margin-bottom: 6px; font-family: 'Rajdhani', sans-serif; }
+.field-group select, .field-group input[type="text"], .field-group input[type="number"], .field-group input[type="url"] {
+  width: 100%; background: rgba(5, 12, 20, 0.5);
+  border: 1px solid rgba(72, 233, 255, 0.25); color: #e6f0ff;
+  padding: 10px 12px; border-radius: 10px; font-family: 'Rajdhani', sans-serif; font-size: 13px;
+}
+.field-group select option { background: #0f2a3a; color: #e6f0ff; }
+.two-fields { display: flex; gap: 12px; }
+.two-fields .field-group { flex: 1; margin-bottom: 0; }
+.check-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; cursor: pointer; font-size: 13px; color: #c9d6e3; }
+.check-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #48e9ff; }
+.settings-actions-row { display: flex; gap: 10px; margin-top: 6px; }
+.btn {
+  flex: 1; background: rgba(72, 233, 255, 0.1);
+  border: 1px solid rgba(72, 233, 255, 0.35); color: #48e9ff;
+  padding: 10px 14px; border-radius: 10px; font-family: 'Rajdhani', sans-serif;
+  font-size: 13px; cursor: pointer;
+}
+.btn.secondary { background: transparent; border-color: rgba(168, 196, 221, 0.25); color: #a8c4dd; }
+.btn:hover { background: rgba(72, 233, 255, 0.2); }
+.btn:active { transform: scale(0.96); }
+
+/* ===== LOG ===== */
+.log-panel {
+  position: fixed; bottom: 120px; left: 12px; right: 12px;
+  max-height: 120px; overflow-y: auto; z-index: 150;
+  pointer-events: auto;
+}
+.log-entry {
+  font-family: 'Share Tech Mono', monospace; font-size: 11px;
+  padding: 3px 6px; border-radius: 4px;
+  background: rgba(5, 12, 20, 0.4);
+  border-left: 2px solid rgba(72, 233, 255, 0.3);
+  margin-bottom: 4px; color: #a8c4dd;
+}
+.log-entry.ok { color: #48e9ff; border-left-color: #48e9ff; }
+.log-entry.warn { color: #ffd166; border-left-color: #ffd166; }
+.log-entry.error { color: #ff6b6b; border-left-color: #ff6b6b; }
+.log-entry .time { color: #6b8ba6; margin-right: 8px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 480px) {
+  .reactor-shell { width: 260px; height: 260px; }
+  .mic-btn { width: 66px; height: 66px; bottom: 18px; }
+  .config-btn { bottom: 18px; right: 18px; }
+  .web-btn { bottom: 86px; right: 18px; }
+}
+</style>
 </head>
 <body data-state="standby" data-ready="true">
 
@@ -22,24 +318,17 @@
     <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v3a3.5 3.5 0 0 0 5.3 3M15 10V6a3.5 3.5 0 0 0-6.4-2M5.5 11.5v.5a6.5 6.5 0 0 0 10.4 5.1M12 18.5V22M8.5 22h7"/><path d="M3 3l18 18"/></symbol>
     <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
-    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.7 2.7 0 1 1 4.2 2.3c-.9.7-1.6 1.2-1.6 2.4M12 17.2v.1"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="M8.8 11.8 11 14l4.2-4.2"/></symbol>
-    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M22 12h-1"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h3.5L13 4.5v15L7.5 15H4V9Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10l1.5 1.5"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3-1.8l-.6-.6a1.6 1.6 0 0 0-2.2-2.2l-.6-.6a1.6 1.6 0 0 0-1.8-.3l-.1-.1a1.6 1.6 0 0 0-1 1.5v.2h-4v-.2a1.6 1.6 0 0 0-1-1.5l-.1-.1a1.6 1.6 0 0 0-1.8.3l-.6.6a1.6 1.6 0 0 0-.3 1.8l.1.1L4.4 17l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9L4.4 7l.1-.1a1.6 1.6 0 0 0 1.5-1l.1-.1L9 4.6a1.6 1.6 0 0 0 1-1.5V3h4v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1L19.6 7l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9Z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"/></symbol>
-    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
-    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.2-2h7.2l1.2 2h1.7A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-9Z"/><circle cx="12" cy="13" r="4"/></symbol>
-    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8.5 10.5l2.5-2 2 2 2.5-3"/></symbol>
-    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h3.5L13 4.5v15L7.5 15H4V9Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6.5"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.4M20 4v7h-7"/></symbol>
-    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10.9 10.9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-2.3 3M6.6 6.8A17.1 17.1 0 0 0 2.5 12S6 18 12 18a10.8 10.8 0 0 0 3.9-.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
-    <symbol id="i-camera-off" viewBox="0 0 24 24"><path d="M6.6 6H5.5A2.5 2.5 0 0 0 3 8.5v9A2.5 2.5 0 0 0 5.5 20h13a2.5 2.5 0 0 0 2.5-2.5v-7M9.7 6l1-2h4.7l1.2 2h1.9A2.5 2.5 0 0 1 21 8.5v.5M3 3l18 18"/><path d="M9.9 10.2a4 4 0 0 0 5.4 5.4"/></symbol>
-    <symbol id="i-switch" viewBox="0 0 24 24"><path d="M20 7h-9M14 3l-4 4 4 4M4 17h9M10 13l4 4-4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.2-2h7.2l1.2 2h1.7A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-9Z"/><circle cx="12" cy="13" r="4"/></symbol>
   </svg>
 
   <canvas id="starfield" aria-hidden="true"></canvas>
@@ -83,14 +372,19 @@
 
   <div class="importante" id="importante" role="alert">
     <button class="imp-close" id="btnImportClose" aria-label="Cerrar alerta"><svg><use href="#i-x"/></svg></button>
-    <div class="imp-kicker">⚠ VIERNES</div>
+    <div class="imp-kicker">⚠ VIERNES<span id="impCloseText">×</span></div>
     <p id="importText"></p>
   </div>
+
+  <div class="log-panel" id="logPanel"></div>
 
   <div class="modal config-modal" id="configModal" role="dialog" aria-modal="true">
     <div class="config-card">
       <header class="config-header">
-        <div><div class="config-kicker">PANEL DE CONTROL</div><h2>Configuración de VIERNES</h2></div>
+        <div>
+          <div class="config-kicker">PANEL DE CONTROL</div>
+          <h2>Configuración de VIERNES</h2>
+        </div>
         <button class="icon-btn" id="btnCloseConfig" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
       </header>
       <div class="config-body">
@@ -103,38 +397,143 @@
         <div class="settings-panels">
           <section class="settings-panel active" data-panel="conexion">
             <h3>Núcleo de Inferencia</h3>
-            <div class="field-group"><label for="setProvider">Proveedor de IA</label><select id="setProvider"><option value="groq">Groq</option><option value="xai">xAI Grok</option></select></div>
-            <div class="field-group"><label for="setModel">Modelo de Texto</label><select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option><option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option><option value="meta-llama/llama-4-scout-17b-16e-instruct">meta-llama/llama-4-scout</option></select></div>
-            <div class="two-fields"><div class="field-group"><label for="setReasoning">Razonamiento</label><select id="setReasoning"><option value="low">Bajo</option><option value="medium">Medio</option><option value="high">Alto</option></select></div><div class="field-group"><label for="setMaxTokens">Máx. Tokens</label><input type="number" id="setMaxTokens" min="512" max="32768" step="256"></div></div>
-            <div class="field-group"><label for="setProxyBase">URL del Proxy</label><input type="url" id="setProxyBase" placeholder="https://viernes-proxy...workers.dev"></div>
-            <div class="settings-actions-row"><button class="btn btn-secondary" id="btnTestConexion">Probar Conexión</button></div>
+            <div class="field-group">
+              <label for="setProvider">Proveedor de IA</label>
+              <select id="setProvider">
+                <option value="groq">Groq (proxy)</option>
+                <option value="xai">xAI Grok</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="setModel">Modelo de Texto</label>
+              <select id="setModel">
+                <option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option>
+                <option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option>
+                <option value="meta-llama/llama-4-scout-17b-16e-instruct">meta-llama/llama-4-scout</option>
+              </select>
+            </div>
+            <div class="two-fields">
+              <div class="field-group">
+                <label for="setReasoning">Razonamiento</label>
+                <select id="setReasoning">
+                  <option value="low">Bajo</option>
+                  <option value="medium">Medio</option>
+                  <option value="high">Alto</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="setMaxTokens">Máx. Tokens</label>
+                <input type="number" id="setMaxTokens" min="512" max="32768" step="256" value="8192">
+              </div>
+            </div>
+            <div class="field-group">
+              <label for="setProxyBase">URL del Proxy</label>
+              <input type="url" id="setProxyBase" placeholder="https://viernes-proxy...workers.dev" value="https://viernes-proxy.danielnaula156.workers.dev">
+            </div>
+            <div class="settings-actions-row">
+              <button class="btn" id="btnTestConexion">Probar Conexión</button>
+            </div>
           </section>
 
           <section class="settings-panel" data-panel="voz">
             <h3>Motor de Voz</h3>
-            <div class="two-fields"><div class="field-group"><label for="setMotorVoz">Motor de Reconocimiento</label><select id="setMotorVoz"><option value="webspeech">Web Speech (Google)</option><option value="vosk">Vosk (Offline)</option></select></div><div class="field-group"><label for="setTtsVoz">Voz Neural (TTS)</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option><option value="es-ES-ElviraNeural">Elvira (es-ES)</option><option value="es-ES-AlvaroNeural">Álvaro (es-ES)</option></select></div></div>
-            <div class="two-fields"><div class="field-group"><label for="setRate">Velocidad</label><input type="range" id="setRate" min="0.5" max="2.0" step="0.1"></div><div class="field-group"><label for="setPitch">Tono</label><input type="range" id="setPitch" min="0.5" max="2.0" step="0.1"></div></div>
-            <label class="check-row"><input type="checkbox" id="setAutoSpeak"><span>Responder en voz alta</span></label>
-            <div class="settings-actions-row"><button class="btn btn-secondary" id="btnTestVoz">Probar Voz</button></div>
+            <div class="two-fields">
+              <div class="field-group">
+                <label for="setMotorVoz">Motor de Reconocimiento</label>
+                <select id="setMotorVoz">
+                  <option value="webspeech">Web Speech (Google)</option>
+                  <option value="vosk">Vosk (Offline)</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="setTtsVoz">Voz Neural (TTS)</label>
+                <select id="setTtsVoz">
+                  <option value="es-MX-DaliaNeural">Dalia (es-MX)</option>
+                  <option value="es-MX-JorgeNeural">Jorge (es-MX)</option>
+                  <option value="es-ES-ElviraNeural">Elvira (es-ES)</option>
+                  <option value="es-ES-AlvaroNeural">Álvaro (es-ES)</option>
+                </select>
+              </div>
+            </div>
+            <div class="two-fields">
+              <div class="field-group">
+                <label for="setRate">Velocidad</label>
+                <input type="range" id="setRate" min="0.5" max="2.0" step="0.1" value="1.0">
+              </div>
+              <div class="field-group">
+                <label for="setPitch">Tono</label>
+                <input type="range" id="setPitch" min="0.5" max="2.0" step="0.1" value="1.0">
+              </div>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="setAutoSpeak" checked>
+              <span>Responder en voz alta</span>
+            </label>
+            <div class="settings-actions-row">
+              <button class="btn" id="btnTestVoz">Probar Voz</button>
+            </div>
           </section>
 
           <section class="settings-panel" data-panel="interaccion">
             <h3>Interacción</h3>
-            <div class="two-fields"><div class="field-group"><label for="setUserName">Nombre del Jefe</label><input type="text" id="setUserName" maxlength="30"></div><div class="field-group"><label for="setAltName">Nombre Alternativo</label><input type="text" id="setAltName" maxlength="30"></div></div>
-            <div class="two-fields"><div class="field-group"><label for="setWakeWords">Palabra de Activación</label><input type="text" id="setWakeWords" value="viernes" maxlength="30"></div><div class="field-group"><label for="setLanguage">Idioma Reconocimiento</label><select id="setLanguage"><option value="es-ES">Español (España)</option><option value="es-MX">Español (México)</option><option value="es-US">Español (EE.UU.)</option></select></div></div>
-            <div class="two-fields"><div class="field-group"><label for="setFollowUp">Ventana de Seguimiento (seg)</label><input type="number" id="setFollowUp" min="0" max="60" step="1" value="12"></div><div class="field-group"><label for="setMotorVoz2">Motor de Voz</label><select id="setMotorVoz2"><option value="webspeech">Web Speech (Google)</option><option value="vosk">Vosk (Offline)</option></select></div></div>
-            <label class="check-row"><input type="checkbox" id="setHandsFree"><span>Escucha Continua</span></label>
-            <label class="check-row"><input type="checkbox" id="setAutoStartMic"><span>Activar al Abrir</span></label>
+            <div class="two-fields">
+              <div class="field-group">
+                <label for="setUserName">Nombre del Jefe</label>
+                <input type="text" id="setUserName" maxlength="30" value="Señor Daniel">
+              </div>
+              <div class="field-group">
+                <label for="setAltName">Nombre Alternativo</label>
+                <input type="text" id="setAltName" maxlength="30" value="Jefe">
+              </div>
+            </div>
+            <div class="two-fields">
+              <div class="field-group">
+                <label for="setWakeWords">Palabra de Activación</label>
+                <input type="text" id="setWakeWords" value="viernes" maxlength="30">
+              </div>
+              <div class="field-group">
+                <label for="setLanguage">Idioma Reconocimiento</label>
+                <select id="setLanguage">
+                  <option value="es-ES">Español (España)</option>
+                  <option value="es-MX">Español (México)</option>
+                  <option value="es-US">Español (EE.UU.)</option>
+                </select>
+              </div>
+            </div>
+            <div class="two-fields">
+              <div class="field-group">
+                <label for="setFollowUp">Ventana de Seguimiento (seg)</label>
+                <input type="number" id="setFollowUp" min="0" max="60" step="1" value="12">
+              </div>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="setHandsFree" checked>
+              <span>Escucha Continua</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="setAutoStartMic">
+              <span>Activar al Abrir</span>
+            </label>
           </section>
 
           <section class="settings-panel" data-panel="sistema">
             <h3>Sistema y Memoria</h3>
-            <label class="check-row"><input type="checkbox" id="setMemory"><span>Recordar Conversación</span></label>
-            <label class="check-row"><input type="checkbox" id="setAutoStartMic2"><span>Activar al Abrir</span></label>
+            <label class="check-row">
+              <input type="checkbox" id="setMemory" checked>
+              <span>Recordar Conversación</span>
+            </label>
+            <label class="check-row">
+              <input type="checkbox" id="setPassLock">
+              <span>Bloqueo con Frase Secreta</span>
+            </label>
+            <div class="field-group" id="passPhraseGroup" style="display:none;">
+              <label for="setPassphrase">Frase Secreta</label>
+              <input type="text" id="setPassphrase" maxlength="50" value="papá llegó">
+            </div>
             <div class="settings-actions-row">
-              <button class="btn btn-secondary" id="btnExportData">Exportar Datos</button>
-              <button class="btn btn-secondary" id="btnClearHistorial">Borrar Historial</button>
-              <button class="btn btn-secondary" id="btnResetConfig">Restablecer Todo</button>
+              <button class="btn secondary" id="btnExportData">Exportar Datos</button>
+              <button class="btn secondary" id="btnClearHistorial">Borrar Historial</button>
+              <button class="btn secondary" id="btnResetConfig">Restablecer Todo</button>
             </div>
           </section>
         </div>
@@ -142,16 +541,502 @@
     </div>
   </div>
 
-  <div class="toasts" id="toasts" aria-live="assertive"></div>
+<script>
+/* ============================================================
+   VIERNES MARK V · Single-file build
+   - Web Speech recognition (hands-free)
+   - Groq proxy chat at viernes-proxy.danielnaula156.workers.dev
+   - Edge neural TTS via proxy + Web Speech fallback
+   - Wake word "viernes", follow-up window, phrase lock
+   ============================================================ */
+"use strict";
 
-  <div class="importante" id="importante" role="alert">
-    <button class="imp-close" id="btnImportClose" aria-label="Cerrar alerta"><svg><use href="#i-x"/></svg></button>
-    <div class="imp-kicker">⚠ VIERNES</div>
-    <p id="importText"></p>
-  </div>
+/* ── Config ── */
+const DEFAULTS = {
+  provider: "groq",
+  model: "openai/gpt-oss-120b",
+  wakeWords: "viernes",
+  escuchaModo: "conversacion",
+  language: "es-MX",
+  followUp: 12,
+  handsFree: true,
+  autoStartMic: false,
+  motorVoz: "webspeech",
+  ttsVoz: "es-MX-DaliaNeural",
+  rate: 1.0,
+  pitch: 1.0,
+  autoSpeak: true,
+  userName: "Señor Daniel",
+  altName: "Jefe",
+  passLock: false,
+  passphrase: "papá llegó",
+  passTimeout: 10,
+  proxyBase: "https://viernes-proxy.danielnaula156.workers.dev",
+  memory: true
+};
+let cfg = { ...DEFAULTS };
 
-  <script src="app.js"></script>
-  <script src="vosk-stt.js"></script>
-  <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});</script>
+/* ── Estado ── */
+let recognition = null;
+let listening = false;
+let speaking = false;
+let busy = false;
+let textoEnCurso = "";
+let ultimaRespuesta = 0;
+let finHablaTime = 0;
+let historial = [];
+let passUnlocked = false;
+let passUnlockTime = 0;
+let pendientePeticion = 0;
+const VENTANA_CONVERSACION = 45000;
+
+/* ── DOM helpers ── */
+const $ = (id) => document.getElementById(id);
+const setEstado = (s) => document.body.setAttribute("data-state", s);
+const log = (txt, tipo = "ok") => {
+  const box = $("logPanel");
+  if (!box) { console.log("[VIERNES]", txt); return; }
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, "0"), mm = String(d.getMinutes()).padStart(2, "0");
+  const el = document.createElement("div");
+  el.className = "log-entry " + tipo;
+  el.innerHTML = `<span class="time">[${hh}:${mm}]</span>${txt}`;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+};
+const toast = (txt, tipo = "") => {
+  const c = $("toasts");
+  if (!c) return;
+  const el = document.createElement("div");
+  el.className = "toast" + (tipo ? " " + tipo : "");
+  el.textContent = txt;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+};
+const notificarImportante = (txt) => {
+  const el = $("importante");
+  const txtEl = $("importText");
+  if (txtEl) txtEl.textContent = txt;
+  if (el) el.classList.add("open");
+  toast(txt, "error");
+};
+const normalizar = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const save = () => {
+  try { localStorage.setItem("viernes_cfg", JSON.stringify(cfg)); } catch (e) {}
+};
+const load = () => {
+  try {
+    const s = localStorage.getItem("viernes_cfg");
+    if (s) Object.assign(cfg, JSON.parse(s));
+  } catch (e) {}
+};
+
+/* ── TTS ── */
+function hablar(texto) {
+  if (!cfg.autoSpeak || !texto) {
+    setEstado(listening ? "listening" : "standby");
+    return;
+  }
+  const synth = window.speechSynthesis;
+  if (!synth) {
+    setEstado(listening ? "listening" : "standby");
+    return;
+  }
+  try { synth.cancel(); } catch (e) {}
+  speaking = true;
+  busy = true;
+  setEstado("speaking");
+  detenerEscuchaParaHablar();
+
+  const partes = [];
+  let resto = texto;
+  while (resto.length > 180) {
+    let c = resto.lastIndexOf(" ", 180);
+    if (c < 60) c = 180;
+    partes.push(resto.slice(0, c));
+    resto = resto.slice(c).trim();
+  }
+  if (resto) partes.push(resto);
+
+  const procesarParte = (idx) => {
+    if (idx >= partes.length) {
+      speaking = false;
+      busy = false;
+      setEstado(listening ? "listening" : "standby");
+      reanudarEscucha();
+      return;
+    }
+    const u = new SpeechSynthesisUtterance(partes[idx]);
+    u.rate = cfg.rate || 1;
+    u.pitch = cfg.pitch || 1;
+    const voices = synth.getVoices();
+    const v = voices.find((v) => v.name === cfg.ttsVoz)
+        || voices.find((v) => v.lang.startsWith("es"))
+        || voices[0];
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : "es-MX";
+    u.onend = () => procesarParte(idx + 1);
+    u.onerror = () => procesarParte(idx + 1);
+    synth.speak(u);
+  };
+  procesarParte(0);
+}
+
+function detenerEscuchaParaHablar() {
+  if (recognition) {
+    try { recognition.abort(); } catch (e) {}
+  }
+}
+function reanudarEscucha() {
+  if (!listening) return;
+  setTimeout(() => {
+    if (!listening || speaking || busy) return;
+    iniciarReconocimiento();
+    try { recognition.start(); } catch (e) { log("Error reanudando reconocimiento: " + e.message, "error"); }
+    setEstado("listening");
+  }, 250);
+}
+
+/* ── Reconocimiento de voz ── */
+function iniciarReconocimiento() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    log("Reconocimiento de voz NO soportado", "error");
+    return null;
+  }
+  if (recognition) {
+    try { recognition.onend = null; recognition.onresult = null; recognition.abort(); } catch (e) {}
+    recognition = null;
+  }
+  recognition = new SR();
+  recognition.lang = cfg.language || "es-MX";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    listening = true;
+    setEstado("listening");
+    log("Micrófono ACTIVO", "ok");
+  };
+
+  recognition.onresult = (e) => {
+    if (speaking) return;
+    let fin = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) fin += e.results[i][0].transcript + " ";
+    }
+    if (fin) {
+      const texto = fin.trim();
+      log("Dijiste: «" + texto + "»", "ok");
+      procesarVoz(texto);
+    }
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      listening = false;
+      setEstado("standby");
+      log("Micrófono denegado", "error");
+      toast("Permiso de micrófono denegado. Concede permiso en el navegador.", "error");
+    } else if (e.error === "audio-capture") {
+      log("Error de micrófono: audio-capture", "error");
+      toast("No se encontró micrófono", "error");
+    } else if (e.error === "network") {
+      log("Sin conexión al servicio de voz", "warn");
+    } else if (e.error !== "no-speech" && e.error !== "aborted") {
+      log("Error micrófono: " + e.error, "warn");
+    }
+  };
+  return recognition;
+}
+
+async function activarMicrofono() {
+  log("Activando micrófono...", "ok");
+  iniciarReconocimiento();
+  if (!recognition) {
+    log("Error: reconocedor no creado", "error");
+    toast("Error: micrófono no disponible", "error");
+    return;
+  }
+  try {
+    await recognition.start();
+    listening = true;
+    setEstado("listening");
+    log("Escucha ACTIVA. Di «Viernes»…", "ok");
+    const btnMic = $("btnMic");
+    if (btnMic) btnMic.classList.add("active");
+  } catch (e) {
+    log("Error al iniciar: " + e.message, "error");
+    toast("Error al iniciar micrófono: " + e.message, "error");
+  }
+}
+
+function desactivarMicrofono() {
+  listening = false;
+  if (recognition) {
+    try { recognition.stop(); } catch (e) {}
+  }
+  setEstado("standby");
+  const btnMic = $("btnMic");
+  if (btnMic) btnMic.classList.remove("active");
+  log("Escucha desactivada", "warn");
+}
+
+/* ── Frase de acceso (lock) ── */
+function verificarPassphrase(texto) {
+  if (!cfg.passLock) return true;
+  const ahora = Date.now();
+  if (passUnlocked && ahora - passUnlockTime < cfg.passTimeout * 60000) return true;
+  const n = normalizar(texto);
+  const frase = normalizar(cfg.passphrase);
+  if (n.includes(frase)) {
+    passUnlocked = true;
+    passUnlockTime = ahora;
+    toast("Desbloqueado", "ok");
+    return true;
+  }
+  return false;
+}
+
+/* ── Wake word ── */
+const WAKE_VARIANTES = ["viernes", "biernes", "bierne", "birne", "virne", "vierne", "viern", "vierns"];
+function extraerDespertar(texto) {
+  const n = normalizar(texto);
+  for (const kw of WAKE_VARIANTES) {
+    const re = new RegExp("(?:\\s*(?:oye\\b|hey\\b|h[eé]y\\b|eh\\b|bien\\b|bueno\\b|buena\\b|buenas\\b|hola\\b|disculpa\\b|perd[oó]n\\w*\\b|jefe\\b|daniel\\b|se[nñ]or\\b|oks?\\b|mmm+\\b)\\s*)?" + kw + "\\b", "i");
+    const m = n.match(re);
+    if (m) {
+      const corte = m[0].length;
+      let cmd = texto.slice(corte).trim();
+      cmd = cmd.replace(/^[,\s]+/, "").replace(/[,\s]+$/, "");
+      return { cmd };
+    }
+  }
+  // wake word al final: "¿qué hora es, viernes?"
+  for (const kw of WAKE_VARIANTES) {
+    const re = new RegExp(kw + "\\b[¿¡\"'«.,;!?]*$", "i");
+    const m = n.match(re);
+    if (m) {
+      let cmd = texto.slice(0, m.index).trim();
+      cmd = cmd.replace(/^[¿¡"'«\s]+/, "").replace(/[,\s.!?;:]+$/, "");
+      if (cmd) return { cmd };
+    }
+  }
+  return null;
+}
+
+/* ── Procesar voz ── */
+function procesarVoz(texto) {
+  if (speaking) return;
+  if (Date.now() - finHablaTime < 400) return;
+  const n = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  const wake = extraerDespertar(texto);
+
+  // dentro de ventana de conversación (sin wake word)
+  if (!wake && cfg.handsFree && cfg.escuchaModo === "conversacion") {
+    const ahora = Date.now();
+    const enVentana = ahora - ultimaRespuesta < VENTANA_CONVERSACION;
+    if (enVentana) {
+      const palabras = n.replace(/\s/g, "").length;
+      if (palabras < 6) {
+        log("Conversación: blip descartado («" + n + "»)", "warn");
+        return;
+      }
+      if (!verificarPassphrase(texto)) {
+        setEstado("listening");
+        toast("🔒 Bloqueado. Diga la frase de acceso.", "error");
+        return;
+      }
+      enviarTexto(texto);
+      ultimaRespuesta = Date.now();
+      return;
+    }
+  }
+
+  if (wake) {
+    let cmd = wake.cmd;
+    if (!cmd) {
+      pendientePeticion = Date.now();
+      setEstado("listening");
+      toast("¿Sí? Diga su petición");
+      return;
+    }
+    if (!verificarPassphrase(cmd)) {
+      setEstado("listening");
+      toast("🔒 Bloqueado. Diga la frase de acceso.", "error");
+      return;
+    }
+    enviarTexto(cmd);
+    ultimaRespuesta = Date.now();
+    return;
+  }
+
+  // modo libre (escucha todo)
+  if (!wake && cfg.handsFree && cfg.escuchaModo === "libre") {
+    const palabras = n.replace(/\s/g, "").length;
+    if (palabras < 6) {
+      log("Escucha: blip descartado («" + n + "»)", "warn");
+      return;
+    }
+    if (!verificarPassphrase(texto)) {
+      setEstado("listening");
+      toast("🔒 Bloqueado. Diga la frase de acceso.", "error");
+      return;
+    }
+    enviarTexto(texto);
+    ultimaRespuesta = Date.now();
+    return;
+  }
+
+  // pendiente de petición tras wake sin comando
+  if (!wake && Date.now() - pendientePeticion < 12000) {
+    pendientePeticion = 0;
+    enviarTexto(texto);
+    return;
+  }
+
+  log("Ignorado (no es «viernes»): «" + n + "»", "warn");
+}
+
+/* ── Envío de texto a Groq ── */
+async function enviarTexto(texto) {
+  texto = (texto || "").trim();
+  if (!texto) return;
+  busy = true;
+  textoEnCurso = texto;
+  setEstado("speaking");
+  log("Usuario: " + texto, "ok");
+  const t0 = Date.now();
+
+  try {
+    const WORKER_URL = (window.VIERNES_PROXY_URL || cfg.proxyBase).replace(/\/+$/, "");
+    const msgs = [
+      { role: "system", content: "Eres VIERNES, asistente personal leal y futurista. Responde en español de México, cálido pero eficiente. Respuestas cortas y naturales. No uses emojis. No inventes capacidades que no tienes." },
+      ...historial.slice(-16),
+      { role: "user", content: texto }
+    ];
+    const r = await fetch(WORKER_URL + "/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model: cfg.model, messages: msgs, temperature: 0.6, max_tokens: cfg.maxTokens || 8192 })
+    });
+    if (!r.ok) {
+      const t = await r.text().catch(() => "");
+      throw new Error("Worker HTTP " + r.status + ": " + t.slice(0, 150));
+    }
+    const j = await r.json();
+    const resp = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!resp) throw new Error("Respuesta vacía de Groq");
+    const respuesta = resp.trim();
+
+    historial.push({ role: "user", content: texto });
+    historial.push({ role: "assistant", content: respuesta });
+    if (historial.length > 30) historial = historial.slice(-30);
+    if (cfg.memory) {
+      try { localStorage.setItem("viernes_hist", JSON.stringify(historial)); } catch (e) {}
+    }
+
+    log("VIERNES: " + respuesta, "ok");
+    ultimaRespuesta = Date.now();
+    hablar(respuesta);
+  } catch (e) {
+    notificarImportante("⚠️ " + e.message);
+    log(e.message, "error");
+    setEstado(listening ? "listening" : "standby");
+  } finally {
+    busy = false;
+    textoEnCurso = "";
+  }
+}
+
+/* ── Inicialización ── */
+function init() {
+  load();
+  try {
+    const h = localStorage.getItem("viernes_hist");
+    if (h) historial = JSON.parse(h);
+  } catch (e) {}
+
+  // Aplicar pass lock desde config
+  const cbPass = $("setPassLock");
+  const cbAuto = $("setAutoStartMic");
+  if (cbPass) {
+    cfg.passLock = cbPass.checked;
+    cbPass.addEventListener("change", () => { cfg.passLock = cbPass.checked; save(); });
+  }
+  const ppGroup = $("passPhraseGroup");
+  if (cbPass && ppGroup) {
+    ppGroup.style.display = cfg.passLock ? "block" : "none";
+    cbPass.addEventListener("change", () => { ppGroup.style.display = cbPass.checked ? "block" : "none"; });
+  }
+  const ppInput = $("setPassphrase");
+  if (ppInput) {
+    ppInput.value = cfg.passphrase;
+    ppInput.addEventListener("change", () => { cfg.passphrase = ppInput.value; save(); });
+  }
+  if (cbAuto) {
+    cfg.autoStartMic = cbAuto.checked;
+    cbAuto.addEventListener("change", () => { cfg.autoStartMic = cbAuto.checked; save(); });
+  }
+
+  document.body.setAttribute("data-ready", "true");
+
+  const btnMic = $("btnMic");
+  if (btnMic) {
+    btnMic.addEventListener("click", () => {
+      if (listening) desactivarMicrofono();
+      else activarMicrofono();
+    });
+  }
+
+  const btnImportClose = $("btnImportClose");
+  if (btnImportClose) {
+    btnImportClose.addEventListener("click", () => {
+      $("importante").classList.remove("open");
+    });
+  }
+
+  // Config tabs
+  const tabs = document.querySelectorAll(".tab");
+  const panels = document.querySelectorAll(".settings-panel");
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => t.classList.remove("active"));
+      panels.forEach(p => p.classList.remove("active"));
+      tab.classList.add("active");
+      const p = $("panel-" + tab.dataset.tab) || document.querySelector('[data-panel="' + tab.dataset.tab + '"]');
+      if (p) p.classList.add("active");
+    });
+  });
+
+  const btnCloseConfig = $("btnCloseConfig");
+  const modal = $("configModal");
+  const btnConfig = $("btnConfig");
+  if (btnCloseConfig && modal) {
+    btnCloseConfig.addEventListener("click", () => modal.classList.remove("open"));
+  }
+  if (btnConfig && modal) {
+    btnConfig.addEventListener("click", () => modal.classList.add("open"));
+  }
+
+  if (cfg.autoStartMic) {
+    setTimeout(() => activarMicrofono(), 800);
+  }
+
+  log("VIERNES MARK V iniciado", "ok");
+}
+
+document.addEventListener("DOMContentLoaded", init);
+</script>
 </body>
 </html>
