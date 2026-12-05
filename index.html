@@ -50,16 +50,14 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 .mic-btn.active { background: #0d2a3a; border-color: #ff5252; color: #ff5252; box-shadow: 0 0 60px rgba(255, 82, 82, 0.6); animation: micPulse 2s ease-in-out infinite; }
 .mic-btn:active { transform: translateX(-50%) scale(0.9); }
 @keyframes micPulse { 0%,100% { box-shadow: 0 0 60px rgba(255, 82, 82, 0.5); } 50% { box-shadow: 0 0 95px rgba(255, 82, 82, 0.85); } }
-.config-btn, .web-btn { position: fixed; width: 56px; height: 56px; border-radius: 50%; border: none; background: rgba(15, 42, 58, 0.85); border: 2px solid rgba(0, 242, 255, 0.35); color: #00f2ff; cursor: pointer; z-index: 100; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
-.config-btn { bottom: 26px; right: 26px; }
-.web-btn { bottom: 100px; right: 26px; }
-.config-btn svg, .web-btn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; }
-.config-btn:hover, .web-btn:hover { background: rgba(15, 42, 58, 0.95); border-color: #00f2ff; }
+.config-btn { position: fixed; width: 56px; height: 56px; border-radius: 50%; border: none; background: rgba(15, 42, 58, 0.85); border: 2px solid rgba(0, 242, 255, 0.35); color: #00f2ff; cursor: pointer; z-index: 100; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); bottom: 26px; right: 26px; }
+.config-btn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.config-btn:hover { background: rgba(15, 42, 58, 0.95); border-color: #00f2ff; }
 
 .toasts { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .toast { background: rgba(15, 42, 58, 0.92); border: 1px solid rgba(0, 242, 255, 0.4); color: #e6f0ff; padding: 12px 22px; border-radius: 40px; font-family: 'Rajdhani', sans-serif; font-size: 15px; box-shadow: 0 6px 24px rgba(0,0,0,0.55); pointer-events: auto; animation: toastIn 0.35s ease; backdrop-filter: blur(6px); }
-.toast.error { border-color: #ff5252; color: #ff5252; }
 .toast.ok { border-color: #00f2ff; color: #00f2ff; }
+.toast.error { border-color: #ff5252; color: #ff5252; }
 @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
 .importante { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 440px; background: rgba(15, 42, 58, 0.94); border: 1px solid rgba(255, 82, 82, 0.5); border-radius: 18px; padding: 18px 24px; z-index: 200; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; box-shadow: 0 10px 40px rgba(0,0,0,0.6); backdrop-filter: blur(8px); }
@@ -68,6 +66,11 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 .imp-kicker { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 2px; color: #ff5252; text-transform: uppercase; }
 .imp-close { background: transparent; border: none; color: #ff5252; cursor: pointer; font-size: 18px; padding: 4px 8px; }
 #importText { font-size: 16px; line-height: 1.5; color: #e6f0ff; }
+
+/* TRANSCRIPCION EN PANTALLA */
+#transcripcion { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 500px; z-index: 150; pointer-events: none; }
+.trans-texto { background: rgba(15, 42, 58, 0.9); border: 1px solid rgba(0, 242, 255, 0.3); border-radius: 12px; padding: 14px 18px; font-family: 'Rajdhani', sans-serif; font-size: 16px; color: #00f2ff; text-align: center; margin-bottom: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); backdrop-filter: blur(6px); }
+.trans-label { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.5px; color: #6b8ba6; text-transform: uppercase; text-align: center; margin-bottom: 4px; }
 
 .modal { position: fixed; inset: 0; z-index: 300; background: rgba(2, 5, 11, 0.85); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; display: flex; align-items: center; justify-content: center; }
 .modal.open { opacity: 1; visibility: visible; }
@@ -107,9 +110,6 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5M12 18.5V22M8.5 22h7"/></symbol>
 <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M9 9v3a3.5 3.5 0 0 0 5.3 3M15 10V6a3.5 3.5 0 0 0-6.4-2M5.5 11.5v.5a6.5 6.5 0 0 0 10.4 5.1M12 18.5V22M8.5 22h7"/><path d="M3 3l18 18"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="M8.8 11.8 11 14l4.2-4.2"/></symbol>
-<symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h3.5L13 4.5v15L7.5 15H4V9Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
-<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10l1.5 1.5"/></symbol>
 <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3-1.8l-.6-.6a1.6 1.6 0 0 0-2.2-2.2l-.6-.6a1.6 1.6 0 0 0-1.8-.3l-.1-.1a1.6 1.6 0 0 0-1 1.5v.2h-4v-.2a1.6 1.6 0 0 0-1-1.5l-.1-.1a1.6 1.6 0 0 0-1.8.3l-.6.6a1.6 1.6 0 0 0-.3 1.8l.1.1L4.4 17l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9L4.4 7l.1-.1a1.6 1.6 0 0 0 1.5-1l.1-.1L9 4.6a1.6 1.6 0 0 0 1-1.5V3h4v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1L19.6 7l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9Z"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
 </svg>
@@ -131,7 +131,11 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 
 <button class="mic-btn" id="btnMic" title="Microfono"><svg class="mic-on-icon"><use href="#i-mic"/></svg><svg class="mic-off-icon"><use href="#i-mic-off"/></svg></button>
 <button class="config-btn" id="btnConfig" title="Configuracion"><svg class="config-icon"><use href="#i-settings"/></svg></button>
-<button class="web-btn" id="btnWeb" title="Navegacion web" hidden><svg><use href="#i-globe"/></svg></button>
+
+<div id="transcripcion">
+<div class="trans-label" id="transLabel">VIERNES ESCUCHANDO</div>
+<div class="trans-texto" id="transTexto">Di «Viernes» para activar</div>
+</div>
 
 <div class="toasts" id="toasts" aria-live="assertive"></div>
 
@@ -140,45 +144,32 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 <p id="importText"></p>
 </div>
 
-<div class="log-panel" id="logPanel"></div>
-
 <div class="modal config-modal" id="configModal" role="dialog" aria-modal="true">
 <div class="config-card">
 <header class="config-header"><div><div class="config-kicker">PANEL DE CONTROL</div><h2>Configuracion de VIERNES</h2></div><button class="icon-btn" id="btnCloseConfig"><svg><use href="#i-x"/></svg></button></header>
 <div class="config-body">
 <nav class="settings-tabs">
-<button class="tab active" data-tab="conexion"><svg><use href="#i-globe"/></svg> Conexion</button>
-<button class="tab" data-tab="voz"><svg><use href="#i-volume"/></svg> Voz</button>
-<button class="tab" data-tab="interaccion"><svg><use href="#i-mic"/></svg> Interaccion</button>
-<button class="tab" data-tab="sistema"><svg><use href="#i-shield"/></svg> Sistema</button>
+<button class="tab active" data-tab="conexion">Conexion</button>
+<button class="tab" data-tab="voz">Voz</button>
+<button class="tab" data-tab="interaccion">Interaccion</button>
 </nav>
 <div class="settings-panels">
 <section class="settings-panel active" data-panel="conexion">
 <h3>Núcleo de Inferencia</h3>
-<div class="field-group"><label for="setProvider">Proveedor de IA</label><select id="setProvider"><option value="groq">Groq (proxy)</option></select></div>
-<div class="field-group"><label for="setModel">Modelo de Texto</label><select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option></select></div>
 <div class="field-group"><label for="setProxyBase">URL del Proxy</label><input type="url" id="setProxyBase" value="https://viernes-proxy.danielnaula156.workers.dev"></div>
+<div class="field-group"><label for="setModel">Modelo</label><select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option></select></div>
 <div class="settings-actions-row"><button class="btn" id="btnTestConexion">Probar Conexion</button></div>
 </section>
-
 <section class="settings-panel" data-panel="voz">
 <h3>Motor de Voz</h3>
-<div class="field-group"><label for="setTtsVoz">Voz Neural (TTS Edge)</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option></select></div>
-<label class="check-row"><input type="checkbox" id="setAutoSpeak" checked><span>Responder en voz alta</span></label>
-<div class="settings-actions-row"><button class="btn" id="btnTestVoz">Probar Voz Edge</button></div>
+<div class="field-group"><label for="setTtsVoz">Voz Edge</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option></select></div>
+<label class="check-row"><input type="checkbox" id="setAutoSpeak" checked><span>Voz alta</span></label>
+<div class="settings-actions-row"><button class="btn" id="btnTestVoz">Probar Voz</button></div>
 </section>
-
 <section class="settings-panel" data-panel="interaccion">
 <h3>Interaccion</h3>
-<div class="field-group"><label for="setUserName">Nombre del Jefe</label><input type="text" id="setUserName" value="Senor Daniel"></div>
-<div class="field-group"><label for="setWakeWords">Palabra de Activacion</label><input type="text" id="setWakeWords" value="viernes"></div>
+<div class="field-group"><label for="setUserName">Nombre</label><input type="text" id="setUserName" value="Senor Daniel"></div>
 <label class="check-row"><input type="checkbox" id="setHandsFree" checked><span>Escucha Continua</span></label>
-</section>
-
-<section class="settings-panel" data-panel="sistema">
-<h3>Sistema y Memoria</h3>
-<label class="check-row"><input type="checkbox" id="setMemory" checked><span>Recordar Conversacion</span></label>
-<div class="settings-actions-row"><button class="btn secondary" id="btnClearHistorial">Borrar Historial</button></div>
 </section>
 </div>
 </div>
@@ -189,6 +180,8 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 "use strict";
 
 var $ = function(id) { return document.getElementById(id); };
+var transTexto = $("transTexto");
+var transLabel = $("transLabel");
 
 var toast = function(txt, tipo) {
   var c = $("toasts");
@@ -200,21 +193,15 @@ var toast = function(txt, tipo) {
   setTimeout(function() { el.remove(); }, 4000);
 };
 
-var log = function(txt, tipo) {
-  var box = $("logPanel");
-  if (box) {
-    var el = document.createElement("div");
-    el.className = "log-entry" + (tipo ? " " + tipo : "");
-    el.textContent = txt;
-    box.appendChild(el);
-    box.scrollTop = box.scrollHeight;
-  }
-  console.log("[VIERNES]", txt);
+var setEstado = function(s) { document.body.setAttribute("data-state", s); };
+var setTrans = function(texto, tipo) {
+  if (transTexto) transTexto.textContent = texto;
+  if (transLabel) transLabel.textContent = tipo || "VIERNES";
+  if (tipo === "oyendo") { transTexto.style.color = "#00f2ff"; }
+  if (tipo === "procesando") { transTexto.style.color = "#ffd166"; }
+  if (tipo === "hablando") { transTexto.style.color = "#ff5252"; }
 };
 
-var setEstado = function(s) { document.body.setAttribute("data-state", s); };
-
-// Config
 var cfg = {
   model: "openai/gpt-oss-120b",
   language: "es-MX",
@@ -224,22 +211,18 @@ var cfg = {
   pitch: 1.0,
   autoSpeak: true,
   userName: "Senor Daniel",
-  proxyBase: "https://viernes-proxy.danielnaula156.workers.dev",
-  memory: true
+  proxyBase: "https://viernes-proxy.danielnaula156.workers.dev"
 };
 
-// Estado
 var recognition = null;
 var listening = false;
 var speaking = false;
 var busy = false;
 var ultimaRespuesta = 0;
 var finHablaTime = 0;
-var historial = [];
 var pendientePeticion = 0;
 var VENTANA_CONVERSACION = 45000;
 
-// TTS Edge
 var audioCtxGlobal = null;
 function getAudioContext() {
   if (!audioCtxGlobal) audioCtxGlobal = new (window.AudioContext || window.webkitAudioContext)();
@@ -248,7 +231,7 @@ function getAudioContext() {
 
 function hablarEdge(texto) {
   return new Promise(function(resolve, reject) {
-    log("TTS Edge: solicitando audio para: " + texto.substring(0, 40));
+    setTrans(texto, "hablando");
     try {
       var WORKER_URL = cfg.proxyBase.replace(/\/+$/, "");
       fetch(WORKER_URL + "/tts-edge", {
@@ -256,36 +239,27 @@ function hablarEdge(texto) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: texto, voice: cfg.ttsVoz, rate: cfg.rate, pitch: cfg.pitch })
       }).then(function(r) {
-        log("TTS Edge: respuesta HTTP " + r.status);
         if (!r.ok) throw new Error("TTS HTTP " + r.status);
         return r.arrayBuffer();
       }).then(function(ab) {
-        log("TTS Edge: audio recibido, " + ab.byteLength + " bytes");
         var ctx = getAudioContext();
         return ctx.decodeAudioData(ab);
       }).then(function(buf) {
-        log("TTS Edge: audio decodificado, reproduciendo");
         var src = ctx.createBufferSource();
         src.buffer = buf;
         src.connect(ctx.destination);
         src.start();
-        src.onended = function() { log("TTS Edge: reproduccion terminada"); resolve(); };
-        src.onerror = function(e) { log("TTS Edge: error de reproduccion"); resolve(); };
-      }).catch(function(e) {
-        log("TTS Edge fallo: " + e.message, "error");
-        reject(e);
-      });
-    } catch (e) {
-      log("TTS Edge excepcion: " + e.message, "error");
-      reject(e);
-    }
+        src.onended = function() { resolve(); };
+        src.onerror = function() { resolve(); };
+      }).catch(function(e) { reject(e); });
+    } catch (e) { reject(e); }
   });
 }
 
 function hablarWebSpeech(texto) {
-  log("TTS WebSpeech: iniciando");
+  setTrans(texto, "hablando");
   var synth = window.speechSynthesis;
-  if (!synth) { log("TTS WebSpeech: no soportado"); setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
+  if (!synth) { setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
   try { synth.cancel(); } catch (e) {}
   speaking = true; busy = true; setEstado("speaking"); detenerEscuchaParaHablar();
   var partes = [];
@@ -299,7 +273,7 @@ function hablarWebSpeech(texto) {
   if (resto) partes.push(resto);
   var idx = 0;
   function next() {
-    if (idx >= partes.length) { log("TTS WebSpeech: terminado"); speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); return; }
+    if (idx >= partes.length) { speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); setTrans("Di «Viernes» para activar", "oyendo"); return; }
     var u = new SpeechSynthesisUtterance(partes[idx]);
     u.rate = cfg.rate || 1;
     u.pitch = cfg.pitch || 1;
@@ -310,19 +284,15 @@ function hablarWebSpeech(texto) {
     u.onend = function() { idx++; next(); };
     u.onerror = function() { idx++; next(); };
     synth.speak(u);
-    log("TTS WebSpeech: hablando parte " + (idx + 1) + " de " + partes.length);
   }
   next();
 }
 
 function hablar(texto) {
-  if (!cfg.autoSpeak || !texto) { log("hablar: autoSpeak desactivado o texto vacio"); setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
-  log("hablar: iniciando para: " + texto.substring(0, 60));
+  if (!cfg.autoSpeak || !texto) { setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); setTrans("Di «Viernes» para activar", "oyendo"); return; }
   hablarEdge(texto).then(function() {
-    log("hablar: Edge completo");
-    speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha();
+    speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); setTrans("Di «Viernes» para activar", "oyendo");
   }).catch(function() {
-    log("hablar: Edge fallo, usando WebSpeech");
     hablarWebSpeech(texto);
   });
 }
@@ -333,21 +303,21 @@ function reanudarEscucha() {
   setTimeout(function() {
     if (!listening || speaking || busy) return;
     iniciarReconocimiento();
-    try { recognition.start(); } catch (e) { log("Error reanudando: " + e.message); }
+    try { recognition.start(); } catch (e) { toast("Error reanudando: " + e.message, "error"); }
     setEstado("listening");
   }, 150);
 }
 
 function iniciarReconocimiento() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { log("Reconocimiento NO soportado", "error"); return null; }
+  if (!SR) { toast("Reconocimiento NO soportado", "error"); return null; }
   if (recognition) { try { recognition.onend = null; recognition.onresult = null; recognition.abort(); } catch (e) {} recognition = null; }
   recognition = new SR();
   recognition.lang = cfg.language;
   recognition.continuous = true;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
-  recognition.onstart = function() { listening = true; setEstado("listening"); log("Microfono ACTIVO"); };
+  recognition.onstart = function() { listening = true; setEstado("listening"); setTrans("Escuchando... di «Viernes»", "oyendo"); $("btnMic").classList.add("active"); };
   recognition.onresult = function(e) {
     if (speaking) return;
     var fin = "";
@@ -356,29 +326,28 @@ function iniciarReconocimiento() {
     }
     if (fin) {
       var texto = fin.trim();
-      log("Dijiste: " + texto);
+      setTrans("Oigo: " + texto, "procesando");
       finHablaTime = Date.now();
       procesarVoz(texto);
     }
   };
   recognition.onerror = function(e) {
-    log("Error reconocimiento: " + e.error, "error");
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       listening = false; setEstado("standby"); toast("Permiso de microfono denegado", "error");
+      $("btnMic").classList.remove("active");
     }
   };
   return recognition;
 }
 
 function activarMicrofono() {
-  log("Activando microfono...");
   iniciarReconocimiento();
   if (!recognition) { toast("Error: microfono no disponible", "error"); return; }
   try {
     recognition.start();
     listening = true;
     setEstado("listening");
-    log("Escucha ACTIVA. Di «Viernes»…");
+    setTrans("Escuchando... di «Viernes»", "oyendo");
     $("btnMic").classList.add("active");
   } catch (e) { toast("Error al iniciar: " + e.message, "error"); }
 }
@@ -388,10 +357,9 @@ function desactivarMicrofono() {
   if (recognition) { try { recognition.stop(); } catch (e) {} }
   setEstado("standby");
   $("btnMic").classList.remove("active");
-  log("Escucha desactivada");
+  setTrans("Microfono desactivado", "oyendo");
 }
 
-// Wake word
 var WAKE_VARIANTES = ["viernes", "biernes", "bierne", "birne", "virne", "vierne", "viern", "vierns"];
 function esDiaDeLaSemana(n) {
   var patrones = [
@@ -406,20 +374,14 @@ function esDiaDeLaSemana(n) {
 }
 function extraerDespertar(texto) {
   var n = texto.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
-  log("extraerDespertar: texto normalizado = '" + n + "'");
-  if (esDiaDeLaSemana(n)) {
-    log("extraerDespertar: detectado como dia de la semana, ignorando");
-    return null;
-  }
+  if (esDiaDeLaSemana(n)) return null;
   for (var i = 0; i < WAKE_VARIANTES.length; i++) {
     var kw = WAKE_VARIANTES[i];
     var re = new RegExp("(?:\\s*(?:oye|hey|eh|bien|bueno|hola|disculpa|jefe|daniel|senor|oks)\\s*)?" + kw + "\\b", "i");
     var m = n.match(re);
-    log("extraerDespertar: variante '" + kw + "' -> match: " + (m ? "SI" : "no"));
     if (m) {
       var corte = m[0].length;
       var cmd = texto.slice(corte).trim().replace(/^[,\s]+/, "").replace(/[,\s]+$/, "");
-      log("extraerDespertar: wake detectado, cmd = '" + cmd + "'");
       return { cmd: cmd };
     }
   }
@@ -444,100 +406,91 @@ function comandoLocal(texto) {
 }
 
 function procesarVoz(texto) {
-  log("procesarVoz: entrada = '" + texto + "'");
-  if (speaking) { log("procesarVoz: hablando, ignorando"); return; }
-  if (Date.now() - finHablaTime < 300) { log("procesarVoz: muy pronto despues de hablar"); return; }
+  if (speaking) return;
+  if (Date.now() - finHablaTime < 300) return;
   var wake = extraerDespertar(texto);
   if (wake) {
     var cmd = wake.cmd;
     if (!cmd) {
       pendientePeticion = Date.now();
       setEstado("listening");
-      toast("Si? Diga su peticion");
+      setTrans("¿Sí? Dime...", "procesando");
+      toast("¿Sí? Dime tu petición");
       return;
     }
-    log("procesarVoz: wake con cmd = '" + cmd + "', enviando a Groq");
     enviarTexto(cmd);
     ultimaRespuesta = Date.now();
     return;
   }
   if (!wake && cfg.handsFree && Date.now() - pendientePeticion < 12000) {
-    log("procesarVoz: pendiente de peticion, enviando");
     pendientePeticion = 0;
     enviarTexto(texto);
     return;
   }
-  log("procesarVoz: ignorado (no es «viernes»)");
+  // Si dice solo "viernes" sin comando, no hacer nada (esperar comando)
+  if (texto.toLowerCase().indexOf("viernes") >= 0) {
+    setTrans("¿Sí? Dime tu petición", "procesando");
+    toast("¿Sí? Dime tu petición");
+    pendientePeticion = Date.now();
+  }
 }
 
 function enviarTexto(texto) {
-  log("enviarTexto: '" + texto + "'");
+  logInterno("Enviando: " + texto);
   texto = (texto || "").trim();
-  if (!texto) { log("enviarTexto: texto vacio"); return; }
+  if (!texto) return;
 
   var local = comandoLocal(texto);
   if (local) {
-    log("enviarTexto: comando local = '" + local + "'");
-    log("VIERNES: " + local);
+    setTrans(local, "hablando");
     ultimaRespuesta = Date.now();
     hablar(local);
     return;
   }
 
   busy = true;
-  textoEnCurso = texto;
   setEstado("speaking");
-  log("Usuario: " + texto);
+  setTrans("Procesando...", "procesando");
 
   try {
     var WORKER_URL = cfg.proxyBase.replace(/\/+$/, "");
-    log("Groq: enviando a " + WORKER_URL + "/");
     fetch(WORKER_URL + "/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: cfg.model, messages: [{ role: "system", content: "Eres VIERNES, asistente personal leal. Responde en espanol de Mexico, calorido pero eficiente. Respuestas cortas y naturales. No uses emojis." }, { role: "user", content: texto }], temperature: 0.6, max_tokens: 8192 })
     }).then(function(r) {
-      log("Groq: respuesta HTTP " + r.status);
       if (!r.ok) throw new Error("Groq HTTP " + r.status);
       return r.json();
     }).then(function(j) {
       var resp = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-      if (!resp) throw new Error("Respuesta vacia de Groq");
-      log("Groq: respuesta recibida = '" + resp.substring(0, 80) + "...'");
-      historial.push({ role: "user", content: texto });
-      historial.push({ role: "assistant", content: resp });
-      if (historial.length > 30) historial = historial.slice(-30);
-      log("VIERNES: " + resp);
+      if (!resp) throw new Error("Respuesta vacia");
+      setTrans(resp, "hablando");
       ultimaRespuesta = Date.now();
       hablar(resp);
     }).catch(function(e) {
       toast("Error Groq: " + e.message, "error");
-      log("Groq error: " + e.message, "error");
       setEstado(listening ? "listening" : "standby");
+      setTrans("Error: " + e.message, "oyendo");
     }).finally(function() {
       busy = false;
-      textoEnCurso = "";
     });
   } catch (e) {
     toast("Error: " + e.message, "error");
     setEstado(listening ? "listening" : "standby");
+    setTrans("Error: " + e.message, "oyendo");
     busy = false;
   }
 }
 
-// Init
+function logInterno(msg) { console.log("[VIERNES]", msg); }
+
 function init() {
-  console.log("[VIERNES] init() ejecutado");
   var btnMic = $("btnMic");
   if (btnMic) {
-    console.log("[VIERNES] btnMic encontrado");
     btnMic.addEventListener("click", function() {
-      console.log("[VIERNES] btnMic clickeado, listening=" + listening);
       if (listening) desactivarMicrofono();
       else activarMicrofono();
     });
-  } else {
-    console.error("[VIERNES] btnMic NO encontrado");
   }
 
   var btnConfig = $("btnConfig");
@@ -592,18 +545,10 @@ function init() {
     });
   }
 
-  if (cfg.autoStartMic) {
-    setTimeout(function() { activarMicrofono(); }, 800);
-  }
-
-  log("VIERNES MARK V iniciado");
-  console.log("[VIERNES] Inicializacion completa");
+  setTrans("Di «Viernes» para activar", "oyendo");
 }
 
-document.addEventListener("DOMContentLoaded", function() {
-  console.log("[VIERNES] DOMContentLoaded disparado");
-  init();
-});
+document.addEventListener("DOMContentLoaded", init);
 </script>
 </body>
 </html>
