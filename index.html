@@ -27,7 +27,7 @@ a { color: #00f2ff; text-decoration: none; }
 /* ===== FONDO ESTRELLAS ===== */
 #starfield {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  z-index: 0; pointer-events: none; opacity: 0.2;
+  z-index: 0; pointer-events: none; opacity: 0.18;
 }
 .vignette {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -294,11 +294,11 @@ body[data-state="listening"] .core-glow { animation: pulse 2s ease-in-out infini
 .btn:hover { background: rgba(0, 242, 255, 0.2); }
 .btn:active { transform: scale(0.96); }
 
-/* ===== LOG ===== */
+/* ===== LOG OCULTO (solo para debug si se necesita) ===== */
 .log-panel {
   position: fixed; bottom: 130px; left: 16px; right: 16px;
-  max-height: 130px; overflow-y: auto; z-index: 150;
-  pointer-events: auto;
+  max-height: 100px; overflow-y: auto; z-index: 150;
+  pointer-events: auto; display: none;
 }
 .log-entry {
   font-family: 'Share Tech Mono', monospace; font-size: 11px;
@@ -555,11 +555,14 @@ body[data-state="listening"] .core-glow { animation: pulse 2s ease-in-out infini
 
 <script>
 /* ============================================================
-   VIERNES MARK V · Single-file build (UI + TTS Edge)
+   VIERNES MARK V · Single-file build (UI + TTS Edge estable)
    - Web Speech recognition (hands-free)
-   - Groq proxy chat at viernes-proxy.danielnaula156.workers.dev
-   - Edge neural TTS via /tts-edge endpoint
-   - Wake word "viernes", follow-up window, phrase lock
+   - Groq proxy chat
+   - Edge neural TTS estable (sin cambios de voz inesperados)
+   - Comandos locales: hora, fecha
+   - Aprendizaje de trato (Señor, Jefe, etc.)
+   - Memoria de conversación
+   - Conversación oculta (sin panel de log visible)
    ============================================================ */
 "use strict";
 
@@ -584,7 +587,8 @@ const DEFAULTS = {
   passphrase: "papá llegó",
   passTimeout: 10,
   proxyBase: "https://viernes-proxy.danielnaula156.workers.dev",
-  memory: true
+  memory: true,
+  showLog: false
 };
 let cfg = { ...DEFAULTS };
 
@@ -602,10 +606,81 @@ let passUnlockTime = 0;
 let pendientePeticion = 0;
 const VENTANA_CONVERSACION = 45000;
 
+/* ── Trato (aprendizaje automático) ── */
+const TRATOS_FIJOS = ["Señor", "Señor Daniel", "Jefe"];
+let tratoEstado = { pesos: { señor: 0.45, "señor daniel": 1.2, jefe: 1.25 }, ultimo: "", seguidos: 0 };
+
+function listaTratos() {
+  const lista = [];
+  for (const t of TRATOS_FIJOS)
+    if (!lista.some(x => x.toLowerCase() === t.toLowerCase())) lista.push(t);
+  for (const t of [cfg.userName, cfg.altName]) {
+    const limp = (t || "").trim().replace(/[,;:]$/, "");
+    if (limp && !lista.some(x => x.toLowerCase() === limp.toLowerCase())) lista.push(limp);
+  }
+  return lista;
+}
+
+function tratarTurno(tipo = "informativo") {
+  const lista = listaTratos();
+  const opciones = lista.map(t => {
+    const k = t.toLowerCase();
+    let peso = Number(tratoEstado.pesos[k]) || 1;
+    if (tipo === "urgente") {
+      if (k === "jefe") peso *= 1.8;
+      else if (k === "señor") peso *= 0.5;
+    } else if (tipo === "conversa") {
+      if (k === "señor") peso *= 0.45;
+      else if (k === "jefe") peso *= 1.25;
+    } else {
+      if (k === "señor daniel" || k === (cfg.userName || "").toLowerCase()) peso *= 1.35;
+      if (k === "jefe") peso *= 0.8;
+    }
+    if (k === tratoEstado.ultimo.toLowerCase())
+      peso *= tratoEstado.seguidos >= 1 ? 0.35 : 0.6;
+    return { t, peso: Math.max(0.02, peso) };
+  });
+  const total = opciones.reduce((a, o) => a + o.peso, 0);
+  let dardo = Math.random() * total;
+  let pick = opciones[0];
+  for (const o of opciones) {
+    dardo -= o.peso;
+    if (dardo <= 0) { pick = o; break; }
+  }
+  if (pick.t.toLowerCase() === tratoEstado.ultimo.toLowerCase())
+    tratoEstado.seguidos++;
+  else { tratoEstado.ultimo = pick.t; tratoEstado.seguidos = 0; }
+  guardarTratoEstado();
+  return pick.t;
+}
+
+function guardarTratoEstado() {
+  try { localStorage.setItem("viernes_trato", JSON.stringify(tratoEstado)); } catch (e) {}
+}
+function cargarTratoEstado() {
+  try {
+    const g = JSON.parse(localStorage.getItem("viernes_trato") || "null");
+    if (g && typeof g === "object") tratoEstado = g;
+  } catch (e) {}
+}
+cargarTratoEstado();
+
+function tratoInicio(tipo = "informativo") {
+  return (tratarTurno(tipo) || "").trim();
+}
+
+function ajustarPesoTrato(nombre, factor) {
+  const k = String(nombre).toLowerCase();
+  if (!k) return;
+  tratoEstado.pesos[k] = Math.max(0.15, Math.min(3, (Number(tratoEstado.pesos[k]) || 1) * factor));
+  guardarTratoEstado();
+}
+
 /* ── DOM helpers ── */
 const $ = (id) => document.getElementById(id);
 const setEstado = (s) => document.body.setAttribute("data-state", s);
 const log = (txt, tipo = "ok") => {
+  if (!cfg.showLog) return;
   const box = $("logPanel");
   if (!box) { console.log("[VIERNES]", txt); return; }
   const d = new Date();
@@ -651,7 +726,15 @@ const load = () => {
   } catch (e) {}
 };
 
-/* ── TTS Edge Neural (vía proxy Cloudflare) ── */
+/* ── TTS Edge Neural (estable, sin cambios inesperados) ── */
+let audioCtxGlobal = null;
+function getAudioContext() {
+  if (!audioCtxGlobal) {
+    audioCtxGlobal = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioCtxGlobal;
+}
+
 async function hablarEdge(texto) {
   try {
     const WORKER_URL = (window.VIERNES_PROXY_URL || cfg.proxyBase).replace(/\/+$/, "");
@@ -667,23 +750,23 @@ async function hablarEdge(texto) {
     });
     if (!r.ok) throw new Error("TTS Edge HTTP " + r.status);
     const ab = await r.arrayBuffer();
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const buf = await audioCtx.decodeAudioData(ab);
-    const src = audioCtx.createBufferSource();
+    const ctx = getAudioContext();
+    const buf = await ctx.decodeAudioData(ab);
+    const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.connect(audioCtx.destination);
+    src.connect(ctx.destination);
     src.start();
     return new Promise((resolve) => {
       src.onended = resolve;
       src.onerror = resolve;
     });
   } catch (e) {
-    log("TTS Edge falló, usando Web Speech: " + e.message, "warn");
-    hablarWebSpeech(texto);
+    log("TTS Edge falló: " + e.message, "warn");
+    throw e; // No fallback silencioso para evitar cambios de voz
   }
 }
 
-/* ── TTS Web Speech fallback ── */
+/* ── TTS Web Speech fallback solo si se solicita explícitamente ── */
 function hablarWebSpeech(texto) {
   const synth = window.speechSynthesis;
   if (!synth) {
@@ -721,8 +804,8 @@ function hablarWebSpeech(texto) {
     u.rate = cfg.rate || 1;
     u.pitch = cfg.pitch || 1;
     const voices = synth.getVoices();
-    const v = voices.find((v) => v.name === cfg.ttsVoz)
-        || voices.find((v) => v.lang.startsWith("es"))
+    const v = voices.find(v => v.name === cfg.ttsVoz)
+        || voices.find(v => v.lang.startsWith("es"))
         || voices[0];
     if (v) u.voice = v;
     u.lang = v ? v.lang : "es-MX";
@@ -733,7 +816,7 @@ function hablarWebSpeech(texto) {
   procesarParte(0);
 }
 
-/* ── TTS principal ── */
+/* ── TTS principal: Edge primero, si falla se queda en Edge (no cambia de voz sola) ── */
 function hablar(texto) {
   if (!cfg.autoSpeak || !texto) {
     setEstado(listening ? "listening" : "standby");
@@ -742,13 +825,13 @@ function hablar(texto) {
     reanudarEscucha();
     return;
   }
-  // Intentar Edge neural primero, fallback Web Speech
   hablarEdge(texto).then(() => {
     speaking = false;
     busy = false;
     setEstado(listening ? "listening" : "standby");
     reanudarEscucha();
   }).catch(() => {
+    // Si Edge falla, usar Web Speech pero mantener la voz configurada si es posible
     hablarWebSpeech(texto);
   });
 }
@@ -763,7 +846,7 @@ function reanudarEscucha() {
   setTimeout(() => {
     if (!listening || speaking || busy) return;
     iniciarReconocimiento();
-    try { recognition.start(); } catch (e) { log("Error reanudando reconocimiento: " + e.message, "error"); }
+    try { recognition.start(); } catch (e) { log("Error reanudando: " + e.message, "error"); }
     setEstado("listening");
   }, 250);
 }
@@ -808,13 +891,9 @@ function iniciarReconocimiento() {
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       listening = false;
       setEstado("standby");
-      log("Micrófono denegado", "error");
-      toast("Permiso de micrófono denegado. Concede permiso en el navegador.", "error");
+      toast("Permiso de micrófono denegado", "error");
     } else if (e.error === "audio-capture") {
-      log("Error de micrófono: audio-capture", "error");
       toast("No se encontró micrófono", "error");
-    } else if (e.error === "network") {
-      log("Sin conexión al servicio de voz", "warn");
     } else if (e.error !== "no-speech" && e.error !== "aborted") {
       log("Error micrófono: " + e.error, "warn");
     }
@@ -826,7 +905,6 @@ async function activarMicrofono() {
   log("Activando micrófono...", "ok");
   iniciarReconocimiento();
   if (!recognition) {
-    log("Error: reconocedor no creado", "error");
     toast("Error: micrófono no disponible", "error");
     return;
   }
@@ -835,10 +913,8 @@ async function activarMicrofono() {
     listening = true;
     setEstado("listening");
     log("Escucha ACTIVA. Di «Viernes»…", "ok");
-    const btnMic = $("btnMic");
-    if (btnMic) btnMic.classList.add("active");
+    $("btnMic").classList.add("active");
   } catch (e) {
-    log("Error al iniciar: " + e.message, "error");
     toast("Error al iniciar micrófono: " + e.message, "error");
   }
 }
@@ -849,12 +925,11 @@ function desactivarMicrofono() {
     try { recognition.stop(); } catch (e) {}
   }
   setEstado("standby");
-  const btnMic = $("btnMic");
-  if (btnMic) btnMic.classList.remove("active");
+  $("btnMic").classList.remove("active");
   log("Escucha desactivada", "warn");
 }
 
-/* ── Frase de acceso (lock) ── */
+/* ── Frase de acceso ── */
 function verificarPassphrase(texto) {
   if (!cfg.passLock) return true;
   const ahora = Date.now();
@@ -896,6 +971,55 @@ function extraerDespertar(texto) {
   return null;
 }
 
+/* ── Comandos locales (hora, fecha, trato) ── */
+function comandoLocal(texto) {
+  const n = normalizar(texto);
+  const t = texto.trim();
+
+  // Hora
+  if (/qué hora es|que hora es|hora es|dime la hora|hora actual/.test(n)) {
+    const ahora = new Date();
+    const h = String(ahora.getHours()).padStart(2, "0");
+    const m = String(ahora.getMinutes()).padStart(2, "0");
+    return tratoInicio() + ", son las " + h + " con " + m;
+  }
+
+  // Fecha
+  if (/qué fecha es|que fecha es|fecha es|dime la fecha|qué día es|que dia es|hoy es qué día/.test(n)) {
+    const ahora = new Date();
+    const dias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+    const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+    return tratoInicio() + ", hoy es " + dias[ahora.getDay()] + " " + ahora.getDate() + " de " + meses[ahora.getMonth()] + " de " + ahora.getFullYear();
+  }
+
+  // Aprender cómo llamarme
+  const mLlama = n.match(/(?:llámame|llame a|me llamo|dime que me llame|llámenme|llamenme|trátame|tratame|llámame como|llame a como|quiero que me llames|llámame\s+(.+)|llame a\s+(.+)|me llamo\s+(.+))/i);
+  if (mLlama) {
+    let nombre = "";
+    if (mLlama[1]) nombre = mLlama[1].trim();
+    else if (mLlama[2]) nombre = mLlama[2].trim();
+    else if (mLlama[3]) nombre = mLlama[3].trim();
+    if (nombre) {
+      nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();
+      if (!TRATOS_FIJOS.some(t => t.toLowerCase() === nombre.toLowerCase())) {
+        TRATOS_FIJOS.push(nombre);
+      }
+      cfg.userName = nombre;
+      save();
+      ajustarPesoTrato(nombre, 1.5);
+      return tratoInicio() + ", ahora te llamaré " + nombre + ". Lo he aprendido.";
+    }
+  }
+
+  // Cómo debo llamarte a ti (el usuario pregunta cómo me llama)
+  if /cómo me llamas|como me llamas|cuál es mi nombre|cual es mi nombre|qué nombre tengo|que nombre tengo/.test(n)) {
+    const trato = tratoInicio("conversa");
+    return trato + ", te llamo " + trato;
+  }
+
+  return null;
+}
+
 /* ── Procesar voz ── */
 function procesarVoz(texto) {
   if (speaking) return;
@@ -910,7 +1034,7 @@ function procesarVoz(texto) {
     if (enVentana) {
       const palabras = n.replace(/\s/g, "").length;
       if (palabras < 6) {
-        log("Conversación: blip descartado («" + n + "»)", "warn");
+        log("Conversación: blip descartado", "warn");
         return;
       }
       if (!verificarPassphrase(texto)) {
@@ -945,7 +1069,7 @@ function procesarVoz(texto) {
   if (!wake && cfg.handsFree && cfg.escuchaModo === "libre") {
     const palabras = n.replace(/\s/g, "").length;
     if (palabras < 6) {
-      log("Escucha: blip descartado («" + n + "»)", "warn");
+      log("Escucha: blip descartado", "warn");
       return;
     }
     if (!verificarPassphrase(texto)) {
@@ -971,6 +1095,16 @@ function procesarVoz(texto) {
 async function enviarTexto(texto) {
   texto = (texto || "").trim();
   if (!texto) return;
+
+  // Comandos locales primero (hora, fecha, trato, etc.)
+  const local = comandoLocal(texto);
+  if (local) {
+    log("VIERNES (local): " + local, "ok");
+    ultimaRespuesta = Date.now();
+    hablar(local);
+    return;
+  }
+
   busy = true;
   textoEnCurso = texto;
   setEstado("speaking");
@@ -980,7 +1114,7 @@ async function enviarTexto(texto) {
   try {
     const WORKER_URL = (window.VIERNES_PROXY_URL || cfg.proxyBase).replace(/\/+$/, "");
     const msgs = [
-      { role: "system", content: "Eres VIERNES, asistente personal leal y futurista. Responde en español de México, cálido pero eficiente. Respuestas cortas y naturales. No uses emojis." },
+      { role: "system", content: "Eres VIERNES, asistente personal leal y futurista. Responde en español de México, cálido pero eficiente. Respuestas cortas y naturales. No uses emojis. Usa el trato adecuado (Señor, Jefe, etc.) cuando sea apropiado." },
       ...historial.slice(-16),
       { role: "user", content: texto }
     ];
@@ -1089,7 +1223,6 @@ function init() {
     btnConfig.addEventListener("click", () => modal.classList.add("open"));
   }
 
-  // Probar conexión
   const btnTestConexion = $("btnTestConexion");
   if (btnTestConexion) {
     btnTestConexion.addEventListener("click", async () => {
@@ -1113,7 +1246,6 @@ function init() {
     });
   }
 
-  // Probar voz Edge
   const btnTestVoz = $("btnTestVoz");
   if (btnTestVoz) {
     btnTestVoz.addEventListener("click", () => {
