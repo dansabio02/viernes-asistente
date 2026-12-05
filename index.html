@@ -294,7 +294,7 @@ body[data-state="listening"] .core-glow { animation: pulse 2s ease-in-out infini
 .btn:hover { background: rgba(0, 242, 255, 0.2); }
 .btn:active { transform: scale(0.96); }
 
-/* ===== LOG OCULTO (solo para debug si se necesita) ===== */
+/* ===== LOG OCULTO ===== */
 .log-panel {
   position: fixed; bottom: 130px; left: 16px; right: 16px;
   max-height: 100px; overflow-y: auto; z-index: 150;
@@ -555,14 +555,15 @@ body[data-state="listening"] .core-glow { animation: pulse 2s ease-in-out infini
 
 <script>
 /* ============================================================
-   VIERNES MARK V · Single-file build (UI + TTS Edge estable)
-   - Web Speech recognition (hands-free)
+   VIERNES MARK V · Live Experience + Wake Word Inteligente
+   - Web Speech recognition (hands-free, baja latencia)
    - Groq proxy chat
-   - Edge neural TTS estable (sin cambios de voz inesperados)
+   - Edge neural TTS estable
+   - Wake word "viernes" distinguido del día de la semana
    - Comandos locales: hora, fecha
-   - Aprendizaje de trato (Señor, Jefe, etc.)
+   - Aprendizaje de trato automático
    - Memoria de conversación
-   - Conversación oculta (sin panel de log visible)
+   - Conversación oculta
    ============================================================ */
 "use strict";
 
@@ -605,6 +606,7 @@ let passUnlocked = false;
 let passUnlockTime = 0;
 let pendientePeticion = 0;
 const VENTANA_CONVERSACION = 45000;
+const SILENCIO_REINICIO_MS = 700;  // menor = más reactivo
 
 /* ── Trato (aprendizaje automático) ── */
 const TRATOS_FIJOS = ["Señor", "Señor Daniel", "Jefe"];
@@ -726,7 +728,7 @@ const load = () => {
   } catch (e) {}
 };
 
-/* ── TTS Edge Neural (estable, sin cambios inesperados) ── */
+/* ── TTS Edge Neural (estable) ── */
 let audioCtxGlobal = null;
 function getAudioContext() {
   if (!audioCtxGlobal) {
@@ -762,11 +764,10 @@ async function hablarEdge(texto) {
     });
   } catch (e) {
     log("TTS Edge falló: " + e.message, "warn");
-    throw e; // No fallback silencioso para evitar cambios de voz
+    throw e;
   }
 }
 
-/* ── TTS Web Speech fallback solo si se solicita explícitamente ── */
 function hablarWebSpeech(texto) {
   const synth = window.speechSynthesis;
   if (!synth) {
@@ -816,7 +817,6 @@ function hablarWebSpeech(texto) {
   procesarParte(0);
 }
 
-/* ── TTS principal: Edge primero, si falla se queda en Edge (no cambia de voz sola) ── */
 function hablar(texto) {
   if (!cfg.autoSpeak || !texto) {
     setEstado(listening ? "listening" : "standby");
@@ -831,7 +831,6 @@ function hablar(texto) {
     setEstado(listening ? "listening" : "standby");
     reanudarEscucha();
   }).catch(() => {
-    // Si Edge falla, usar Web Speech pero mantener la voz configurada si es posible
     hablarWebSpeech(texto);
   });
 }
@@ -848,10 +847,10 @@ function reanudarEscucha() {
     iniciarReconocimiento();
     try { recognition.start(); } catch (e) { log("Error reanudando: " + e.message, "error"); }
     setEstado("listening");
-  }, 250);
+  }, 150;  // más rápido
 }
 
-/* ── Reconocimiento de voz ── */
+/* ── Reconocimiento de voz (live optimizado) ── */
 function iniciarReconocimiento() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
@@ -883,6 +882,7 @@ function iniciarReconocimiento() {
     if (fin) {
       const texto = fin.trim();
       log("Dijiste: «" + texto + "»", "ok");
+      finHablaTime = Date.now();
       procesarVoz(texto);
     }
   };
@@ -945,12 +945,63 @@ function verificarPassphrase(texto) {
   return false;
 }
 
-/* ── Wake word ── */
+/* ── Wake Word Inteligente: distingue "Viernes" (asistente) de "viernes" (día) ── */
 const WAKE_VARIANTES = ["viernes", "biernes", "bierne", "birne", "virne", "vierne", "viern", "vierns"];
+
+// Palabras que indican que se habla del DÍA de la semana, no del asistente
+const PALABRAS_DIA = [
+  "el", "este", "ese", "aquel", "este", "ese", "aquel",
+  "proximo", "próximo", "pasado", "anterior", "siguiente",
+  "que", "qué", "viene", "pasado", "este", "ese", "dia", "día",
+  "dia de", "día de", "dia libre", "día libre", "dia feriado", "día feriado",
+  "viernes santo", "viernes 13", "viernes negro"
+];
+
+function esDiaDeLaSemana(n) {
+  // Detectar patrones claros de día de la semana
+  const patronesDia = [
+    /el\s+viernes/i,
+    /este\s+viernes/i,
+    /ese\s+viernes/i,
+    /aquel\s+viernes/i,
+    /proximo\s+viernes/i,
+    /próximo\s+viernes/i,
+    /viernes\s+que\s+viene/i,
+    /viernes\s+13/i,
+    /viernes\s+santo/i,
+    /el\s+día\s+viernes/i,
+    /un\s+viernes/i,
+    /cada\s+viernes/i,
+    /los\s+viernes/i,
+    /de\s+viernes/i,
+    /en\s+viernes/i,
+    /por\s+viernes/i,
+    /hasta\s+viernes/i,
+    /desde\s+viernes/i,
+    /entre\s+viernes/i,
+    /antes\s+de\s+viernes/i,
+    /después\s+de\s+viernes/i,
+    /despues\s+de\s+viernes/i
+  ];
+  for (const p of patronesDia) {
+    if (p.test(n)) return true;
+  }
+  return false;
+}
+
 function extraerDespertar(texto) {
   const n = normalizar(texto);
+
+  // Si claramente habla del día de la semana, NO activar
+  if (esDiaDeLaSemana(n)) return null;
+
+  // Buscar wake word al inicio o precedido de palabras de llamada
   for (const kw of WAKE_VARIANTES) {
-    const re = new RegExp("(?:\\s*(?:oye\\b|hey\\b|h[eé]y\\b|eh\\b|bien\\b|bueno\\b|buena\\b|buenas\\b|hola\\b|disculpa\\b|perd[oó]n\\w*\\b|jefe\\b|daniel\\b|se[nñ]or\\b|oks?\\b|mmm+\\b)\\s*)?" + kw + "\\b", "i");
+    // Patrón: [palabras de llamada opcionales] + wake word + [resto]
+    const re = new RegExp(
+      "(?:\\s*(?:oye\\b|oiga\\b|hey\\b|h[eé]y\\b|eh\\b|bien\\b|bueno\\b|buena\\b|buenas\\b|hola\\b|disculpa\\b|perd[oó]n\\w*\\b|jefe\\b|daniel\\b|se[nñ]or\\b|oks?\\b|mmm+\\b)\\s*)?" +
+      kw + "\\b", "i"
+    );
     const m = n.match(re);
     if (m) {
       const corte = m[0].length;
@@ -959,6 +1010,8 @@ function extraerDespertar(texto) {
       return { cmd };
     }
   }
+
+  // Wake word al final: "¿qué hora es, viernes?"
   for (const kw of WAKE_VARIANTES) {
     const re = new RegExp(kw + "\\b[¿¡\"'«.,;!?]*$", "i");
     const m = n.match(re);
@@ -968,6 +1021,7 @@ function extraerDespertar(texto) {
       if (cmd) return { cmd };
     }
   }
+
   return null;
 }
 
@@ -977,7 +1031,7 @@ function comandoLocal(texto) {
   const t = texto.trim();
 
   // Hora
-  if (/qué hora es|que hora es|hora es|dime la hora|hora actual/.test(n)) {
+  if (/qué hora es|que hora es|hora es|dime la hora|hora actual|qué hora tiene|que hora tiene/.test(n)) {
     const ahora = new Date();
     const h = String(ahora.getHours()).padStart(2, "0");
     const m = String(ahora.getMinutes()).padStart(2, "0");
@@ -985,7 +1039,7 @@ function comandoLocal(texto) {
   }
 
   // Fecha
-  if (/qué fecha es|que fecha es|fecha es|dime la fecha|qué día es|que dia es|hoy es qué día/.test(n)) {
+  if (/qué fecha es|que fecha es|fecha es|dime la fecha|qué día es|que dia es|hoy es qué día|hoy es que dia|qué día es hoy|que dia es hoy/.test(n)) {
     const ahora = new Date();
     const dias = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
     const meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -1011,7 +1065,7 @@ function comandoLocal(texto) {
     }
   }
 
-  // Cómo debo llamarte a ti (el usuario pregunta cómo me llama)
+  // Cómo me llamas
   if (/cómo me llamas|como me llamas|cuál es mi nombre|cual es mi nombre|qué nombre tengo|que nombre tengo/.test(n)) {
     const trato = tratoInicio("conversa");
     return trato + ", te llamo " + trato;
@@ -1020,14 +1074,15 @@ function comandoLocal(texto) {
   return null;
 }
 
-/* ── Procesar voz ── */
+/* ── Procesar voz (live optimizado) ── */
 function procesarVoz(texto) {
   if (speaking) return;
-  if (Date.now() - finHablaTime < 400) return;
+  if (Date.now() - finHablaTime < 300) return;  // menos bloqueo
   const n = texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
   const wake = extraerDespertar(texto);
 
+  // Dentro de ventana de conversación (sin wake word)
   if (!wake && cfg.handsFree && cfg.escuchaModo === "conversacion") {
     const ahora = Date.now();
     const enVentana = ahora - ultimaRespuesta < VENTANA_CONVERSACION;
@@ -1066,6 +1121,7 @@ function procesarVoz(texto) {
     return;
   }
 
+  // Modo libre
   if (!wake && cfg.handsFree && cfg.escuchaModo === "libre") {
     const palabras = n.replace(/\s/g, "").length;
     if (palabras < 6) {
@@ -1082,6 +1138,7 @@ function procesarVoz(texto) {
     return;
   }
 
+  // Pendiente de petición tras wake sin comando
   if (!wake && Date.now() - pendientePeticion < 12000) {
     pendientePeticion = 0;
     enviarTexto(texto);
