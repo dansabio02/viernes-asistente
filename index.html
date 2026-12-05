@@ -1012,7 +1012,7 @@ function comandoLocal(texto) {
   }
 
   // Cómo debo llamarte a ti (el usuario pregunta cómo me llama)
-  if /cómo me llamas|como me llamas|cuál es mi nombre|cual es mi nombre|qué nombre tengo|que nombre tengo/.test(n)) {
+  if (/cómo me llamas|como me llamas|cuál es mi nombre|cual es mi nombre|qué nombre tengo|que nombre tengo/.test(n)) {
     const trato = tratoInicio("conversa");
     return trato + ", te llamo " + trato;
   }
