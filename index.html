@@ -13,7 +13,6 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #02050b; c
 #starfield { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.18; }
 .vignette { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; background: radial-gradient(circle at center, transparent 35%, #02050b 85%); }
 
-/* REACTOR */
 .reactor-shell { position: fixed; top: 50%; left: 50%; width: 340px; height: 340px; transform: translate(-50%, -50%); z-index: 10; display: flex; align-items: center; justify-content: center; }
 .reactor-core { position: relative; width: 100%; height: 100%; }
 .orbit { position: absolute; inset: 0; border: 1px solid rgba(0, 242, 255, 0.10); border-radius: 50%; }
@@ -46,7 +45,6 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 @keyframes plasma { 0% { transform: scale(1); opacity: 0.85; } 100% { transform: scale(1.1); opacity: 1; } }
 @keyframes spark { 0%,100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } }
 
-/* BOTONES */
 .mic-btn { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); width: 80px; height: 80px; border-radius: 50%; border: none; background: rgba(15, 42, 58, 0.85); border: 3px solid rgba(0, 242, 255, 0.5); color: #00f2ff; cursor: pointer; z-index: 100; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 40px rgba(0, 242, 255, 0.25); backdrop-filter: blur(8px); }
 .mic-btn svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 .mic-btn.active { background: #0d2a3a; border-color: #ff5252; color: #ff5252; box-shadow: 0 0 60px rgba(255, 82, 82, 0.6); animation: micPulse 2s ease-in-out infinite; }
@@ -58,13 +56,12 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 .config-btn svg, .web-btn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; }
 .config-btn:hover, .web-btn:hover { background: rgba(15, 42, 58, 0.95); border-color: #00f2ff; }
 
-/* TOASTS */
 .toasts { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .toast { background: rgba(15, 42, 58, 0.92); border: 1px solid rgba(0, 242, 255, 0.4); color: #e6f0ff; padding: 12px 22px; border-radius: 40px; font-family: 'Rajdhani', sans-serif; font-size: 15px; box-shadow: 0 6px 24px rgba(0,0,0,0.55); pointer-events: auto; animation: toastIn 0.35s ease; backdrop-filter: blur(6px); }
 .toast.error { border-color: #ff5252; color: #ff5252; }
+.toast.ok { border-color: #00f2ff; color: #00f2ff; }
 @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
-/* ALERTA */
 .importante { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 440px; background: rgba(15, 42, 58, 0.94); border: 1px solid rgba(255, 82, 82, 0.5); border-radius: 18px; padding: 18px 24px; z-index: 200; opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s; box-shadow: 0 10px 40px rgba(0,0,0,0.6); backdrop-filter: blur(8px); }
 .importante.open { opacity: 1; visibility: visible; }
 .imp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -72,7 +69,6 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 .imp-close { background: transparent; border: none; color: #ff5252; cursor: pointer; font-size: 18px; padding: 4px 8px; }
 #importText { font-size: 16px; line-height: 1.5; color: #e6f0ff; }
 
-/* MODAL */
 .modal { position: fixed; inset: 0; z-index: 300; background: rgba(2, 5, 11, 0.85); backdrop-filter: blur(10px); opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s; display: flex; align-items: center; justify-content: center; }
 .modal.open { opacity: 1; visibility: visible; }
 .config-card { background: linear-gradient(180deg, rgba(15, 42, 58, 0.94), rgba(8, 22, 32, 0.94)); border: 1px solid rgba(0, 242, 255, 0.35); border-radius: 24px; width: 90%; max-width: 520px; max-height: 88vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 25px 80px rgba(0,0,0,0.7); }
@@ -159,15 +155,15 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 <div class="settings-panels">
 <section class="settings-panel active" data-panel="conexion">
 <h3>Núcleo de Inferencia</h3>
-<div class="field-group"><label for="setProvider">Proveedor de IA</label><select id="setProvider"><option value="groq">Groq (proxy)</option><option value="xai">xAI Grok</option></select></div>
-<div class="field-group"><label for="setModel">Modelo de Texto</label><select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option><option value="openai/gpt-oss-20b">openai/gpt-oss-20b</option></select></div>
+<div class="field-group"><label for="setProvider">Proveedor de IA</label><select id="setProvider"><option value="groq">Groq (proxy)</option></select></div>
+<div class="field-group"><label for="setModel">Modelo de Texto</label><select id="setModel"><option value="openai/gpt-oss-120b">openai/gpt-oss-120b</option></select></div>
 <div class="field-group"><label for="setProxyBase">URL del Proxy</label><input type="url" id="setProxyBase" value="https://viernes-proxy.danielnaula156.workers.dev"></div>
 <div class="settings-actions-row"><button class="btn" id="btnTestConexion">Probar Conexion</button></div>
 </section>
 
 <section class="settings-panel" data-panel="voz">
 <h3>Motor de Voz</h3>
-<div class="field-group"><label for="setTtsVoz">Voz Neural (TTS Edge)</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option><option value="es-ES-ElviraNeural">Elvira (es-ES)</option></select></div>
+<div class="field-group"><label for="setTtsVoz">Voz Neural (TTS Edge)</label><select id="setTtsVoz"><option value="es-MX-DaliaNeural">Dalia (es-MX)</option><option value="es-MX-JorgeNeural">Jorge (es-MX)</option></select></div>
 <label class="check-row"><input type="checkbox" id="setAutoSpeak" checked><span>Responder en voz alta</span></label>
 <div class="settings-actions-row"><button class="btn" id="btnTestVoz">Probar Voz Edge</button></div>
 </section>
@@ -182,7 +178,7 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 <section class="settings-panel" data-panel="sistema">
 <h3>Sistema y Memoria</h3>
 <label class="check-row"><input type="checkbox" id="setMemory" checked><span>Recordar Conversacion</span></label>
-<div class="settings-actions-row"><button class="btn secondary" id="btnClearHistorial">Borrar Historial</button><button class="btn secondary" id="btnResetConfig">Restablecer Todo</button></div>
+<div class="settings-actions-row"><button class="btn secondary" id="btnClearHistorial">Borrar Historial</button></div>
 </section>
 </div>
 </div>
@@ -191,9 +187,6 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 
 <script>
 "use strict";
-
-// Diagnostic immediate
-console.log("[VIERNES] Script cargado, DOM listo: " + (document.readyState === "complete" || document.readyState === "interactive"));
 
 var $ = function(id) { return document.getElementById(id); };
 
@@ -204,14 +197,14 @@ var toast = function(txt, tipo) {
   el.className = "toast" + (tipo ? " " + tipo : "");
   el.textContent = txt;
   c.appendChild(el);
-  setTimeout(function() { el.remove(); }, 3500);
+  setTimeout(function() { el.remove(); }, 4000);
 };
 
-var log = function(txt) {
+var log = function(txt, tipo) {
   var box = $("logPanel");
   if (box) {
     var el = document.createElement("div");
-    el.className = "log-entry";
+    el.className = "log-entry" + (tipo ? " " + tipo : "");
     el.textContent = txt;
     box.appendChild(el);
     box.scrollTop = box.scrollHeight;
@@ -223,21 +216,14 @@ var setEstado = function(s) { document.body.setAttribute("data-state", s); };
 
 // Config
 var cfg = {
-  provider: "groq",
   model: "openai/gpt-oss-120b",
-  wakeWords: "viernes",
   language: "es-MX",
-  followUp: 12,
   handsFree: true,
-  autoStartMic: false,
   ttsVoz: "es-MX-DaliaNeural",
   rate: 1.0,
   pitch: 1.0,
   autoSpeak: true,
   userName: "Senor Daniel",
-  altName: "Jefe",
-  passLock: false,
-  passphrase: "papa llego",
   proxyBase: "https://viernes-proxy.danielnaula156.workers.dev",
   memory: true
 };
@@ -250,8 +236,6 @@ var busy = false;
 var ultimaRespuesta = 0;
 var finHablaTime = 0;
 var historial = [];
-var passUnlocked = false;
-var passUnlockTime = 0;
 var pendientePeticion = 0;
 var VENTANA_CONVERSACION = 45000;
 
@@ -264,6 +248,7 @@ function getAudioContext() {
 
 function hablarEdge(texto) {
   return new Promise(function(resolve, reject) {
+    log("TTS Edge: solicitando audio para: " + texto.substring(0, 40));
     try {
       var WORKER_URL = cfg.proxyBase.replace(/\/+$/, "");
       fetch(WORKER_URL + "/tts-edge", {
@@ -271,26 +256,36 @@ function hablarEdge(texto) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: texto, voice: cfg.ttsVoz, rate: cfg.rate, pitch: cfg.pitch })
       }).then(function(r) {
+        log("TTS Edge: respuesta HTTP " + r.status);
         if (!r.ok) throw new Error("TTS HTTP " + r.status);
         return r.arrayBuffer();
       }).then(function(ab) {
+        log("TTS Edge: audio recibido, " + ab.byteLength + " bytes");
         var ctx = getAudioContext();
         return ctx.decodeAudioData(ab);
       }).then(function(buf) {
+        log("TTS Edge: audio decodificado, reproduciendo");
         var src = ctx.createBufferSource();
         src.buffer = buf;
         src.connect(ctx.destination);
         src.start();
-        src.onended = resolve;
-        src.onerror = resolve;
-      }).catch(function(e) { reject(e); });
-    } catch (e) { reject(e); }
+        src.onended = function() { log("TTS Edge: reproduccion terminada"); resolve(); };
+        src.onerror = function(e) { log("TTS Edge: error de reproduccion"); resolve(); };
+      }).catch(function(e) {
+        log("TTS Edge fallo: " + e.message, "error");
+        reject(e);
+      });
+    } catch (e) {
+      log("TTS Edge excepcion: " + e.message, "error");
+      reject(e);
+    }
   });
 }
 
 function hablarWebSpeech(texto) {
+  log("TTS WebSpeech: iniciando");
   var synth = window.speechSynthesis;
-  if (!synth) { setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
+  if (!synth) { log("TTS WebSpeech: no soportado"); setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
   try { synth.cancel(); } catch (e) {}
   speaking = true; busy = true; setEstado("speaking"); detenerEscuchaParaHablar();
   var partes = [];
@@ -304,7 +299,7 @@ function hablarWebSpeech(texto) {
   if (resto) partes.push(resto);
   var idx = 0;
   function next() {
-    if (idx >= partes.length) { speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); return; }
+    if (idx >= partes.length) { log("TTS WebSpeech: terminado"); speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); return; }
     var u = new SpeechSynthesisUtterance(partes[idx]);
     u.rate = cfg.rate || 1;
     u.pitch = cfg.pitch || 1;
@@ -315,15 +310,21 @@ function hablarWebSpeech(texto) {
     u.onend = function() { idx++; next(); };
     u.onerror = function() { idx++; next(); };
     synth.speak(u);
+    log("TTS WebSpeech: hablando parte " + (idx + 1) + " de " + partes.length);
   }
   next();
 }
 
 function hablar(texto) {
-  if (!cfg.autoSpeak || !texto) { setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
+  if (!cfg.autoSpeak || !texto) { log("hablar: autoSpeak desactivado o texto vacio"); setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); return; }
+  log("hablar: iniciando para: " + texto.substring(0, 60));
   hablarEdge(texto).then(function() {
+    log("hablar: Edge completo");
     speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha();
-  }).catch(function() { hablarWebSpeech(texto); });
+  }).catch(function() {
+    log("hablar: Edge fallo, usando WebSpeech");
+    hablarWebSpeech(texto);
+  });
 }
 
 function detenerEscuchaParaHablar() { if (recognition) { try { recognition.abort(); } catch (e) {} } }
@@ -339,7 +340,7 @@ function reanudarEscucha() {
 
 function iniciarReconocimiento() {
   var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { log("Reconocimiento NO soportado"); return null; }
+  if (!SR) { log("Reconocimiento NO soportado", "error"); return null; }
   if (recognition) { try { recognition.onend = null; recognition.onresult = null; recognition.abort(); } catch (e) {} recognition = null; }
   recognition = new SR();
   recognition.lang = cfg.language;
@@ -361,6 +362,7 @@ function iniciarReconocimiento() {
     }
   };
   recognition.onerror = function(e) {
+    log("Error reconocimiento: " + e.error, "error");
     if (e.error === "not-allowed" || e.error === "service-not-allowed") {
       listening = false; setEstado("standby"); toast("Permiso de microfono denegado", "error");
     }
@@ -404,14 +406,20 @@ function esDiaDeLaSemana(n) {
 }
 function extraerDespertar(texto) {
   var n = texto.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
-  if (esDiaDeLaSemana(n)) return null;
+  log("extraerDespertar: texto normalizado = '" + n + "'");
+  if (esDiaDeLaSemana(n)) {
+    log("extraerDespertar: detectado como dia de la semana, ignorando");
+    return null;
+  }
   for (var i = 0; i < WAKE_VARIANTES.length; i++) {
     var kw = WAKE_VARIANTES[i];
     var re = new RegExp("(?:\\s*(?:oye|hey|eh|bien|bueno|hola|disculpa|jefe|daniel|senor|oks)\\s*)?" + kw + "\\b", "i");
     var m = n.match(re);
+    log("extraerDespertar: variante '" + kw + "' -> match: " + (m ? "SI" : "no"));
     if (m) {
       var corte = m[0].length;
       var cmd = texto.slice(corte).trim().replace(/^[,\s]+/, "").replace(/[,\s]+$/, "");
+      log("extraerDespertar: wake detectado, cmd = '" + cmd + "'");
       return { cmd: cmd };
     }
   }
@@ -436,50 +444,66 @@ function comandoLocal(texto) {
 }
 
 function procesarVoz(texto) {
-  if (speaking) return;
-  if (Date.now() - finHablaTime < 300) return;
+  log("procesarVoz: entrada = '" + texto + "'");
+  if (speaking) { log("procesarVoz: hablando, ignorando"); return; }
+  if (Date.now() - finHablaTime < 300) { log("procesarVoz: muy pronto despues de hablar"); return; }
   var wake = extraerDespertar(texto);
   if (wake) {
     var cmd = wake.cmd;
-    if (!cmd) { pendientePeticion = Date.now(); setEstado("listening"); toast("Si? Diga su peticion"); return; }
+    if (!cmd) {
+      pendientePeticion = Date.now();
+      setEstado("listening");
+      toast("Si? Diga su peticion");
+      return;
+    }
+    log("procesarVoz: wake con cmd = '" + cmd + "', enviando a Groq");
     enviarTexto(cmd);
     ultimaRespuesta = Date.now();
     return;
   }
   if (!wake && cfg.handsFree && Date.now() - pendientePeticion < 12000) {
+    log("procesarVoz: pendiente de peticion, enviando");
     pendientePeticion = 0;
     enviarTexto(texto);
     return;
   }
-  log("Ignorado (no es «viernes»): " + texto);
+  log("procesarVoz: ignorado (no es «viernes»)");
 }
 
 function enviarTexto(texto) {
+  log("enviarTexto: '" + texto + "'");
   texto = (texto || "").trim();
-  if (!texto) return;
+  if (!texto) { log("enviarTexto: texto vacio"); return; }
+
   var local = comandoLocal(texto);
   if (local) {
+    log("enviarTexto: comando local = '" + local + "'");
     log("VIERNES: " + local);
     ultimaRespuesta = Date.now();
     hablar(local);
     return;
   }
+
   busy = true;
   textoEnCurso = texto;
   setEstado("speaking");
   log("Usuario: " + texto);
+
   try {
     var WORKER_URL = cfg.proxyBase.replace(/\/+$/, "");
+    log("Groq: enviando a " + WORKER_URL + "/");
     fetch(WORKER_URL + "/", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ model: cfg.model, messages: [{ role: "system", content: "Eres VIERNES, asistente personal." }, { role: "user", content: texto }], temperature: 0.6, max_tokens: 8192 })
+      body: JSON.stringify({ model: cfg.model, messages: [{ role: "system", content: "Eres VIERNES, asistente personal leal. Responde en espanol de Mexico, calorido pero eficiente. Respuestas cortas y naturales. No uses emojis." }, { role: "user", content: texto }], temperature: 0.6, max_tokens: 8192 })
     }).then(function(r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
+      log("Groq: respuesta HTTP " + r.status);
+      if (!r.ok) throw new Error("Groq HTTP " + r.status);
       return r.json();
     }).then(function(j) {
       var resp = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
-      if (!resp) throw new Error("Respuesta vacia");
+      if (!resp) throw new Error("Respuesta vacia de Groq");
+      log("Groq: respuesta recibida = '" + resp.substring(0, 80) + "...'");
       historial.push({ role: "user", content: texto });
       historial.push({ role: "assistant", content: resp });
       if (historial.length > 30) historial = historial.slice(-30);
@@ -487,8 +511,8 @@ function enviarTexto(texto) {
       ultimaRespuesta = Date.now();
       hablar(resp);
     }).catch(function(e) {
-      toast("Error: " + e.message, "error");
-      log(e.message);
+      toast("Error Groq: " + e.message, "error");
+      log("Groq error: " + e.message, "error");
       setEstado(listening ? "listening" : "standby");
     }).finally(function() {
       busy = false;
@@ -506,7 +530,7 @@ function init() {
   console.log("[VIERNES] init() ejecutado");
   var btnMic = $("btnMic");
   if (btnMic) {
-    console.log("[VIERNES] btnMic encontrado, agregando listener");
+    console.log("[VIERNES] btnMic encontrado");
     btnMic.addEventListener("click", function() {
       console.log("[VIERNES] btnMic clickeado, listening=" + listening);
       if (listening) desactivarMicrofono();
@@ -520,11 +544,7 @@ function init() {
   var modal = $("configModal");
   var btnCloseConfig = $("btnCloseConfig");
   if (btnConfig && modal) {
-    console.log("[VIERNES] btnConfig encontrado, agregando listener");
-    btnConfig.addEventListener("click", function() {
-      console.log("[VIERNES] btnConfig clickeado");
-      modal.classList.add("open");
-    });
+    btnConfig.addEventListener("click", function() { modal.classList.add("open"); });
   }
   if (btnCloseConfig && modal) {
     btnCloseConfig.addEventListener("click", function() { modal.classList.remove("open"); });
@@ -535,7 +555,6 @@ function init() {
     btnImportClose.addEventListener("click", function() { $("importante").classList.remove("open"); });
   }
 
-  // Tabs
   var tabs = document.querySelectorAll(".tab");
   var panels = document.querySelectorAll(".settings-panel");
   for (var i = 0; i < tabs.length; i++) {
@@ -552,6 +571,17 @@ function init() {
   if (btnTestConexion) {
     btnTestConexion.addEventListener("click", function() {
       toast("Probando conexion...");
+      var WORKER_URL = cfg.proxyBase.replace(/\/+$/, "");
+      fetch(WORKER_URL + "/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: cfg.model, messages: [{ role: "user", content: "test" }], max_tokens: 10 })
+      }).then(function(r) {
+        if (r.ok) toast("Conexion OK", "ok");
+        else toast("Error HTTP " + r.status, "error");
+      }).catch(function(e) {
+        toast("Error: " + e.message, "error");
+      });
     });
   }
 
