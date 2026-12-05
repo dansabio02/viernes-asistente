@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>VIERNES · Asistente Personal</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 57,18 57,46 32,60 7,46 7,18' fill='none' stroke='%2348e9ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2348e9ff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 57,18 57,46 32,60 7,46 7,18' fill='none' stroke='%2300f2ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2300f2ff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
@@ -22,292 +22,303 @@ body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
 }
-a { color: #48e9ff; text-decoration: none; }
+a { color: #00f2ff; text-decoration: none; }
 
 /* ===== FONDO ESTRELLAS ===== */
 #starfield {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  z-index: 0; pointer-events: none; opacity: 0.25;
+  z-index: 0; pointer-events: none; opacity: 0.2;
 }
 .vignette {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   z-index: 1; pointer-events: none;
-  background: radial-gradient(circle at center, transparent 40%, #02050b 90%);
+  background: radial-gradient(circle at center, transparent 35%, #02050b 85%);
 }
 
 /* ===== REACTOR / ORBE ===== */
 .reactor-shell {
   position: fixed; top: 50%; left: 50%;
-  width: 300px; height: 300px;
+  width: 340px; height: 340px;
   transform: translate(-50%, -50%);
   z-index: 10; display: flex; align-items: center; justify-content: center;
 }
-.reactor-core {
-  position: relative; width: 100%; height: 100%;
-}
+.reactor-core { position: relative; width: 100%; height: 100%; }
+
 .orbit {
   position: absolute; inset: 0;
-  border: 1px solid rgba(72, 233, 255, 0.12);
+  border: 1px solid rgba(0, 242, 255, 0.10);
   border-radius: 50%;
 }
-.orbit-outer { animation: spin 20s linear infinite; }
-.orbit-middle { animation: spin 12s linear infinite reverse; }
-.orbit-inner { animation: spin 8s linear infinite; }
+.orbit-outer { animation: spin 24s linear infinite; }
+.orbit-middle { animation: spin 15s linear infinite reverse; }
+.orbit-inner { animation: spin 9s linear infinite; }
+
 .coil-ring {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
 }
 .coil {
-  position: absolute; width: 110%; height: 110%;
+  position: absolute; width: 115%; height: 115%;
   border: 2px solid transparent;
-  border-top-color: rgba(72, 233, 255, 0.35);
+  border-top-color: rgba(0, 242, 255, 0.30);
   border-radius: 50%;
-  animation: spin 4s linear infinite;
+  animation: spin 5s linear infinite;
 }
-.coil:nth-child(2) { animation-duration: 6s; animation-direction: reverse; }
-.coil:nth-child(3) { animation-duration: 3s; border-top-color: rgba(72, 233, 255, 0.2); }
-.coil:nth-child(4) { animation-duration: 5s; animation-direction: reverse; border-top-color: rgba(72, 233, 255, 0.15); }
-.coil:nth-child(5) { animation-duration: 7s; border-top-color: rgba(72, 233, 255, 0.25); }
-.coil:nth-child(6) { animation-duration: 4s; animation-direction: reverse; border-top-color: rgba(72, 233, 255, 0.18); }
-.coil:nth-child(7) { animation-duration: 9s; border-top-color: rgba(72, 233, 255, 0.12); }
-.coil:nth-child(8) { animation-duration: 11s; animation-direction: reverse; }
+.coil:nth-child(2) { animation-duration: 7s; animation-direction: reverse; }
+.coil:nth-child(3) { animation-duration: 3.5s; border-top-color: rgba(0, 242, 255, 0.18); }
+.coil:nth-child(4) { animation-duration: 6s; animation-direction: reverse; border-top-color: rgba(0, 242, 255, 0.14); }
+.coil:nth-child(5) { animation-duration: 8s; border-top-color: rgba(0, 242, 255, 0.22); }
+.coil:nth-child(6) { animation-duration: 4.5s; animation-direction: reverse; border-top-color: rgba(0, 242, 255, 0.16); }
+.coil:nth-child(7) { animation-duration: 10s; border-top-color: rgba(0, 242, 255, 0.10); }
+.coil:nth-child(8) { animation-duration: 12s; animation-direction: reverse; }
+
 .containment-ring {
   position: absolute; inset: 0;
-  border: 2px solid rgba(72, 233, 255, 0.25);
+  border: 2px solid rgba(0, 242, 255, 0.22);
   border-radius: 50%;
-  box-shadow: 0 0 20px rgba(72, 233, 255, 0.15);
+  box-shadow: 0 0 25px rgba(0, 242, 255, 0.12);
 }
+
 .core {
-  position: absolute; inset: 25%;
+  position: absolute; inset: 22%;
   border-radius: 50%;
-  background: radial-gradient(circle at center, #0f2a3a 0%, #02050b 70%);
-  border: 1px solid rgba(72, 233, 255, 0.4);
-  box-shadow: inset 0 0 40px rgba(72, 233, 255, 0.25),
-              0 0 60px rgba(72, 233, 255, 0.25);
+  background: radial-gradient(circle at center, #0f3a50 0%, #02050b 72%);
+  border: 1px solid rgba(0, 242, 255, 0.45);
+  box-shadow:
+    inset 0 0 50px rgba(0, 242, 255, 0.2),
+    0 0 70px rgba(0, 242, 255, 0.18);
 }
 .core-glow {
   position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, rgba(72, 233, 255, 0.35), transparent 60%);
-  animation: pulse 4s ease-in-out infinite;
+  background: radial-gradient(circle at 38% 38%, rgba(0, 242, 255, 0.35), transparent 58%);
+  animation: pulse 5s ease-in-out infinite;
 }
 .core-plasma {
-  position: absolute; inset: 12%; border-radius: 50%;
-  border: 1px solid rgba(72, 233, 255, 0.5);
-  box-shadow: 0 0 30px rgba(72, 233, 255, 0.35);
-  animation: plasma 3s ease-in-out infinite alternate;
+  position: absolute; inset: 14%; border-radius: 50%;
+  border: 1px solid rgba(0, 242, 255, 0.55);
+  box-shadow: 0 0 40px rgba(0, 242, 255, 0.35);
+  animation: plasma 3.5s ease-in-out infinite alternate;
 }
 .core-spark {
   position: absolute; width: 3px; height: 3px;
   background: #fff; border-radius: 50%;
-  top: 45%; left: 48%;
-  box-shadow: 0 0 10px #fff, 0 0 20px #48e9ff;
-  animation: spark 2s ease-in-out infinite;
+  top: 48%; left: 50%;
+  box-shadow: 0 0 12px #fff, 0 0 24px #00f2ff;
+  animation: spark 2.2s ease-in-out infinite;
 }
 .scanner {
   position: absolute; inset: 0; border-radius: 50%;
-  border: 1px dashed rgba(72, 233, 255, 0.35);
-  animation: spin 6s linear infinite;
+  border: 1px dashed rgba(0, 242, 255, 0.35);
+  animation: spin 7s linear infinite;
 }
 .core-label {
-  position: absolute; bottom: 28%; left: 50%;
+  position: absolute; bottom: 26%; left: 50%;
   transform: translateX(-50%);
-  font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px;
-  color: #48e9ff; text-transform: uppercase; opacity: 0.85;
-  text-shadow: 0 0 10px #48e9ff;
+  font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2.5px;
+  color: #00f2ff; text-transform: uppercase; opacity: 0.9;
+  text-shadow: 0 0 14px #00f2ff;
 }
 .core-sub {
-  position: absolute; bottom: 12%; left: 50%;
+  position: absolute; bottom: 10%; left: 50%;
   transform: translateX(-50%);
-  font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1px;
-  color: #8fb3d6; text-transform: uppercase; opacity: 0.6;
+  font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.5px;
+  color: #9fb8ce; text-transform: uppercase; opacity: 0.7;
 }
 
 /* Estados del orbe */
-body[data-state="speaking"] .core-plasma { box-shadow: 0 0 50px rgba(255, 100, 100, 0.45); }
-body[data-state="speaking"] .core-label { color: #ff6b6b; text-shadow: 0 0 10px #ff6b6b; }
-body[data-state="listening"] .core-plasma { box-shadow: 0 0 50px rgba(72, 233, 255, 0.6); }
-body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out infinite; }
+body[data-state="speaking"] .core-plasma { box-shadow: 0 0 60px rgba(255, 60, 60, 0.5); }
+body[data-state="speaking"] .core-label { color: #ff5252; text-shadow: 0 0 14px #ff5252; }
+body[data-state="listening"] .core-plasma { box-shadow: 0 0 65px rgba(0, 242, 255, 0.65); }
+body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out infinite; }
+body[data-state="listening"] .core-glow { animation: pulse 2s ease-in-out infinite; }
 
 @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes pulse { 0%,100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
-@keyframes plasma { 0% { transform: scale(1); opacity: 0.8; } 100% { transform: scale(1.08); opacity: 1; } }
-@keyframes spark { 0%,100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.4); } }
+@keyframes pulse { 0%,100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes plasma { 0% { transform: scale(1); opacity: 0.85; } 100% { transform: scale(1.1); opacity: 1; } }
+@keyframes spark { 0%,100% { opacity: 0.5; transform: scale(1); } 50% { opacity: 1; transform: scale(1.5); } }
 
 /* ===== BOTÓN MICRÓFONO ===== */
 .mic-btn {
-  position: fixed; bottom: 22px; left: 50%;
+  position: fixed; bottom: 26px; left: 50%;
   transform: translateX(-50%);
-  width: 72px; height: 72px;
+  width: 80px; height: 80px;
   border-radius: 50%;
   border: none;
   background: rgba(15, 42, 58, 0.85);
-  border: 2.5px solid rgba(72, 233, 255, 0.5);
-  color: #48e9ff;
+  border: 3px solid rgba(0, 242, 255, 0.5);
+  color: #00f2ff;
   cursor: pointer;
   z-index: 100;
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 30px rgba(72, 233, 255, 0.25);
-  backdrop-filter: blur(6px);
+  box-shadow: 0 0 40px rgba(0, 242, 255, 0.25);
+  backdrop-filter: blur(8px);
 }
-.mic-btn svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.mic-btn svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2.4; }
 .mic-btn.active {
   background: #0d2a3a;
-  border-color: #ff6b6b;
-  color: #ff6b6b;
-  box-shadow: 0 0 45px rgba(255, 107, 107, 0.55);
+  border-color: #ff5252;
+  color: #ff5252;
+  box-shadow: 0 0 60px rgba(255, 82, 82, 0.6);
   animation: micPulse 2s ease-in-out infinite;
 }
-.mic-btn:active { transform: translateX(-50%) scale(0.92); }
+.mic-btn:active { transform: translateX(-50%) scale(0.9); }
 @keyframes micPulse {
-  0%,100% { box-shadow: 0 0 45px rgba(255, 107, 107, 0.45); }
-  50% { box-shadow: 0 0 75px rgba(255, 107, 107, 0.85); }
+  0%,100% { box-shadow: 0 0 60px rgba(255, 82, 82, 0.5); }
+  50% { box-shadow: 0 0 95px rgba(255, 82, 82, 0.85); }
 }
 
 /* ===== BOTONES LATERALES ===== */
 .config-btn, .web-btn {
-  position: fixed; width: 52px; height: 52px;
+  position: fixed; width: 56px; height: 56px;
   border-radius: 50%;
   border: none;
   background: rgba(15, 42, 58, 0.85);
-  border: 2px solid rgba(72, 233, 255, 0.4);
-  color: #48e9ff;
+  border: 2px solid rgba(0, 242, 255, 0.35);
+  color: #00f2ff;
   cursor: pointer; z-index: 100;
   display: flex; align-items: center; justify-content: center;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
 }
-.config-btn { bottom: 22px; right: 22px; }
-.web-btn { bottom: 94px; right: 22px; }
-.config-btn svg, .web-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; }
-.config-btn:hover, .web-btn:hover { background: rgba(15, 42, 58, 0.95); border-color: #48e9ff; }
+.config-btn { bottom: 26px; right: 26px; }
+.web-btn { bottom: 100px; right: 26px; }
+.config-btn svg, .web-btn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.config-btn:hover, .web-btn:hover { background: rgba(15, 42, 58, 0.95); border-color: #00f2ff; }
 
 /* ===== TOASTS ===== */
 .toasts {
-  position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-  z-index: 200; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  z-index: 200; display: flex; flex-direction: column; gap: 10px; pointer-events: none;
 }
 .toast {
   background: rgba(15, 42, 58, 0.92);
-  border: 1px solid rgba(72, 233, 255, 0.4);
+  border: 1px solid rgba(0, 242, 255, 0.4);
   color: #e6f0ff;
-  padding: 10px 18px; border-radius: 30px;
-  font-family: 'Rajdhani', sans-serif; font-size: 14px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
-  pointer-events: auto; animation: toastIn 0.3s ease;
+  padding: 12px 22px; border-radius: 40px;
+  font-family: 'Rajdhani', sans-serif; font-size: 15px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.55);
+  pointer-events: auto; animation: toastIn 0.35s ease;
+  backdrop-filter: blur(6px);
 }
 .toast.warn { border-color: #ffd166; color: #ffd166; }
-.toast.error { border-color: #ff6b6b; color: #ff6b6b; }
-@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+.toast.error { border-color: #ff5252; color: #ff5252; }
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
 /* ===== ALERTA IMPORTANTE ===== */
 .importante {
-  position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
-  width: 90%; max-width: 420px;
+  position: fixed; top: 80px; left: 50%; transform: translateX(-50%);
+  width: 90%; max-width: 440px;
   background: rgba(15, 42, 58, 0.94);
-  border: 1px solid rgba(255, 107, 107, 0.5);
-  border-radius: 16px;
-  padding: 16px 20px;
+  border: 1px solid rgba(255, 82, 82, 0.5);
+  border-radius: 18px;
+  padding: 18px 24px;
   z-index: 200; opacity: 0; visibility: hidden;
   transition: opacity 0.3s, visibility 0.3s;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
 }
 .importante.open { opacity: 1; visibility: visible; }
-.imp-kicker { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.5px;
-  color: #ff6b6b; text-transform: uppercase; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-.imp-close { background: transparent; border: none; color: #ff6b6b; cursor: pointer; font-size: 16px; padding: 4px; }
-#importText { font-size: 15px; line-height: 1.4; color: #e6f0ff; }
+.imp-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.imp-kicker { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 2px;
+  color: #ff5252; text-transform: uppercase; }
+.imp-close { background: transparent; border: none; color: #ff5252; cursor: pointer; font-size: 18px; padding: 4px 8px; }
+#importText { font-size: 16px; line-height: 1.5; color: #e6f0ff; }
 
 /* ===== MODAL CONFIGURACIÓN ===== */
 .modal {
   position: fixed; inset: 0; z-index: 300;
-  background: rgba(2, 5, 11, 0.8);
-  backdrop-filter: blur(8px);
-  opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0.3s;
+  background: rgba(2, 5, 11, 0.85);
+  backdrop-filter: blur(10px);
+  opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0.35s;
   display: flex; align-items: center; justify-content: center;
 }
 .modal.open { opacity: 1; visibility: visible; }
 .config-card {
-  background: rgba(15, 42, 58, 0.95);
-  border: 1px solid rgba(72, 233, 255, 0.35);
-  border-radius: 20px;
-  width: 90%; max-width: 460px; max-height: 85vh;
+  background: linear-gradient(180deg, rgba(15, 42, 58, 0.94), rgba(8, 22, 32, 0.94));
+  border: 1px solid rgba(0, 242, 255, 0.35);
+  border-radius: 24px;
+  width: 90%; max-width: 520px; max-height: 88vh;
   overflow: hidden; display: flex; flex-direction: column;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+  box-shadow: 0 25px 80px rgba(0,0,0,0.7);
 }
 .config-header {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 18px 22px; border-bottom: 1px solid rgba(72, 233, 255, 0.15);
+  padding: 20px 26px; border-bottom: 1px solid rgba(0, 242, 255, 0.15);
 }
-.config-kicker { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 2px;
-  color: #48e9ff; text-transform: uppercase; margin-bottom: 2px; }
-.config-header h2 { font-family: 'Orbitron', sans-serif; font-size: 16px; color: #e6f0ff; }
-.icon-btn { background: transparent; border: 1px solid rgba(72, 233, 255, 0.35);
-  color: #48e9ff; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
-.config-body { padding: 18px 22px; overflow-y: auto; }
+.config-kicker { font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2.5px;
+  color: #00f2ff; text-transform: uppercase; margin-bottom: 2px; }
+.config-header h2 { font-family: 'Orbitron', sans-serif; font-size: 18px; color: #e6f0ff; }
+.icon-btn { background: transparent; border: 1px solid rgba(0, 242, 255, 0.35);
+  color: #00f2ff; width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; }
+.icon-btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; }
+.config-body { padding: 20px 26px; overflow-y: auto; }
 .settings-tabs {
-  display: flex; gap: 6px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 8px;
+  display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 10px;
+  scrollbar-width: none;
 }
+.settings-tabs::-webkit-scrollbar { display: none; }
 .tab {
-  background: rgba(5, 12, 20, 0.6);
-  border: 1px solid rgba(72, 233, 255, 0.25);
-  color: #a8c4dd; padding: 8px 14px; border-radius: 20px;
-  font-family: 'Rajdhani', sans-serif; font-size: 13px; cursor: pointer;
-  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  background: rgba(5, 12, 20, 0.5);
+  border: 1px solid rgba(0, 242, 255, 0.25);
+  color: #a8c4dd; padding: 10px 16px; border-radius: 26px;
+  font-family: 'Rajdhani', sans-serif; font-size: 14px; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; white-space: nowrap;
 }
-.tab.active { background: rgba(72, 233, 255, 0.12); color: #48e9ff; border-color: #48e9ff; }
-.tab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
-.settings-panels { display: flex; flex-direction: column; gap: 16px; }
+.tab.active { background: rgba(0, 242, 255, 0.12); color: #00f2ff; border-color: #00f2ff; }
+.tab svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; }
+.settings-panels { display: flex; flex-direction: column; gap: 20px; }
 .settings-panel { display: none; }
 .settings-panel.active { display: block; }
-.settings-panel h3 { font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 1.5px;
-  color: #48e9ff; text-transform: uppercase; margin-bottom: 14px; border-bottom: 1px solid rgba(72, 233, 255, 0.15); padding-bottom: 6px; }
-.field-group { margin-bottom: 14px; }
-.field-group label { display: block; font-size: 12px; color: #a8c4dd; margin-bottom: 6px; font-family: 'Rajdhani', sans-serif; }
+.settings-panel h3 { font-family: 'Orbitron', sans-serif; font-size: 13px; letter-spacing: 2px;
+  color: #00f2ff; text-transform: uppercase; margin-bottom: 16px; border-bottom: 1px solid rgba(0, 242, 255, 0.15); padding-bottom: 8px; }
+.field-group { margin-bottom: 16px; }
+.field-group label { display: block; font-size: 13px; color: #a8c4dd; margin-bottom: 8px; font-family: 'Rajdhani', sans-serif; }
 .field-group select, .field-group input[type="text"], .field-group input[type="number"], .field-group input[type="url"] {
   width: 100%; background: rgba(5, 12, 20, 0.5);
-  border: 1px solid rgba(72, 233, 255, 0.25); color: #e6f0ff;
-  padding: 10px 12px; border-radius: 10px; font-family: 'Rajdhani', sans-serif; font-size: 13px;
+  border: 1px solid rgba(0, 242, 255, 0.25); color: #e6f0ff;
+  padding: 12px 14px; border-radius: 12px; font-family: 'Rajdhani', sans-serif; font-size: 14px;
 }
 .field-group select option { background: #0f2a3a; color: #e6f0ff; }
-.two-fields { display: flex; gap: 12px; }
+.two-fields { display: flex; gap: 14px; }
 .two-fields .field-group { flex: 1; margin-bottom: 0; }
-.check-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; cursor: pointer; font-size: 13px; color: #c9d6e3; }
-.check-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #48e9ff; }
-.settings-actions-row { display: flex; gap: 10px; margin-top: 6px; }
+.check-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; font-size: 14px; color: #c9d6e3; }
+.check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: #00f2ff; }
+.settings-actions-row { display: flex; gap: 12px; margin-top: 10px; }
 .btn {
-  flex: 1; background: rgba(72, 233, 255, 0.1);
-  border: 1px solid rgba(72, 233, 255, 0.35); color: #48e9ff;
-  padding: 10px 14px; border-radius: 10px; font-family: 'Rajdhani', sans-serif;
-  font-size: 13px; cursor: pointer;
+  flex: 1; background: rgba(0, 242, 255, 0.1);
+  border: 1px solid rgba(0, 242, 255, 0.35); color: #00f2ff;
+  padding: 12px 16px; border-radius: 12px; font-family: 'Rajdhani', sans-serif;
+  font-size: 14px; cursor: pointer;
 }
-.btn.secondary { background: transparent; border-color: rgba(168, 196, 221, 0.25); color: #a8c4dd; }
-.btn:hover { background: rgba(72, 233, 255, 0.2); }
+.btn.secondary { background: transparent; border-color: rgba(168, 196, 221, 0.2); color: #a8c4dd; }
+.btn:hover { background: rgba(0, 242, 255, 0.2); }
 .btn:active { transform: scale(0.96); }
 
 /* ===== LOG ===== */
 .log-panel {
-  position: fixed; bottom: 120px; left: 12px; right: 12px;
-  max-height: 120px; overflow-y: auto; z-index: 150;
+  position: fixed; bottom: 130px; left: 16px; right: 16px;
+  max-height: 130px; overflow-y: auto; z-index: 150;
   pointer-events: auto;
 }
 .log-entry {
   font-family: 'Share Tech Mono', monospace; font-size: 11px;
-  padding: 3px 6px; border-radius: 4px;
+  padding: 4px 8px; border-radius: 6px;
   background: rgba(5, 12, 20, 0.4);
-  border-left: 2px solid rgba(72, 233, 255, 0.3);
-  margin-bottom: 4px; color: #a8c4dd;
+  border-left: 2px solid rgba(0, 242, 255, 0.3);
+  margin-bottom: 5px; color: #a8c4dd;
 }
-.log-entry.ok { color: #48e9ff; border-left-color: #48e9ff; }
+.log-entry.ok { color: #00f2ff; border-left-color: #00f2ff; }
 .log-entry.warn { color: #ffd166; border-left-color: #ffd166; }
-.log-entry.error { color: #ff6b6b; border-left-color: #ff6b6b; }
-.log-entry .time { color: #6b8ba6; margin-right: 8px; }
+.log-entry.error { color: #ff5252; border-left-color: #ff5252; }
+.log-entry .time { color: #6b8ba6; margin-right: 10px; }
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 480px) {
-  .reactor-shell { width: 260px; height: 260px; }
-  .mic-btn { width: 66px; height: 66px; bottom: 18px; }
-  .config-btn { bottom: 18px; right: 18px; }
-  .web-btn { bottom: 86px; right: 18px; }
+  .reactor-shell { width: 280px; height: 280px; }
+  .mic-btn { width: 74px; height: 74px; bottom: 22px; }
+  .config-btn { bottom: 22px; right: 22px; }
+  .web-btn { bottom: 94px; right: 22px; }
+  .config-card { width: 94%; max-height: 90vh; }
 }
 </style>
 </head>
@@ -323,7 +334,6 @@ body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out inf
     <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10l1.5 1.5"/></symbol>
     <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3-1.8l-.6-.6a1.6 1.6 0 0 0-2.2-2.2l-.6-.6a1.6 1.6 0 0 0-1.8-.3l-.1-.1a1.6 1.6 0 0 0-1 1.5v.2h-4v-.2a1.6 1.6 0 0 0-1-1.5l-.1-.1a1.6 1.6 0 0 0-1.8.3l-.6.6a1.6 1.6 0 0 0-.3 1.8l.1.1L4.4 17l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9L4.4 7l.1-.1a1.6 1.6 0 0 0 1.5-1l.1-.1L9 4.6a1.6 1.6 0 0 0 1-1.5V3h4v.2a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1L19.6 7l-.1.1a1.6 1.6 0 0 0-.3 1.8l.1.1a1.6 1.6 0 0 0 1.5 1h.2v4h-.2a1.6 1.6 0 0 0-1.3-.9Z"/></symbol>
     <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
-    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9 17.5 20 6.5"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.4M20 4v7h-7"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l.8 13h9.4l.8-13M10 11v5M14 11v5"/></symbol>
@@ -371,8 +381,10 @@ body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out inf
   <div class="toasts" id="toasts" aria-live="assertive"></div>
 
   <div class="importante" id="importante" role="alert">
-    <button class="imp-close" id="btnImportClose" aria-label="Cerrar alerta"><svg><use href="#i-x"/></svg></button>
-    <div class="imp-kicker">⚠ VIERNES<span id="impCloseText">×</span></div>
+    <div class="imp-header">
+      <div class="imp-kicker">⚠ VIERNES</div>
+      <button class="imp-close" id="btnImportClose" aria-label="Cerrar alerta">×</button>
+    </div>
     <p id="importText"></p>
   </div>
 
@@ -446,12 +458,12 @@ body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out inf
                 </select>
               </div>
               <div class="field-group">
-                <label for="setTtsVoz">Voz Neural (TTS)</label>
+                <label for="setTtsVoz">Voz Neural (TTS Edge)</label>
                 <select id="setTtsVoz">
-                  <option value="es-MX-DaliaNeural">Dalia (es-MX)</option>
-                  <option value="es-MX-JorgeNeural">Jorge (es-MX)</option>
-                  <option value="es-ES-ElviraNeural">Elvira (es-ES)</option>
-                  <option value="es-ES-AlvaroNeural">Álvaro (es-ES)</option>
+                  <option value="es-MX-DaliaNeural">Dalia (es-MX) - Mujer</option>
+                  <option value="es-MX-JorgeNeural">Jorge (es-MX) - Hombre</option>
+                  <option value="es-ES-ElviraNeural">Elvira (es-ES) - Mujer</option>
+                  <option value="es-ES-AlvaroNeural">Álvaro (es-ES) - Hombre</option>
                 </select>
               </div>
             </div>
@@ -470,7 +482,7 @@ body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out inf
               <span>Responder en voz alta</span>
             </label>
             <div class="settings-actions-row">
-              <button class="btn" id="btnTestVoz">Probar Voz</button>
+              <button class="btn" id="btnTestVoz">Probar Voz Edge</button>
             </div>
           </section>
 
@@ -543,10 +555,10 @@ body[data-state="listening"] .core-spark { animation: spark 0.6s ease-in-out inf
 
 <script>
 /* ============================================================
-   VIERNES MARK V · Single-file build
+   VIERNES MARK V · Single-file build (UI + TTS Edge)
    - Web Speech recognition (hands-free)
    - Groq proxy chat at viernes-proxy.danielnaula156.workers.dev
-   - Edge neural TTS via proxy + Web Speech fallback
+   - Edge neural TTS via /tts-edge endpoint
    - Wake word "viernes", follow-up window, phrase lock
    ============================================================ */
 "use strict";
@@ -639,15 +651,46 @@ const load = () => {
   } catch (e) {}
 };
 
-/* ── TTS ── */
-function hablar(texto) {
-  if (!cfg.autoSpeak || !texto) {
-    setEstado(listening ? "listening" : "standby");
-    return;
+/* ── TTS Edge Neural (vía proxy Cloudflare) ── */
+async function hablarEdge(texto) {
+  try {
+    const WORKER_URL = (window.VIERNES_PROXY_URL || cfg.proxyBase).replace(/\/+$/, "");
+    const r = await fetch(WORKER_URL + "/tts-edge", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: texto,
+        voice: cfg.ttsVoz || "es-MX-DaliaNeural",
+        rate: cfg.rate || 1.0,
+        pitch: cfg.pitch || 1.0
+      })
+    });
+    if (!r.ok) throw new Error("TTS Edge HTTP " + r.status);
+    const ab = await r.arrayBuffer();
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = await audioCtx.decodeAudioData(ab);
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    src.start();
+    return new Promise((resolve) => {
+      src.onended = resolve;
+      src.onerror = resolve;
+    });
+  } catch (e) {
+    log("TTS Edge falló, usando Web Speech: " + e.message, "warn");
+    hablarWebSpeech(texto);
   }
+}
+
+/* ── TTS Web Speech fallback ── */
+function hablarWebSpeech(texto) {
   const synth = window.speechSynthesis;
   if (!synth) {
     setEstado(listening ? "listening" : "standby");
+    speaking = false;
+    busy = false;
+    reanudarEscucha();
     return;
   }
   try { synth.cancel(); } catch (e) {}
@@ -688,6 +731,26 @@ function hablar(texto) {
     synth.speak(u);
   };
   procesarParte(0);
+}
+
+/* ── TTS principal ── */
+function hablar(texto) {
+  if (!cfg.autoSpeak || !texto) {
+    setEstado(listening ? "listening" : "standby");
+    speaking = false;
+    busy = false;
+    reanudarEscucha();
+    return;
+  }
+  // Intentar Edge neural primero, fallback Web Speech
+  hablarEdge(texto).then(() => {
+    speaking = false;
+    busy = false;
+    setEstado(listening ? "listening" : "standby");
+    reanudarEscucha();
+  }).catch(() => {
+    hablarWebSpeech(texto);
+  });
 }
 
 function detenerEscuchaParaHablar() {
@@ -821,7 +884,6 @@ function extraerDespertar(texto) {
       return { cmd };
     }
   }
-  // wake word al final: "¿qué hora es, viernes?"
   for (const kw of WAKE_VARIANTES) {
     const re = new RegExp(kw + "\\b[¿¡\"'«.,;!?]*$", "i");
     const m = n.match(re);
@@ -842,7 +904,6 @@ function procesarVoz(texto) {
 
   const wake = extraerDespertar(texto);
 
-  // dentro de ventana de conversación (sin wake word)
   if (!wake && cfg.handsFree && cfg.escuchaModo === "conversacion") {
     const ahora = Date.now();
     const enVentana = ahora - ultimaRespuesta < VENTANA_CONVERSACION;
@@ -881,7 +942,6 @@ function procesarVoz(texto) {
     return;
   }
 
-  // modo libre (escucha todo)
   if (!wake && cfg.handsFree && cfg.escuchaModo === "libre") {
     const palabras = n.replace(/\s/g, "").length;
     if (palabras < 6) {
@@ -898,7 +958,6 @@ function procesarVoz(texto) {
     return;
   }
 
-  // pendiente de petición tras wake sin comando
   if (!wake && Date.now() - pendientePeticion < 12000) {
     pendientePeticion = 0;
     enviarTexto(texto);
@@ -921,7 +980,7 @@ async function enviarTexto(texto) {
   try {
     const WORKER_URL = (window.VIERNES_PROXY_URL || cfg.proxyBase).replace(/\/+$/, "");
     const msgs = [
-      { role: "system", content: "Eres VIERNES, asistente personal leal y futurista. Responde en español de México, cálido pero eficiente. Respuestas cortas y naturales. No uses emojis. No inventes capacidades que no tienes." },
+      { role: "system", content: "Eres VIERNES, asistente personal leal y futurista. Responde en español de México, cálido pero eficiente. Respuestas cortas y naturales. No uses emojis." },
       ...historial.slice(-16),
       { role: "user", content: texto }
     ];
@@ -967,19 +1026,20 @@ function init() {
     if (h) historial = JSON.parse(h);
   } catch (e) {}
 
-  // Aplicar pass lock desde config
   const cbPass = $("setPassLock");
   const cbAuto = $("setAutoStartMic");
+  const ppGroup = $("passPhraseGroup");
+  const ppInput = $("setPassphrase");
+
   if (cbPass) {
     cfg.passLock = cbPass.checked;
-    cbPass.addEventListener("change", () => { cfg.passLock = cbPass.checked; save(); });
+    cbPass.addEventListener("change", () => {
+      cfg.passLock = cbPass.checked;
+      if (ppGroup) ppGroup.style.display = cbPass.checked ? "block" : "none";
+      save();
+    });
+    if (ppGroup) ppGroup.style.display = cfg.passLock ? "block" : "none";
   }
-  const ppGroup = $("passPhraseGroup");
-  if (cbPass && ppGroup) {
-    ppGroup.style.display = cfg.passLock ? "block" : "none";
-    cbPass.addEventListener("change", () => { ppGroup.style.display = cbPass.checked ? "block" : "none"; });
-  }
-  const ppInput = $("setPassphrase");
   if (ppInput) {
     ppInput.value = cfg.passphrase;
     ppInput.addEventListener("change", () => { cfg.passphrase = ppInput.value; save(); });
@@ -1014,7 +1074,7 @@ function init() {
       tabs.forEach(t => t.classList.remove("active"));
       panels.forEach(p => p.classList.remove("active"));
       tab.classList.add("active");
-      const p = $("panel-" + tab.dataset.tab) || document.querySelector('[data-panel="' + tab.dataset.tab + '"]');
+      const p = document.querySelector('[data-panel="' + tab.dataset.tab + '"]');
       if (p) p.classList.add("active");
     });
   });
@@ -1027,6 +1087,38 @@ function init() {
   }
   if (btnConfig && modal) {
     btnConfig.addEventListener("click", () => modal.classList.add("open"));
+  }
+
+  // Probar conexión
+  const btnTestConexion = $("btnTestConexion");
+  if (btnTestConexion) {
+    btnTestConexion.addEventListener("click", async () => {
+      btnTestConexion.disabled = true;
+      btnTestConexion.textContent = "Probando…";
+      try {
+        const WORKER_URL = cfg.proxyBase.replace(/\/+$/, "");
+        const r = await fetch(WORKER_URL + "/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: cfg.model, messages: [{ role: "user", content: "test" }], max_tokens: 10 })
+        });
+        if (r.ok) toast("Conexión OK", "ok");
+        else throw new Error("HTTP " + r.status);
+      } catch (e) {
+        toast("Error: " + e.message, "error");
+      } finally {
+        btnTestConexion.disabled = false;
+        btnTestConexion.textContent = "Probar Conexión";
+      }
+    });
+  }
+
+  // Probar voz Edge
+  const btnTestVoz = $("btnTestVoz");
+  if (btnTestVoz) {
+    btnTestVoz.addEventListener("click", () => {
+      hablar("Hola, soy VIERNES. Mi voz Edge neural está funcionando correctamente.");
+    });
   }
 
   if (cfg.autoStartMic) {
