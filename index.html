@@ -67,7 +67,6 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 .imp-close { background: transparent; border: none; color: #ff5252; cursor: pointer; font-size: 18px; padding: 4px 8px; }
 #importText { font-size: 16px; line-height: 1.5; color: #e6f0ff; }
 
-/* TRANSCRIPCION EN PANTALLA */
 #transcripcion { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 500px; z-index: 150; pointer-events: none; }
 .trans-texto { background: rgba(15, 42, 58, 0.9); border: 1px solid rgba(0, 242, 255, 0.3); border-radius: 12px; padding: 14px 18px; font-family: 'Rajdhani', sans-serif; font-size: 16px; color: #00f2ff; text-align: center; margin-bottom: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); backdrop-filter: blur(6px); }
 .trans-label { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.5px; color: #6b8ba6; text-transform: uppercase; text-align: center; margin-bottom: 4px; }
@@ -134,7 +133,7 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 
 <div id="transcripcion">
 <div class="trans-label" id="transLabel">VIERNES ESCUCHANDO</div>
-<div class="trans-texto" id="transTexto">Di «Viernes» para activar</div>
+<div class="trans-texto" id="transTexto">Di algo para probar</div>
 </div>
 
 <div class="toasts" id="toasts" aria-live="assertive"></div>
@@ -169,8 +168,7 @@ body[data-state="listening"] .core-spark { animation: spark 0.7s ease-in-out inf
 <section class="settings-panel" data-panel="interaccion">
 <h3>Interaccion</h3>
 <div class="field-group"><label for="setUserName">Nombre</label><input type="text" id="setUserName" value="Senor Daniel"></div>
-<label class="check-row"><input type="checkbox" id="setHandsFree" checked><span>Escucha Continua</span></label>
-<label class="check-row"><input type="checkbox" id="setModoPermisivo" checked><span>Modo permisivo (responde a todo)</span></label>
+<label class="check-row"><input type="checkbox" id="setModoLocal" checked><span>Modo local (responde sin internet)</span></label>
 </section>
 </div>
 </div>
@@ -213,7 +211,7 @@ var cfg = {
   autoSpeak: true,
   userName: "Senor Daniel",
   proxyBase: "https://viernes-proxy.danielnaula156.workers.dev",
-  modoPermisivo: true
+  modoLocal: true
 };
 
 var recognition = null;
@@ -222,10 +220,8 @@ var speaking = false;
 var busy = false;
 var ultimaRespuesta = 0;
 var finHablaTime = 0;
-var pendientePeticion = 0;
-var VENTANA_CONVERSACION = 45000;
-
 var audioCtxGlobal = null;
+
 function getAudioContext() {
   if (!audioCtxGlobal) audioCtxGlobal = new (window.AudioContext || window.webkitAudioContext)();
   return audioCtxGlobal;
@@ -275,7 +271,7 @@ function hablarWebSpeech(texto) {
   if (resto) partes.push(resto);
   var idx = 0;
   function next() {
-    if (idx >= partes.length) { speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); setTrans("Di «Viernes» para activar", "oyendo"); return; }
+    if (idx >= partes.length) { speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); setTrans("Di algo para probar", "oyendo"); return; }
     var u = new SpeechSynthesisUtterance(partes[idx]);
     u.rate = cfg.rate || 1;
     u.pitch = cfg.pitch || 1;
@@ -291,9 +287,9 @@ function hablarWebSpeech(texto) {
 }
 
 function hablar(texto) {
-  if (!cfg.autoSpeak || !texto) { setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); setTrans("Di «Viernes» para activar", "oyendo"); return; }
+  if (!cfg.autoSpeak || !texto) { setEstado(listening ? "listening" : "standby"); speaking = false; busy = false; reanudarEscucha(); setTrans("Di algo para probar", "oyendo"); return; }
   hablarEdge(texto).then(function() {
-    speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); setTrans("Di «Viernes» para activar", "oyendo");
+    speaking = false; busy = false; setEstado(listening ? "listening" : "standby"); reanudarEscucha(); setTrans("Di algo para probar", "oyendo");
   }).catch(function() {
     hablarWebSpeech(texto);
   });
@@ -319,7 +315,7 @@ function iniciarReconocimiento() {
   recognition.continuous = true;
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
-  recognition.onstart = function() { listening = true; setEstado("listening"); setTrans("Escuchando... di «Viernes»", "oyendo"); $("btnMic").classList.add("active"); };
+  recognition.onstart = function() { listening = true; setEstado("listening"); setTrans("Escuchando... habla ahora", "oyendo"); $("btnMic").classList.add("active"); };
   recognition.onresult = function(e) {
     if (speaking) return;
     var fin = "";
@@ -349,7 +345,7 @@ function activarMicrofono() {
     recognition.start();
     listening = true;
     setEstado("listening");
-    setTrans("Escuchando... di «Viernes»", "oyendo");
+    setTrans("Escuchando... habla ahora", "oyendo");
     $("btnMic").classList.add("active");
   } catch (e) { toast("Error al iniciar: " + e.message, "error"); }
 }
@@ -360,45 +356,6 @@ function desactivarMicrofono() {
   setEstado("standby");
   $("btnMic").classList.remove("active");
   setTrans("Microfono desactivado", "oyendo");
-}
-
-// Wake word detection - MUY PERMISIVO
-var WAKE_VARIANTES = ["viernes", "vienes", "vienes", "venir", "bien", "bienvenido"];
-function detectarWakeWord(texto) {
-  var n = texto.toLowerCase().replace(/[^\w\s]/g, " ").replace(/\s+/g, " ").trim();
-  
-  // Si modo permisivo está activado, responder a CUALQUIER cosa con más de 2 caracteres
-  if (cfg.modoPermisivo) {
-    if (n.length >= 3) {
-      // Si contiene "viernes" o variantes, es wake word directo
-      for (var i = 0; i < WAKE_VARIANTES.length; i++) {
-        if (n.indexOf(WAKE_VARIANTES[i]) >= 0) {
-          // Remover el wake word del texto para dejar solo el comando
-          var cmd = texto;
-          for (var j = 0; j < WAKE_VARIANTES.length; j++) {
-            cmd = cmd.replace(new RegExp(WAKE_VARIANTES[j], "gi"), "").trim();
-          }
-          cmd = cmd.replace(/^[,\s]+/, "").replace(/[,\s]+$/, "");
-          return { esWake: true, cmd: cmd, textoOriginal: texto };
-        }
-      }
-      // En modo permisivo, cualquier texto se trata como comando
-      return { esWake: true, cmd: texto, textoOriginal: texto };
-    }
-    return null;
-  }
-  
-  // Modo estricto: solo wake word
-  for (var i = 0; i < WAKE_VARIANTES.length; i++) {
-    var re = new RegExp("(?:\\s*(?:oye|hey|eh|bien|bueno|hola|disculpa|jefe|daniel|senor|oks)\\s*)?" + WAKE_VARIANTES[i] + "\\b", "i");
-    var m = n.match(re);
-    if (m) {
-      var corte = m[0].length;
-      var cmd = texto.slice(corte).trim().replace(/^[,\s]+/, "").replace(/[,\s]+$/, "");
-      return { esWake: true, cmd: cmd, textoOriginal: texto };
-    }
-  }
-  return null;
 }
 
 function comandoLocal(texto) {
@@ -415,6 +372,18 @@ function comandoLocal(texto) {
     var meses = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
     return "Senor, hoy es " + dias[ahora.getDay()] + " " + ahora.getDate() + " de " + meses[ahora.getMonth()] + " de " + ahora.getFullYear();
   }
+  if (/hola|buenos dias|buenas tardes|buenas noches/.test(n)) {
+    return "Hola " + cfg.userName + ", estoy escuchando. Dime qué necesitas.";
+  }
+  if (/como estas|que tal/.test(n)) {
+    return "Estoy bien, gracias. ¿En qué puedo ayudarte?";
+  }
+  if (/gracias/.test(n)) {
+    return "De nada, " + cfg.userName + ".";
+  }
+  if (/adios|hasta luego/.test(n)) {
+    return "Hasta luego, " + cfg.userName + ".";
+  }
   return null;
 }
 
@@ -422,51 +391,8 @@ function procesarVoz(texto) {
   if (speaking) return;
   if (Date.now() - finHablaTime < 300) return;
   
-  logInterno("Procesando: '" + texto + "'");
+  setTrans("Oigo: " + texto, "procesando");
   
-  var wake = detectarWakeWord(texto);
-  
-  if (wake) {
-    logInterno("Wake detectado. cmd: '" + wake.cmd + "'");
-    
-    // Si el comando está vacío pero detectó wake word, pedir comando
-    if (!wake.cmd || wake.cmd.length < 2) {
-      pendientePeticion = Date.now();
-      setEstado("listening");
-      setTrans("¿Sí? Dime...", "procesando");
-      toast("¿Sí? Dime tu petición");
-      return;
-    }
-    
-    enviarTexto(wake.cmd);
-    ultimaRespuesta = Date.now();
-    return;
-  }
-  
-  // En modo permisivo, si hay texto pero no wake word, aún así procesarlo
-  if (cfg.modoPermisivo && texto.length >= 3) {
-    logInterno("Modo permisivo: procesando sin wake word");
-    pendientePeticion = 0;
-    enviarTexto(texto);
-    return;
-  }
-  
-  // Si está en ventana de conversación
-  if (cfg.handsFree && Date.now() - pendientePeticion < 12000) {
-    logInterno("Ventana de conversación activa");
-    pendientePeticion = 0;
-    enviarTexto(texto);
-    return;
-  }
-  
-  logInterno("Ignorado: no se detectó wake word");
-}
-
-function enviarTexto(texto) {
-  logInterno("Enviando a Groq: '" + texto + "'");
-  texto = (texto || "").trim();
-  if (!texto) return;
-
   var local = comandoLocal(texto);
   if (local) {
     setTrans(local, "hablando");
@@ -475,6 +401,7 @@ function enviarTexto(texto) {
     return;
   }
 
+  // Intentar Groq
   busy = true;
   setEstado("speaking");
   setTrans("Procesando...", "procesando");
@@ -486,32 +413,30 @@ function enviarTexto(texto) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ model: cfg.model, messages: [{ role: "system", content: "Eres VIERNES, asistente personal leal. Responde en espanol de Mexico, calorido pero eficiente. Respuestas cortas y naturales. No uses emojis." }, { role: "user", content: texto }], temperature: 0.6, max_tokens: 8192 })
     }).then(function(r) {
-      logInterno("Groq respuesta HTTP: " + r.status);
       if (!r.ok) throw new Error("Groq HTTP " + r.status);
       return r.json();
     }).then(function(j) {
       var resp = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
       if (!resp) throw new Error("Respuesta vacia");
-      logInterno("Groq respuesta: '" + resp.substring(0, 80) + "...'");
       setTrans(resp, "hablando");
       ultimaRespuesta = Date.now();
       hablar(resp);
     }).catch(function(e) {
-      toast("Error Groq: " + e.message, "error");
-      setEstado(listening ? "listening" : "standby");
-      setTrans("Error: " + e.message, "oyendo");
+      // Fallback a respuesta local si Groq falla
+      var fallback = "Recibi tu mensaje: " + texto + ". Pero no pude conectar con el cerebro de Groq.";
+      setTrans(fallback, "hablando");
+      ultimaRespuesta = Date.now();
+      hablar(fallback);
     }).finally(function() {
       busy = false;
     });
   } catch (e) {
-    toast("Error: " + e.message, "error");
-    setEstado(listening ? "listening" : "standby");
-    setTrans("Error: " + e.message, "oyendo");
+    var fallback = "Error: " + e.message;
+    setTrans(fallback, "hablando");
+    hablar(fallback);
     busy = false;
   }
 }
-
-function logInterno(msg) { console.log("[VIERNES]", msg); }
 
 function init() {
   var btnMic = $("btnMic");
@@ -574,16 +499,14 @@ function init() {
     });
   }
 
-  var cbPermisivo = $("setModoPermisivo");
-  if (cbPermisivo) {
-    cbPermisivo.addEventListener("change", function() {
-      cfg.modoPermisivo = cbPermisivo.checked;
-      toast("Modo permisivo: " + (cbPermisivo.checked ? "ACTIVADO" : "DESACTIVADO"));
+  var cbLocal = $("setModoLocal");
+  if (cbLocal) {
+    cbLocal.addEventListener("change", function() {
+      cfg.modoLocal = cbLocal.checked;
     });
   }
 
-  setTrans("Di «Viernes» para activar", "oyendo");
-  logInterno("VIERNES iniciado");
+  setTrans("Di algo para probar", "oyendo");
 }
 
 document.addEventListener("DOMContentLoaded", init);
