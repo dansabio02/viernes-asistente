@@ -260,7 +260,7 @@ function edgeSha256(dataBytes) { const length = 57 + dataBytes.length; const pad
 function edgeCs64(dataBytes, digestBytes) { const kw = edgeBytesToWordsLE(digestBytes.slice(0, 8)); const keyA = kw[0] | 1n; const keyB = kw[1] | 1n; const factors = [(keyA * CS64_FACTOR) & U32, (keyB * CS64_FACTOR) & U32]; const terms = CS64_COEFFICIENTS.map((c, i) => (c[0] * factors[i % 2]) & U32); const offsets = CS64_COEFFICIENTS.map((c) => c[1]); const padded = [0].concat(dataBytes); while (padded.length % 4 !== 0) padded.push(0); let ww = edgeBytesToWordsLE(padded); if (ww.length % 2 !== 0) ww.push(0n); for (let index = 0; index < ww.length; index++) { const word = ww[index]; let term = word * (index % 2 === 0 ? keyA : keyB); let offset = rol16(word) * (index % 2 === 0 ? 0xEF0569FBn : 0xC31713DBn); if (index === 0) { term += CS64_ADJUSTMENT0 * factors[0]; offset += CS64_ADJUSTMENT1; } terms.push(term & U32); offsets.push(offset & U32); } let swap_acc = 0n, swap_last = 0n, state = 0n, acc = 0n; for (let index = 0; index < terms.length; index += 2) { const x = terms[index], y = terms[index + 1]; let t = rol16((offsets[index] + x) & U32); let q = (t * 0x76F50F34n) & U32; swap_acc += (rol16(q) * 0xC3EFEA97n + q) & U32; t = rol16((offsets[index + 1] + y) & U32); q = (t * 0x1881CE3Cn) & U32; swap_last = (rol16(q) * 0x35BD1EC9n + q) & U32; swap_acc = (swap_acc + swap_last) & U32; state = (state * keyA + x) & U32; state = (rol16(state) * 0xCF98B111n) & U32; state = (rol16(state) * 0x87085B9Fn) & U32; state = (rol16(state) * 0x12CEB96Dn) & U32; state = (rol16(state) * 0x257E1D83n) & U32; acc += state; t = (state * keyB + y) & U32; t = (rol16(t) * 0xA27416F5n) & U32; t = (rol16(t) * 0xD38396FFn) & U32; state = (rol16((rol16(t) * 0x7C932B89n) & U32) * 0xBFA49F69n) & U32; acc = (acc + state) & U32; } return [swap_last ^ state, swap_acc ^ acc]; }
 function edgeSecMsGec() { let ticks = Date.now() / 1000; ticks += 11644473600; ticks -= ticks % 300; ticks *= 10000000; const str = ticks.toFixed(0) + EDGE_TOKEN; const dataBytes = []; for (let i = 0; i < str.length; i++) dataBytes.push(str.charCodeAt(i) & 0xFF); const digest = edgeSha256(dataBytes); const cs = edgeCs64(dataBytes, digest); const csHex = edgeWordsLE(null, cs).map(b => b.toString(16).padStart(2,'0')).join('').toUpperCase(); const shHex = digest.map(b => b.toString(16).padStart(2,'0')).join('').toUpperCase(); return csHex + "-" + shHex; }
 function edgeEscXml(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-async function ttsEdge(texto, voz) {
+async function ttsEdge(texto, voz, rate) {
   const token = edgeSecMsGec();
   const connId = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36)).replace(/-/g, "");
   const wsUrl = "https://api.msedgeservices.com/tts/cognitiveservices/websocket/v1" +
@@ -297,7 +297,10 @@ async function ttsEdge(texto, voz) {
   const cfg = "X-Timestamp:" + fecha + "\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n" +
     JSON.stringify({ context: { synthesis: { audio: { metadataoptions: { sentenceBoundaryEnabled: "false", wordBoundaryEnabled: "true" }, outputFormat: "audio-24khz-48kbitrate-mono-mp3" } } } });
   ws.send(cfg);
-  const ssml = "<speak version='1.0' xml:lang='es-MX'><voice name='" + voz.replace(/_/g, "-") + "'><prosody pitch='+0Hz' rate='+0%' volume='+0%'>" + edgeEscXml(texto) + "</prosody></voice></speak>";
+  const rn = Number(String(rate == null ? "" : rate).replace(",", "."));
+  const pct = isFinite(rn) && rn > 0 ? Math.round((rn - 1) * 100) : 0;
+  const rateStr = (pct >= 0 ? "+" : "") + Math.max(-50, Math.min(100, pct)) + "%";
+  const ssml = "<speak version='1.0' xml:lang='es-MX'><voice name='" + voz.replace(/_/g, "-") + "'><prosody pitch='+0Hz' rate='" + rateStr + "' volume='+0%'>" + edgeEscXml(texto) + "</prosody></voice></speak>";
   const msg = "X-RequestId:" + connId + "\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:" + fecha + "Z\r\nPath:ssml\r\n\r\n" + ssml;
   ws.send(msg);
   await listo;
@@ -310,6 +313,11 @@ async function ttsEdge(texto, voz) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const originReq = request.headers.get("Origin") || "*";
+    // Preflight CORS antes de cualquier ruta: evita que /tts-edge responda 400 al OPTIONS.
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers: cors(originReq, true) });
+    }
     const kv = (env && env.VIERNES_KV) || null;
     const memoria = (globalThis.__viernesMem = globalThis.__viernesMem || { notas: [], bitacora: [], pend: [] });
 
@@ -643,16 +651,29 @@ export default {
 
     // ── TTS EDGE (neural, voz extremadamente natural) ──
     if (url.pathname === "/tts-edge") {
-      const texto = url.searchParams.get("texto") || "";
-      const voz = url.searchParams.get("voz") || "es-MX-DaliaNeural";
-      if (!texto) return new Response("Falta texto", { status: 400 });
+      let texto = url.searchParams.get("texto") || "";
+      let voz = url.searchParams.get("voz") || "es-MX-DaliaNeural";
+      let vel = url.searchParams.get("rate") || url.searchParams.get("velocidad") || "";
+      if (request.method === "POST") {
+        try {
+          const b = await request.json();
+          if (b) {
+            texto = b.text || b.texto || texto;
+            voz = b.voice || b.voz || voz;
+            vel = b.rate || b.velocidad || vel;
+          }
+        } catch (e) {}
+      }
+      if (!texto) return new Response("Falta texto", { status: 400, headers: cors(originReq, true) });
       try {
-        const audio = await ttsEdge(texto.slice(0, 400), voz);
-        const resp = new Response(audio, { status: 200, headers: { "Content-Type": "audio/mpeg", "Content-Length": String(audio.length) } });
-        resp.headers.set("Access-Control-Allow-Origin", "*");
-        return resp;
+        const audio = await ttsEdge(String(texto).slice(0, 400), voz, vel);
+        const h = cors(originReq, true);
+        h.set("Content-Type", "audio/mpeg");
+        h.set("Content-Length", String(audio.length));
+        h.set("Cache-Control", "no-store");
+        return new Response(audio, { status: 200, headers: h });
       } catch (e) {
-        return new Response("Error de TTS Edge: " + e.message, { status: 502 });
+        return new Response("Error de TTS Edge: " + e.message, { status: 502, headers: cors(originReq, true) });
       }
     }
 
@@ -810,8 +831,9 @@ function cors(origin, allow) {
   if (allow) {
     h.set("Access-Control-Allow-Origin", origin || "*");
     h.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
-    h.set("Access-Control-Allow-Headers", "authorization, content-type");
+    h.set("Access-Control-Allow-Headers", "authorization, content-type, x-viernes-pin");
     h.set("Access-Control-Max-Age", "86400");
+    h.set("Vary", "Origin");
   }
   return h;
 }
