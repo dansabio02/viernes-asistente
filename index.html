@@ -131,6 +131,18 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 .sheet .send{background:rgba(0,242,255,.15);border:1px solid #00f2ff;color:#00f2ff;width:52px;height:48px;border-radius:12px;font-size:19px;cursor:pointer}
 .sheet .close{background:transparent;border:1px solid rgba(255,82,82,.4);color:#ff8a8a;width:48px;height:48px;border-radius:12px;font-size:18px;cursor:pointer}
 
+/* UBICACIÓN / RUTAS */
+#locChip{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:130;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.4px;color:#7fe9ff;background:rgba(8,22,32,.72);border:1px solid rgba(0,242,255,.22);border-radius:20px;padding:6px 12px;backdrop-filter:blur(6px);opacity:0;transition:opacity .4s;pointer-events:none;max-width:86%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+#locChip.show{opacity:.92}
+.place-card{position:fixed;bottom:238px;left:50%;transform:translateX(-50%);z-index:140;width:92%;max-width:440px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(10,30,44,.96),rgba(4,12,20,.97));border:1px solid rgba(0,242,255,.42);border-radius:16px;padding:12px 15px;text-decoration:none;color:#e6f0ff;box-shadow:0 10px 34px rgba(0,0,0,.55);backdrop-filter:blur(8px);animation:toastIn .3s ease}
+.place-card:active{transform:translateX(-50%) scale(.98)}
+.place-card .pc-ico{font-size:23px;line-height:1;flex:0 0 auto}
+.place-card .pc-txt{flex:1;min-width:0}
+.place-card .pc-t{display:block;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:1.6px;color:#00f2ff;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.place-card .pc-s{display:block;font-size:13px;color:#a8c4dd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.place-card .pc-go{color:#00f2ff;font-size:20px;flex:0 0 auto}
+.loc-line{font-size:12px;color:#7fa6c4;line-height:1.5;background:rgba(5,12,20,.5);border:1px solid rgba(0,242,255,.16);border-radius:10px;padding:9px 11px;word-break:break-word}
+
 /* BLOQUEO */
 .lock{position:fixed;inset:0;z-index:600;background:#02050b;display:flex;align-items:center;justify-content:center;padding:22px}
 .lock .card{padding:26px;max-width:380px;gap:14px}
@@ -164,7 +176,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
     <div class="core"><div class="core-glow"></div><div class="core-plasma"></div><div class="core-spark"></div></div>
     <div class="scanner"></div>
     <div class="core-label" id="orbLabel">SISTEMA EN ESPERA</div>
-    <div class="core-sub" id="orbSub">VIERNES · v10</div>
+    <div class="core-sub" id="orbSub">VIERNES · v11</div>
   </div>
 </section>
 
@@ -184,6 +196,14 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <button class="side-btn" id="btnConfig" title="Configuración" aria-label="Configuración">
   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
 </button>
+
+<div id="locChip" aria-live="off"></div>
+
+<a class="place-card hidden" id="placeCard" target="_blank" rel="noopener noreferrer" aria-label="Abrir en el mapa">
+  <span class="pc-ico">📍</span>
+  <span class="pc-txt"><span class="pc-t" id="pcTitle">UBICACIÓN</span><span class="pc-s" id="pcSub">Toca para abrir el mapa</span></span>
+  <span class="pc-go">›</span>
+</a>
 
 <div class="toasts" id="toasts" aria-live="assertive"></div>
 
@@ -206,6 +226,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <button class="tab active" data-tab="conexion">Conexión</button>
         <button class="tab" data-tab="voz">Voz</button>
         <button class="tab" data-tab="interaccion">Interacción</button>
+        <button class="tab" data-tab="inteligencia">Inteligencia</button>
         <button class="tab" data-tab="pruebas">Pruebas</button>
       </nav>
 
@@ -270,6 +291,28 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <button class="btn" id="btnNotif">Permitir notificaciones</button>
           <button class="btn danger" id="btnClearMem">Borrar memoria</button>
         </div>
+      </section>
+
+      <section class="panel" data-panel="inteligencia">
+        <h3>Razonamiento y escucha</h3>
+        <div class="fg"><label for="setReasoning">Profundidad al pensar</label>
+          <select id="setReasoning">
+            <option value="auto">Automática (recomendada)</option>
+            <option value="low">Rápida · charla</option>
+            <option value="medium">Equilibrada</option>
+            <option value="high">Profunda · análisis</option>
+          </select>
+          <small>En automático, Viernes piensa más cuando la pregunta es analítica y responde al instante en la charla.</small>
+        </div>
+        <label class="check"><input type="checkbox" id="setStream"><span>Respuesta en streaming (menos espera, voz por frases)</span></label>
+        <label class="check"><input type="checkbox" id="setBargeIn"><span>Permitir interrumpir a Viernes hablando</span></label>
+        <label class="check"><input type="checkbox" id="setLocation"><span>Usar mi ubicación (clima, cerca de mí, rutas)</span></label>
+        <div class="loc-line" id="locStatus">Sin ubicación todavía.</div>
+        <div class="actions">
+          <button class="btn" id="btnLocNow">Actualizar ubicación</button>
+          <button class="btn alt" id="btnLocAsk">¿Dónde estoy?</button>
+        </div>
+        <small>La ubicación se pide solo cuando hace falta y se guarda en tu teléfono. Nada se envía a mis servidores.</small>
       </section>
 
       <section class="panel" data-panel="pruebas">
@@ -341,6 +384,10 @@ var DEFAULT_CFG = {
   showHeard: true,
   handsFree: true,
   permisivo: false,
+  reasoning: "auto",
+  streaming: true,
+  bargeIn: true,
+  useLocation: true,
   name: "Señor Daniel",
   trato: "Señor",
   lock: ""
@@ -398,6 +445,7 @@ var audioCtx = null;
 var currentSource = null;
 var speakToken = 0;
 var speaking = false;
+var speechStartedAt = 0;
 
 function ensureAudio(){
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -512,8 +560,30 @@ function speakWeb(texto, token){
   });
 }
 
+function afterSpeech(token){
+  if(token !== speakToken) return;
+  speaking = false;
+  if(micOn && !cfg.handsFree){
+    micOn = false;
+    recPause();
+    try{ $("btnMic").classList.remove("active"); }catch(e){}
+    if(typeof stopVAD === "function") stopVAD();
+  }
+  setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo");
+  if(micOn){ recWant = true; scheduleRestart(280); }
+}
+
 function stopSpeaking(silent){
   speakToken++;
+  if(typeof brainCtrl !== "undefined" && brainCtrl){
+    try{ brainCtrl.__userAbort = true; brainCtrl.abort(); }catch(e){}
+    brainCtrl = null;
+  }
+  if(typeof sp !== "undefined" && sp && sp.active){
+    sp.active = false;
+    sp.items = [];
+    if(sp.resolve) sp.resolve();
+  }
   try{ if(currentSource){ currentSource.onended = null; currentSource.stop(); currentSource = null; } }catch(e){}
   try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
   speaking = false;
@@ -527,6 +597,7 @@ function speak(texto){
   stopSpeaking(true);
   var token = ++speakToken;
   speaking = true;
+  speechStartedAt = Date.now();
   setState("speaking", "Respondiendo…");
   recPause();
   var p;
@@ -550,17 +621,142 @@ function speak(texto){
   } else {
     p = Promise.resolve();
   }
-  return p.then(function(){
-    if(token !== speakToken) return;
-    speaking = false;
-    if(micOn && !cfg.handsFree){
-      micOn = false;
-      recPause();
-      try{ $("btnMic").classList.remove("active"); }catch(e){}
-    }
-    setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo");
-    if(micOn){ recWant = true; scheduleRestart(350); }
+  return p.then(function(){ afterSpeech(token); });
+}
+
+/* ── COLA DE VOZ INCREMENTAL (streaming): descarga la siguiente frase
+   mientras suena la actual, para que la primera palabra llegue antes. ── */
+var sp = { active:false, token:0, items:[], pos:0, busy:false, ended:false, resolve:null, done:null };
+var brainCtrl = null;
+
+function streamSpeechStart(){
+  stopSpeaking(true);
+  var token = ++speakToken;
+  speaking = true;
+  speechStartedAt = Date.now();
+  setState("speaking", "Respondiendo…");
+  recPause();
+  sp = { active:true, token:token, items:[], pos:0, busy:false, ended:false, resolve:null, done:null };
+  sp.done = new Promise(function(res){ sp.resolve = res; });
+  return token;
+}
+
+function streamSpeechPush(texto){
+  if(!sp.active) return;
+  var limpio = limpiarVoz(texto);
+  if(!limpio) return;
+  var audio = null;
+  if(cfg.autoSpeak){
+    try{ audio = fetchEdge(limpio); }catch(e){ audio = null; }
+  }
+  sp.items.push({ text: limpio, audio: audio });
+  pumpSpeech();
+}
+
+function pumpSpeech(){
+  if(!sp.active || sp.busy) return;
+  if(sp.pos >= sp.items.length){
+    if(sp.ended) streamSpeechFinish();
+    return;
+  }
+  var token = sp.token;
+  var item = sp.items[sp.pos];
+  sp.busy = true;
+  var pr;
+  if(!cfg.autoSpeak || !item.audio){
+    pr = Promise.resolve();
+  } else {
+    pr = item.audio.then(function(buf){
+      if(sp.token !== token) return;
+      return playBuf(buf, token);
+    }).catch(function(err){
+      if(sp.token !== token) return;
+      log("Voz Edge falló en streaming: " + (err && err.message ? err.message : err));
+      return speakWeb(item.text, token);
+    });
+  }
+  pr.then(function(){
+    if(sp.token !== token){ return; }
+    sp.busy = false;
+    sp.pos++;
+    pumpSpeech();
+  }, function(){
+    if(sp.token !== token){ return; }
+    sp.busy = false;
+    sp.pos++;
+    pumpSpeech();
   });
+}
+
+function streamSpeechEnd(){
+  if(!sp.active) return Promise.resolve();
+  sp.ended = true;
+  pumpSpeech();
+  return sp.done;
+}
+
+function streamSpeechFinish(){
+  if(!sp.active) return;
+  sp.active = false;
+  if(sp.resolve) sp.resolve();
+  afterSpeech(sp.token);
+}
+
+function streamSpeechAbort(){
+  if(!sp.active) return;
+  sp.active = false;
+  sp.items = [];
+  if(sp.resolve) sp.resolve();
+  afterSpeech(sp.token);
+}
+
+/* Divide el texto que va llegando en frases completas. */
+function takeSentences(buf, flush){
+  var out = [], t = String(buf || "");
+  while(t.length){
+    var m = t.match(/^([\s\S]{1,600}?[\.!\?…])(\s+|$)/);
+    if(!m) break;
+    out.push(m[1]);
+    t = t.slice(m[0].length);
+  }
+  if(t.length > 240){
+    var cut = t.lastIndexOf(" ", 220);
+    if(cut < 80) cut = 220;
+    out.push(t.slice(0, cut));
+    t = t.slice(cut);
+  }
+  if(flush && t.trim()){ out.push(t); t = ""; }
+  return { out: out, rest: t };
+}
+
+/* Lee el SSE de Groq sin esperar la respuesta completa. */
+function readSSE(body, onDelta){
+  if(!body || !body.getReader) throw new Error("stream no disponible");
+  var reader = body.getReader();
+  var dec = new TextDecoder("utf-8");
+  var buf = "";
+  function pump(){
+    return reader.read().then(function(res){
+      if(res.done) return;
+      buf += dec.decode(res.value, { stream:true });
+      var idx;
+      while((idx = buf.indexOf("\n")) >= 0){
+        var line = buf.slice(0, idx).replace(/\r$/, "");
+        buf = buf.slice(idx + 1);
+        if(line.indexOf("data:") !== 0) continue;
+        var data = line.slice(5).trim();
+        if(!data || data === "[DONE]") continue;
+        try{
+          var j = JSON.parse(data);
+          var ch = j.choices && j.choices[0];
+          var d = ch && (ch.delta || ch.message);
+          if(d && typeof d.content === "string" && d.content) onDelta(d.content);
+        }catch(e){}
+      }
+      return pump();
+    });
+  }
+  return pump();
 }
 </script>
 
@@ -579,6 +775,9 @@ var lastHeardKey = "";
 var lastHeardAt = 0;
 var lastSpeakEnd = 0;
 var lastSpokenKey = "";
+var heardInterim = "";
+var heardInterimAt = 0;
+var lastCommitAt = 0;
 
 function recInit(){
   if(rec || !SR) return;
@@ -641,15 +840,22 @@ function enableMic(){
   pushToTalk = true;
   convUntil = Date.now() + 15000;
   recStart();
+  setTimeout(function(){ if(micOn) startVAD(); }, 350);
   $("btnMic").classList.add("active");
   setState("listening", "Te escucho…");
   toast("Micrófono activo. Habla ahora.", "ok", 2200);
+  setTimeout(function(){
+    if(micOn && cfg.useLocation && (!loc || Date.now() - (loc.at || 0) > 5 * 60000)){
+      getCoords(false).catch(function(){});
+    }
+  }, 900);
 }
 
 function disableMic(){
   micOn = false;
   pushToTalk = false;
   recPause();
+  stopVAD();
   $("btnMic").classList.remove("active");
   setState("idle", "Micrófono apagado");
 }
@@ -666,6 +872,15 @@ function onRecError(e){
   } else if(err === "network"){
     toast("El dictado necesita internet. Puedes usar el teclado.", "warn", 6000);
   } else if(err === "audio-capture"){
+    if(typeof vad !== "undefined" && vad.stream){
+      // En algunos móviles el micrófono no se puede compartir: libero el VAD
+      // y dejo que el dictado funcione igual (sin interrupción automática).
+      stopVAD();
+      log("Libero el VAD para que funcione el dictado");
+      recWant = true;
+      scheduleRestart(700);
+      return;
+    }
     setState("error", "No encuentro micrófono");
     toast("No se detecta un micrófono disponible.", "error", 6000);
   }
@@ -681,12 +896,16 @@ function onRecResult(e){
     else interTxt += " " + txt;
   }
   if(finalTxt.trim()){
+    heardInterim = "";
     commitHeard(finalTxt.trim());
   } else if(interTxt.trim()){
-    setHeard(interTxt.trim());
+    var parcial = interTxt.trim();
+    heardInterim = parcial;
+    heardInterimAt = Date.now();
+    setHeard(parcial);
     clearTimeout(interimTimer);
-    var snapshot = interTxt.trim();
-    interimTimer = setTimeout(function(){ commitHeard(snapshot); }, 1400);
+    var snapshot = parcial;
+    interimTimer = setTimeout(function(){ commitHeard(snapshot); }, 1200);
   }
 }
 
@@ -702,8 +921,113 @@ function commitHeard(text){
   if(lastSpokenKey && key.length >= 4 && now - lastSpeakEnd < 8000 && lastSpokenKey.indexOf(key) >= 0) return;
   lastHeardKey = key;
   lastHeardAt = now;
+  lastCommitAt = now;
+  heardInterim = "";
   setHeard(t);
   onUtterance(t);
+}
+
+/* ─────────────────────────── DETECCIÓN DE VOZ (VAD) ───────────────────────────
+   Escucha el nivel real del micrófono: ilumina el núcleo, cierra el turno en
+   cuanto hay silencio (más natural que esperar al dictado) y permite que el
+   usuario interrumpa a Viernes hablando (barge-in). */
+var vad = { stream:null, analyser:null, data:null, raf:0, active:false, level:0, voiceAt:0, voiceMs:0, thinkMs:0 };
+
+function startVAD(){
+  if(vad.stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } })
+    .then(function(stream){
+      vad.stream = stream;
+      var ctx = ensureAudio();
+      var src = ctx.createMediaStreamSource(stream);
+      var an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      an.smoothingTimeConstant = 0.55;
+      src.connect(an);
+      vad.analyser = an;
+      vad.data = new Uint8Array(an.fftSize);
+      vad.active = true;
+      loopVAD();
+      log("VAD activo: nivel, fin de turno e interrupción");
+    }).catch(function(e){
+      log("VAD no disponible: " + ((e && e.message) || e));
+    });
+}
+
+function stopVAD(){
+  vad.active = false;
+  try{ cancelAnimationFrame(vad.raf); }catch(e){}
+  if(vad.stream){
+    try{ vad.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    vad.stream = null;
+  }
+  vad.analyser = null;
+  updateLevel(0);
+}
+
+function updateLevel(v){
+  var el = document.querySelector(".core-plasma");
+  if(!el) return;
+  var st = document.body.getAttribute("data-state");
+  if(st === "speaking"){
+    el.style.boxShadow = "0 0 " + (52 + v * 80) + "px rgba(255,60,60," + (0.4 + v * 0.5) + ")";
+  } else if(micOn){
+    el.style.boxShadow = "0 0 " + (40 + v * 90) + "px rgba(0,242,255," + (0.25 + v * 0.65) + ")";
+  } else {
+    el.style.boxShadow = "";
+  }
+}
+
+function loopVAD(){
+  if(!vad.active) return;
+  vad.raf = requestAnimationFrame(loopVAD);
+  if(!vad.analyser) return;
+  vad.analyser.getByteTimeDomainData(vad.data);
+  var sum = 0, n = vad.data.length, i;
+  for(i = 0; i < n; i++){ var x = (vad.data[i] - 128) / 128; sum += x * x; }
+  var lvl = clamp(Math.sqrt(sum / n) * 3.6, 0, 1);
+  vad.level = vad.level * 0.6 + lvl * 0.4;
+  updateLevel(vad.level);
+
+  var now = Date.now();
+  var voz = vad.level > 0.12;
+  if(voz) vad.voiceAt = now;
+
+  // Interrupción: el usuario habla mientras Viernes responde.
+  if(cfg.bargeIn && speaking && vad.level > 0.17 && now - speechStartedAt > 650){
+    vad.voiceMs += 16;
+    if(vad.voiceMs > 320){
+      vad.voiceMs = 0;
+      log("Interrupción detectada; detengo la voz");
+      stopSpeaking();
+      toast("Te escucho.", "ok", 1400);
+    }
+  } else {
+    vad.voiceMs = Math.max(0, vad.voiceMs - 24);
+  }
+
+  // Interrupción mientras piensa (aún no habla): cancelo y vuelvo a escuchar.
+  if(cfg.bargeIn && !speaking && brainCtrl && document.body.getAttribute("data-state") === "thinking" &&
+     vad.level > 0.17 && now - lastCommitAt > 1200){
+    vad.thinkMs += 16;
+    if(vad.thinkMs > 400){
+      vad.thinkMs = 0;
+      try{ brainCtrl.__userAbort = true; brainCtrl.abort(); }catch(e){}
+      brainCtrl = null;
+      log("Interrupción durante el pensamiento");
+      toast("Te escucho.", "ok", 1200);
+      if(micOn){ recWant = true; scheduleRestart(120); }
+      setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo");
+    }
+  } else {
+    vad.thinkMs = Math.max(0, vad.thinkMs - 24);
+  }
+
+  // Fin de turno rápido: hay texto parcial y ya hay silencio.
+  if(micOn && !speaking && heardInterim && !voz &&
+     now - Math.max(vad.voiceAt, heardInterimAt) > 750 && now - lastCommitAt > 900){
+    commitHeard(heardInterim);
+  }
 }
 
 /* ─────────────────────────── PALABRA CLAVE ─────────────────────────── */
@@ -824,6 +1148,411 @@ function checkReminders(){
   saveReminders();
 }
 
+/* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
+var LOC_KEY = "viernes_loc_v11";
+var loc = loadJSON(LOC_KEY, null);
+if(!loc || typeof loc !== "object" || loc.lat == null) loc = null;
+var locPending = null;
+var placeTimer = null;
+
+function fetchT(url, ms){
+  return new Promise(function(resolve, reject){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } reject(new Error("tiempo agotado")); }, ms || 9000);
+    fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache:"no-store" })
+      .then(function(r){
+        clearTimeout(timer);
+        if(!r.ok) throw new Error("HTTP " + r.status);
+        resolve(r);
+      })
+      .catch(function(e){ clearTimeout(timer); reject(e); });
+  });
+}
+
+function geoError(e){
+  var c = e && e.code;
+  if(c === 1) return "Necesito permiso de ubicación en el navegador.";
+  if(c === 2) return "La ubicación no está disponible en este momento.";
+  if(c === 3) return "Se agotó el tiempo buscando tu ubicación.";
+  if(e && e.message === "no-geo") return "Este navegador no permite geolocalización.";
+  return "No pude obtener tu ubicación.";
+}
+
+function getCoords(force){
+  if(!force && loc && loc.lat != null && Date.now() - (loc.at || 0) < 5 * 60000){
+    return Promise.resolve({ lat:loc.lat, lon:loc.lon, acc:loc.acc || 0 });
+  }
+  if(!navigator.geolocation) return Promise.reject(new Error("no-geo"));
+  if(locPending) return locPending;
+  locPending = new Promise(function(resolve, reject){
+    navigator.geolocation.getCurrentPosition(function(p){
+      loc = Object.assign({}, loc || {}, {
+        lat: p.coords.latitude,
+        lon: p.coords.longitude,
+        acc: Math.round(p.coords.accuracy || 0),
+        at: Date.now()
+      });
+      saveJSON(LOC_KEY, loc);
+      updateLocStatus();
+      resolve({ lat:loc.lat, lon:loc.lon, acc:loc.acc });
+    }, function(err){
+      reject(err || new Error("geo"));
+    }, { enableHighAccuracy:true, timeout:14000, maximumAge:300000 });
+  }).then(function(v){ locPending = null; return v; }, function(e){ locPending = null; throw e; });
+  return locPending;
+}
+
+function reverseGeo(lat, lon){
+  var u = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat +
+    "&longitude=" + lon + "&localityLanguage=es";
+  return fetchT(u, 9000).then(function(r){ return r.json(); }).then(function(j){
+    var adm = (j && j.localityInfo && j.localityInfo.administrative) || [];
+    var ciudad = (j && (j.city || j.locality || j.village)) || "";
+    if(!ciudad && adm.length) ciudad = (adm[adm.length - 1] && adm[adm.length - 1].name) || "";
+    return {
+      city: ciudad || "",
+      locality: (j && j.locality) || "",
+      region: (j && j.principalSubdivision) || "",
+      country: (j && j.countryName) || "",
+      postcode: (j && j.postcode) || "",
+      address: [(j && j.locality) || "", (j && j.principalSubdivision) || "", (j && j.countryName) || ""]
+        .filter(Boolean).join(", ")
+    };
+  });
+}
+
+function withLoc(force){
+  if(!cfg.useLocation) return Promise.reject(new Error("ubicación desactivada"));
+  return getCoords(force).then(function(c){
+    if(loc && loc.place && loc.placeAt && Date.now() - loc.placeAt < 30 * 60000){
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc.place };
+    }
+    return reverseGeo(c.lat, c.lon).then(function(place){
+      loc.place = place;
+      loc.placeAt = Date.now();
+      loc.at = loc.at || Date.now();
+      saveJSON(LOC_KEY, loc);
+      updateLocStatus();
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:place };
+    }).catch(function(){
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc && loc.place ? loc.place : null };
+    });
+  });
+}
+
+function refreshLocation(){
+  return getCoords(true).then(function(c){
+    return reverseGeo(c.lat, c.lon).then(function(place){
+      loc.place = place;
+      loc.placeAt = Date.now();
+      saveJSON(LOC_KEY, loc);
+      updateLocStatus();
+      return loc;
+    });
+  });
+}
+
+function lugarTexto(p){
+  if(!p) return "";
+  var partes = [];
+  if(p.city) partes.push(p.city);
+  if(p.region && p.region !== p.city) partes.push(p.region);
+  if(p.country) partes.push(p.country);
+  return partes.join(", ");
+}
+
+function updateLocStatus(){
+  var el = $("locStatus");
+  var chip = $("locChip");
+  var activa = cfg.useLocation && loc && loc.lat != null;
+  if(chip){
+    if(activa){
+      chip.textContent = "📍 " + (lugarTexto(loc.place) || "ubicación lista");
+      chip.classList.add("show");
+    } else {
+      chip.classList.remove("show");
+    }
+  }
+  if(!el) return;
+  if(!cfg.useLocation){ el.textContent = "Ubicación desactivada."; return; }
+  if(!loc || loc.lat == null){ el.textContent = "Sin ubicación todavía. Pulsa «Actualizar ubicación»."; return; }
+  var l = lugarTexto(loc.place) || (loc.lat.toFixed(4) + ", " + loc.lon.toFixed(4));
+  var hora = new Date(loc.at || Date.now()).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" });
+  el.textContent = "Última ubicación: " + l + " · precisión ±" + (loc.acc || 0) + " m · " + hora;
+}
+
+function locContext(){
+  if(!cfg.useLocation || !loc || loc.lat == null) return "";
+  var lugar = lugarTexto(loc.place) || "desconocida";
+  var mins = Math.max(0, Math.round((Date.now() - (loc.at || Date.now())) / 60000));
+  return " Ubicación actual del usuario: " + lugar + " (latitud " + loc.lat.toFixed(3) +
+    ", longitud " + loc.lon.toFixed(3) + ", actualizada hace " + mins + " min). " +
+    "Úsala para responder con precisión sobre lugar, clima, cercanía o rutas; no la menciones si no viene al caso. ";
+}
+
+function weatherLabel(code){
+  var c = Number(code);
+  if(c === 0) return "despejado";
+  if(c === 1) return "mayormente despejado";
+  if(c === 2) return "parcialmente nublado";
+  if(c === 3) return "nublado";
+  if(c === 45 || c === 48) return "con niebla";
+  if(c === 51 || c === 53 || c === 55) return "con llovizna";
+  if(c === 56 || c === 57) return "con llovizna helada";
+  if(c === 61 || c === 63 || c === 65) return "con lluvia";
+  if(c === 66 || c === 67) return "con lluvia helada";
+  if(c === 71 || c === 73 || c === 75) return "con nieve";
+  if(c === 77) return "con granos de nieve";
+  if(c === 80 || c === 81 || c === 82) return "con chubascos";
+  if(c === 85 || c === 86) return "con chubascos de nieve";
+  if(c === 95) return "con tormenta";
+  if(c === 96 || c === 99) return "con tormenta y granizo";
+  return "estable";
+}
+
+function getWeather(lat, lon){
+  var u = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day" +
+    "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2";
+  return fetchT(u, 10000).then(function(r){ return r.json(); }).then(function(j){
+    var c = j.current || {}, d = j.daily || {};
+    return {
+      temp: c.temperature_2m,
+      feels: c.apparent_temperature,
+      hum: c.relative_humidity_2m,
+      wind: c.wind_speed_10m,
+      code: c.weather_code,
+      rain: d.precipitation_probability_max ? d.precipitation_probability_max[0] : null,
+      max: d.temperature_2m_max ? d.temperature_2m_max[0] : null,
+      min: d.temperature_2m_min ? d.temperature_2m_min[0] : null
+    };
+  });
+}
+
+function distM(lat1, lon1, lat2, lon2){
+  var R = 6371000;
+  var p1 = lat1 * Math.PI / 180, p2 = lat2 * Math.PI / 180;
+  var dp = (lat2 - lat1) * Math.PI / 180, dl = (lon2 - lon1) * Math.PI / 180;
+  var a = Math.sin(dp/2) * Math.sin(dp/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+}
+
+var POI_SEL = {
+  comida: '["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]',
+  cafe: '["amenity"="cafe"]',
+  farmacia: '["amenity"="pharmacy"]',
+  super: '["shop"~"^(supermarket|convenience|grocery)$"]',
+  banco: '["amenity"~"^(bank|atm)$"]',
+  gasolina: '["amenity"="fuel"]',
+  hospital: '["amenity"~"^(hospital|clinic|doctors)$"]',
+  parque: '["leisure"~"^(park|playground)$"]',
+  bar: '["amenity"~"^(bar|pub)$"]',
+  hospedaje: '["tourism"~"^(hotel|guest_house|motel)$"]',
+  general: '["amenity"~"^(restaurant|cafe|bank|pharmacy|hospital|fuel|marketplace)$"]'
+};
+
+function poiLabel(t){
+  var k = String(t || "").toLowerCase();
+  var map = {
+    restaurant:"restaurante", cafe:"café", fast_food:"comida rápida", food_court:"comida",
+    pharmacy:"farmacia", supermarket:"supermercado", convenience:"tienda", grocery:"abarrotes",
+    bank:"banco", atm:"cajero", fuel:"gasolinera", hospital:"hospital", clinic:"clínica",
+    doctors:"consultorio", park:"parque", playground:"área de juegos", bar:"bar", pub:"bar",
+    hotel:"hotel", guest_house:"hospedaje", motel:"motel", school:"escuela", marketplace:"mercado"
+  };
+  return map[k] || k.replace(/_/g, " ");
+}
+
+function nearbyNominatim(lat, lon, term, max){
+  var d = 0.0085;
+  var vb = [lon - d, lat + d, lon + d, lat - d].join(",");
+  var u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=" + (max || 6) +
+    "&bounded=1&viewbox=" + vb + "&q=" + encodeURIComponent(term || "lugares");
+  return fetchT(u, 11000).then(function(r){ return r.json(); }).then(function(list){
+    return (list || []).map(function(x){
+      var la = parseFloat(x.lat), lo = parseFloat(x.lon);
+      var nombre = x.name || String(x.display_name || "").split(",")[0] || "lugar";
+      return { name:nombre, kind:term || "lugar", dist:distM(lat, lon, la, lo), lat:la, lon:lo };
+    }).filter(function(x){ return isFinite(x.dist) && x.dist <= 1500; }).sort(function(a, b){ return a.dist - b.dist; });
+  });
+}
+
+function nearbyPlaces(lat, lon, selector, max, term){
+  var q = "[out:json][timeout:14];(node(around:850," + lat + "," + lon + ")" + selector +
+    ";way(around:850," + lat + "," + lon + ")" + selector + ";);out center 60;";
+  var urls = [
+    "https://overpass-api.de/api/interpreter?data=",
+    "https://overpass.kumi.systems/api/interpreter?data=",
+    "https://overpass.private.coffee/api/interpreter?data=",
+    "https://overpass.osm.ch/api/interpreter?data="
+  ];
+  function attempt(i){
+    if(i >= urls.length) return Promise.reject(new Error("Overpass no disponible"));
+    return fetchT(urls[i] + encodeURIComponent(q), 14000)
+      .then(function(r){ return r.json(); })
+      .catch(function(e){ if(i + 1 < urls.length) return attempt(i + 1); throw e; });
+  }
+  return attempt(0).catch(function(e){
+    log("Overpass falló: " + ((e && e.message) || e) + " · pruebo Nominatim");
+    return nearbyNominatim(lat, lon, term, max);
+  }).then(function(j){
+    if(Array.isArray(j)) return j.slice(0, max || 6);
+    var vistos = {}, out = [];
+    (j.elements || []).forEach(function(el){
+      var la = el.lat != null ? el.lat : (el.center && el.center.lat);
+      var lo = el.lon != null ? el.lon : (el.center && el.center.lon);
+      if(la == null || lo == null) return;
+      var t = el.tags || {};
+      var tipo = t.amenity || t.shop || t.tourism || t.leisure || "lugar";
+      var conNombre = t.name || t["name:es"] || t.brand;
+      if(!conNombre && tipo !== "fuel" && tipo !== "pharmacy" && tipo !== "atm") return;
+      var nombre = conNombre || poiLabel(tipo);
+      var d = distM(lat, lon, la, lo);
+      var clave = norm(nombre) + "|" + Math.round(d / 60);
+      if(vistos[clave]) return;
+      vistos[clave] = 1;
+      out.push({ name:nombre, kind:poiLabel(tipo), dist:d, lat:la, lon:lo });
+    });
+    out.sort(function(a, b){ return a.dist - b.dist; });
+    if(!out.length) return nearbyNominatim(lat, lon, term, max);
+    return out.slice(0, max || 6);
+  });
+}
+
+function showPlace(titulo, subtitulo, url, icono){
+  var el = $("placeCard");
+  if(!el) return;
+  if($("pcTitle")) $("pcTitle").textContent = String(titulo || "UBICACIÓN");
+  if($("pcSub")) $("pcSub").textContent = String(subtitulo || "Toca para abrir el mapa");
+  var ico = el.querySelector(".pc-ico");
+  if(ico) ico.textContent = icono || "📍";
+  el.href = url || "#";
+  el.classList.remove("hidden");
+  clearTimeout(placeTimer);
+  placeTimer = setTimeout(hidePlace, 90000);
+}
+
+function hidePlace(){
+  var el = $("placeCard");
+  if(el) el.classList.add("hidden");
+}
+
+function mapsPoint(lat, lon){
+  return "https://www.google.com/maps?q=" + lat + "," + lon;
+}
+
+function whereAmI(){
+  setState("thinking", "Localizando…");
+  return withLoc(false).then(function(l){
+    var nombre = lugarTexto(l.place) || "una ubicación sin nombre";
+    var txt = "Estás en " + nombre + ".";
+    if(l.place && l.place.postcode) txt += " Código postal " + l.place.postcode + ".";
+    txt += " Coordenadas aproximadas " + l.lat.toFixed(4) + ", " + l.lon.toFixed(4) + ".";
+    showPlace("TU UBICACIÓN", nombre, mapsPoint(l.lat, l.lon), "📍");
+    return txt;
+  }).catch(function(e){
+    return "No pude obtener tu ubicación. " + geoError(e);
+  });
+}
+
+function weatherNow(){
+  setState("thinking", "Consultando el clima…");
+  return withLoc(false).then(function(l){
+    return getWeather(l.lat, l.lon).then(function(w){
+      var ciudad = (l.place && lugarTexto(l.place)) || "tu zona";
+      var txt = "Ahora en " + ciudad + ": " + weatherLabel(w.code) + ", " + Math.round(w.temp) + " grados";
+      if(w.feels != null) txt += ", sensación de " + Math.round(w.feels);
+      txt += ". Humedad " + Math.round(w.hum) + " por ciento y viento de " + Math.round(w.wind) + " kilómetros por hora.";
+      if(w.max != null && w.min != null) txt += " Hoy entre " + Math.round(w.min) + " y " + Math.round(w.max) + " grados.";
+      if(w.rain != null){
+        txt += " Probabilidad de lluvia " + Math.round(w.rain) + " por ciento.";
+        if(w.rain >= 60) txt += " Te conviene llevar paraguas.";
+      }
+      showPlace("CLIMA · " + ciudad.toUpperCase(), weatherLabel(w.code) + " · " + Math.round(w.temp) + "°C · lluvia " + (w.rain == null ? "—" : Math.round(w.rain) + "%"),
+        "https://www.google.com/search?q=" + encodeURIComponent("clima en " + ciudad), "🌤");
+      return txt;
+    });
+  }).catch(function(e){
+    return "No pude consultar el clima. " + (e && e.message === "ubicación desactivada" ? "Activa el uso de ubicación en Configuración, Inteligencia." : geoError(e));
+  });
+}
+
+function nearbyNow(n){
+  var sel = POI_SEL.general, etiqueta = "lugares", term = "restaurante";
+  if(/restaurant|comer|comida|cenar|almorzar/.test(n)){ sel = POI_SEL.comida; etiqueta = "lugares para comer"; term = "restaurante"; }
+  else if(/caf[eé]|cafeter/.test(n)){ sel = POI_SEL.cafe; etiqueta = "cafeterías"; term = "cafetería"; }
+  else if(/farmacia|medicamento/.test(n)){ sel = POI_SEL.farmacia; etiqueta = "farmacias"; term = "farmacia"; }
+  else if(/super|mercado|abarrote|despensa/.test(n)){ sel = POI_SEL.super; etiqueta = "supermercados"; term = "supermercado"; }
+  else if(/banco|cajero|efectivo/.test(n)){ sel = POI_SEL.banco; etiqueta = "bancos o cajeros"; term = "banco"; }
+  else if(/gasolina|gasolinera|combustible|gas/.test(n)){ sel = POI_SEL.gasolina; etiqueta = "gasolineras"; term = "gasolinera"; }
+  else if(/hospital|cl[ií]nica|doctor|m[eé]dic/.test(n)){ sel = POI_SEL.hospital; etiqueta = "hospitales o clínicas"; term = "hospital"; }
+  else if(/parque|jard[ií]n|recreo/.test(n)){ sel = POI_SEL.parque; etiqueta = "parques"; term = "parque"; }
+  else if(/bar|cantina|cerveza|trago/.test(n)){ sel = POI_SEL.bar; etiqueta = "bares"; term = "bar"; }
+  else if(/hotel|dormir|hospedaje/.test(n)){ sel = POI_SEL.hospedaje; etiqueta = "hoteles"; term = "hotel"; }
+  setState("thinking", "Buscando cerca de ti…");
+  return withLoc(false).then(function(l){
+    var max = sel === POI_SEL.general ? 7 : 5;
+    return nearbyPlaces(l.lat, l.lon, sel, max, term).then(function(lista){
+      if(!lista.length) return "No encontré " + etiqueta + " a menos de un kilómetro.";
+      var partes = lista.map(function(p, i){
+        var d = p.dist < 1000 ? p.dist + " metros" : (p.dist / 1000).toFixed(1) + " kilómetros";
+        return (i + 1) + ". " + p.name + ", " + p.kind + " a " + d;
+      });
+      var ciudad = (l.place && l.place.city) ? (" en " + l.place.city) : "";
+      var txt = "Esto es lo más cercano" + ciudad + ": " + partes.join(". ") + ".";
+      showPlace("CERCA DE TI", lista.slice(0, 3).map(function(p){ return p.name; }).join(" · "),
+        "https://www.google.com/maps/search/" + encodeURIComponent(etiqueta) + "/@" + l.lat + "," + l.lon + ",15z", "🧭");
+      return txt;
+    });
+  }).catch(function(e){
+    return "No pude buscar lugares cercanos. " + geoError(e);
+  });
+}
+
+function routeTo(destino){
+  destino = String(destino || "").replace(/[.?!]+$/, "").trim();
+  if(destino.length < 2) return Promise.resolve("¿A dónde quieres que te lleve?");
+  setState("thinking", "Preparando la ruta…");
+  var coords = cfg.useLocation ? getCoords(false) : Promise.reject(new Error("ubicación desactivada"));
+  return coords.then(function(c){
+    var url = "https://www.google.com/maps/dir/?api=1&origin=" + c.lat + "," + c.lon +
+      "&destination=" + encodeURIComponent(destino) + "&travelmode=driving";
+    var desde = lugarTexto(loc && loc.place);
+    showPlace("RUTA A " + destino.toUpperCase(), "Toca para abrir las indicaciones" + (desde ? " desde " + desde : ""), url, "🧭");
+    return "Listo. Preparé la ruta a " + destino + (desde ? " desde " + desde : "") +
+      ". Toca la tarjeta para abrir las indicaciones paso a paso.";
+  }).catch(function(){
+    var url = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destino);
+    showPlace("RUTA A " + destino.toUpperCase(), "Toca para abrir Google Maps", url, "🧭");
+    return "No pude obtener tu ubicación exacta, pero preparé la ruta a " + destino + ". Toca la tarjeta para abrirla.";
+  });
+}
+
+/* Intenciones que necesitan red (se resuelven antes de llamar al cerebro). */
+function asyncIntent(texto){
+  var n = norm(texto);
+  if(!cfg.useLocation && !/^(como llego|llevame|ruta|indicaciones|donde queda)/.test(n)) return null;
+
+  if(/\b(donde estoy|mi ubicacion|cual es mi ubicacion|en que lugar estoy|donde me encuentro|ubicame|mi posicion actual)\b/.test(n)){
+    return whereAmI();
+  }
+  if(!/recordatorio|alarma|recuerdame|despiertame/.test(n) &&
+     /\b(clima|temperatura|va a llover|pronostico|como esta el dia|como estara el dia|humedad|hace frio|hace calor)\b/.test(n)){
+    return weatherNow();
+  }
+  if(/\b(que hay cerca|que hay por aqui|cerca de mi|cerca de aqui|negocios cerca|restaurantes cerca|donde comer|donde cenar|supermercado cerca|farmacia cerca|gasolinera cerca|banco cerca|cajero cerca|hospital cerca|parque cerca|que lugares hay)\b/.test(n)){
+    return nearbyNow(n);
+  }
+  var m = n.match(/^(?:como (?:llego|voy|puedo ir) (?:a|al|hasta)|llevame (?:a|al)|ruta (?:a|al|hacia)|indicaciones (?:a|para)|donde queda)\s+(.{2,90})$/);
+  if(m){
+    var destino = String(texto)
+      .replace(/^(?:c[oó]mo\s+(?:llego|voy|puedo ir)\s+(?:a|al|hasta)|ll[eé]vame\s+(?:a|al)|ruta\s+(?:a|al|hacia)|indicaciones\s+(?:a|para)|d[oó]nde\s+queda)\s+/i, "")
+      .replace(/[.?!]+$/, "").trim();
+    return routeTo(destino || m[1]);
+  }
+  return null;
+}
+
 /* ─────────────────────────── COMANDOS LOCALES ─────────────────────────── */
 function localCommand(texto){
   var t = String(texto||"").trim();
@@ -899,11 +1628,31 @@ function localCommand(texto){
 function systemPrompt(){
   var d = new Date();
   return "Eres VIERNES, la asistente personal de " + cfg.name + ". " +
-    "Fecha y hora actual: " + fechaTexto(d) + ", " + horaTexto(d) + ". " +
+    "Fecha y hora actual: " + fechaTexto(d) + ", " + horaTexto(d) + "." + locContext() +
     "Dirígete al usuario como \"" + cfg.trato + "\". " +
     "Habla español de México, natural, cálido y eficiente. " +
-    "Responde en una a tres frases salvo que pidan detalle. Sin emojis, sin listas, sin markdown. " +
-    "Si no sabes algo, dilo con franqueza. Usa la memoria de la conversación cuando venga al caso.";
+    "PIENSA con cuidado antes de responder, incluso cuando respondas rápido. " +
+    "Si la pregunta es simple, responde breve y directo. Si es analítica, compara o pide pasos, razona con profundidad y orden, con la extensión justa. " +
+    "Si falta un dato esencial o la petición es ambigua, haz UNA pregunta breve de aclaración en vez de adivinar. " +
+    "No inventes datos, cifras, fechas ni fuentes. Si no sabes algo o no puedes verificarlo, dilo con franqueza y ofrece lo que sí puedes hacer. " +
+    "Para voz: una a tres frases salvo que pidan detalle o la pregunta exija explicación; sin emojis, sin listas formales, sin markdown y sin leer URLs. " +
+    "Usa la memoria de la conversación cuando venga al caso y no repitas lo que ya dijiste. " +
+    "Cuando pregunten por su ubicación, el clima, lugares cercanos o rutas, apóyate en la ubicación actual y responde concreto.";
+}
+
+function pickEffort(texto){
+  if(cfg.reasoning && cfg.reasoning !== "auto") return cfg.reasoning;
+  var n = norm(texto);
+  var analitico = /\b(por que|porque|explica|explicame|analiza|analisis|compara|comparar|diferencia|consecuencia|estrategia|plan|pasos|proceso|como funciona|que pasaria|ventajas|desventajas|resume|resumen|calcula|resuelve|razona|opina|conviene|recomienda|evalua)\b/.test(n);
+  var mate = /\d\s*[\+\-\*\/x]\s*\d|por ciento|promedio|interes|descuento/.test(n);
+  var largo = String(texto || "").length > 165;
+  if(!analitico && !mate && !largo) return "low";
+  var profundo = String(texto || "").length > 260 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza|explica)\b/.test(n);
+  return profundo ? "high" : "medium";
+}
+
+function maxTokensFor(effort){
+  return effort === "high" ? 2400 : effort === "medium" ? 1600 : 900;
 }
 
 function decir(texto){
@@ -915,14 +1664,121 @@ function decir(texto){
   });
 }
 
+function brainMessages(texto){
+  return [{ role:"system", content:systemPrompt() }]
+    .concat(mem.slice(-10))
+    .concat([{ role:"user", content:texto }]);
+}
+
 function askBrain(texto){
+  setState("thinking", "Pensando…");
+  recPause();
+  if(cfg.streaming && window.TextDecoder && window.fetch && window.ReadableStream){
+    return askBrainStream(texto).catch(function(e){
+      var msg = (e && e.name === "AbortError") ? "tiempo agotado" : ((e && e.message) || "error");
+      log("Streaming: " + msg + " · paso al modo clásico");
+      return askBrainClassic(texto);
+    });
+  }
+  return askBrainClassic(texto);
+}
+
+/* Respuesta en streaming: cada frase suena en cuanto está completa,
+   mientras el resto se sigue generando y descargando. */
+function askBrainStream(texto){
+  var effort = pickEffort(texto);
+  var maxTok = maxTokensFor(effort);
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 35000);
+  streamSpeechStart();
+  brainCtrl = ctrl;
+  var buf = "", full = "";
+
+  function absorber(delta){
+    buf += delta;
+    var r = takeSentences(buf, false);
+    buf = r.rest;
+    r.out.forEach(function(s){
+      var t = s.trim();
+      if(t){ streamSpeechPush(t); full += (full ? " " : "") + t; }
+    });
+  }
+
+  function volcar(){
+    var r = takeSentences(buf, true);
+    buf = "";
+    r.out.forEach(function(s){
+      var t = s.trim();
+      if(t){ streamSpeechPush(t); full += (full ? " " : "") + t; }
+    });
+  }
+
+  function cerrarMemoria(){
+    remember("user", texto);
+    remember("assistant", full.trim());
+    lastSpeakEnd = Date.now();
+    lastSpokenKey = norm(limpiarVoz(full)).slice(0, 140);
+    convUntil = Math.max(convUntil, Date.now() + 25000);
+  }
+
+  return fetch(proxyBase() + "/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: brainMessages(texto),
+      temperature: 0.6,
+      max_tokens: maxTok,
+      reasoning_effort: effort,
+      stream: true
+    }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    if(!r.ok){
+      return r.text().then(function(tt){ throw new Error("HTTP " + r.status + (tt ? " · " + tt.slice(0,110) : "")); });
+    }
+    if(!r.body || !r.body.getReader) throw new Error("stream no disponible");
+    return readSSE(r.body, absorber);
+  }).then(function(){
+    clearTimeout(timer);
+    volcar();
+    if(!full.trim()) throw new Error("respuesta vacía");
+    return streamSpeechEnd().then(function(){
+      if(brainCtrl === ctrl) brainCtrl = null;
+      cerrarMemoria();
+      log("Respuesta en streaming (" + effort + "): " + full.trim().length + " caracteres");
+    });
+  }).catch(function(e){
+    clearTimeout(timer);
+    // Interrupción intencional (el usuario habló o tocó el núcleo): no repetir.
+    if(e && e.name === "AbortError" && ctrl && ctrl.__userAbort){
+      if(brainCtrl === ctrl) brainCtrl = null;
+      streamSpeechAbort();
+      log("Respuesta cancelada por el usuario");
+      return;
+    }
+    if(full.trim()){
+      // Ya se escuchó parte de la respuesta: la termino sin repetir.
+      volcar();
+      return streamSpeechEnd().then(function(){
+        if(brainCtrl === ctrl) brainCtrl = null;
+        cerrarMemoria();
+        log("Streaming interrumpido: " + ((e && e.message) || e));
+      });
+    }
+    if(brainCtrl === ctrl) brainCtrl = null;
+    streamSpeechAbort();
+    throw e;
+  });
+}
+
+function askBrainClassic(texto){
   return new Promise(function(resolve){
     setState("thinking", "Pensando…");
     recPause();
-    var msgs = [{ role:"system", content:systemPrompt() }]
-      .concat(mem.slice(-10))
-      .concat([{ role:"user", content:texto }]);
+    var effort = pickEffort(texto);
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 30000);
 
     fetch(proxyBase() + "/", {
@@ -930,10 +1786,10 @@ function askBrain(texto){
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: cfg.model,
-        messages: msgs,
+        messages: brainMessages(texto),
         temperature: 0.6,
-        max_tokens: 800,
-        reasoning_effort: "low"
+        max_tokens: maxTokensFor(effort),
+        reasoning_effort: effort
       }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
@@ -951,9 +1807,16 @@ function askBrain(texto){
       return decir(resp);
     }).then(function(){
       clearTimeout(timer);
+      if(brainCtrl === ctrl) brainCtrl = null;
       resolve();
     }).catch(function(e){
       clearTimeout(timer);
+      if(brainCtrl === ctrl) brainCtrl = null;
+      if(e && e.name === "AbortError" && ctrl && ctrl.__userAbort){
+        log("Respuesta cancelada por el usuario");
+        resolve();
+        return;
+      }
       var msg = (e && e.name === "AbortError") ? "tiempo agotado" : ((e && e.message) || "error");
       log("Cerebro: " + msg);
       setState("error", "Sin conexión con el cerebro");
@@ -1006,6 +1869,20 @@ function onUtterance(texto){
     try{ $("btnMic").classList.remove("active"); }catch(e){}
   }
 
+  var pendiente = asyncIntent(cmd);
+  if(pendiente){
+    log("Intención con ubicación o red: " + cmd);
+    pushToTalk = false;
+    recPause();
+    pendiente.then(function(res){
+      if(res) return decir(res);
+    }).catch(function(e){
+      log("Intención falló: " + ((e && e.message) || e));
+      decir("No pude completar eso ahora mismo. " + geoError(e));
+    });
+    return;
+  }
+
   var local = localCommand(cmd);
   if(local){
     log("Comando local resuelto sin internet");
@@ -1027,12 +1904,16 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v10 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v11 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
   add("Voz del sistema: " + (window.speechSynthesis ? "sí" : "no"));
   add("MediaDevices: " + (navigator.mediaDevices ? "sí" : "no"));
+  add("Geolocalización: " + (navigator.geolocation ? "soportada" : "NO soportada"));
+  add("VAD / interrupción: " + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? (cfg.bargeIn ? "activo" : "desactivado") : "NO disponible"));
+  add("Streaming de respuesta: " + (cfg.streaming ? "activo" : "desactivado"));
+  add("Ubicación guardada: " + (loc && loc.lat != null ? (lugarTexto(loc.place) || (loc.lat.toFixed(3) + ", " + loc.lon.toFixed(3))) : "ninguna"));
   add("Proxy: " + proxyBase());
   add("Probando…");
 
@@ -1082,7 +1963,12 @@ function cargarCfgUI(){
   if($("setShowHeard")) $("setShowHeard").checked = !!cfg.showHeard;
   if($("setHandsFree")) $("setHandsFree").checked = !!cfg.handsFree;
   if($("setPermisivo")) $("setPermisivo").checked = !!cfg.permisivo;
+  if($("setReasoning")) $("setReasoning").value = cfg.reasoning || "auto";
+  if($("setStream")) $("setStream").checked = !!cfg.streaming;
+  if($("setBargeIn")) $("setBargeIn").checked = !!cfg.bargeIn;
+  if($("setLocation")) $("setLocation").checked = !!cfg.useLocation;
   if($("setLock")) $("setLock").value = cfg.lock || "";
+  updateLocStatus();
 }
 
 function activarTab(nombre){
@@ -1167,6 +2053,32 @@ function wire(){
     else if(on && micOn){ recWant = true; scheduleRestart(300); }
   });
   bindCheck("setPermisivo", "permisivo");
+  bindCheck("setStream", "streaming");
+  bindCheck("setBargeIn", "bargeIn", function(on){ if(on && micOn) startVAD(); });
+  bindCheck("setLocation", "useLocation", function(on){
+    if(!on) hidePlace();
+    updateLocStatus();
+  });
+  if($("setReasoning")) $("setReasoning").addEventListener("change", function(){
+    cfg.reasoning = this.value;
+    saveCfg();
+    log("Profundidad de razonamiento: " + cfg.reasoning);
+  });
+
+  if($("btnLocNow")) $("btnLocNow").addEventListener("click", function(){
+    toast("Buscando tu ubicación…", "ok", 2500);
+    refreshLocation().then(function(l){
+      toast("Ubicación: " + (lugarTexto(l.place) || "lista"), "ok", 4500);
+    }).catch(function(e){
+      toast("No pude obtener la ubicación. " + geoError(e), "warn", 6500);
+    });
+  });
+  if($("btnLocAsk")) $("btnLocAsk").addEventListener("click", function(){
+    cerrarConfig();
+    try{ ensureAudio(); }catch(e){}
+    pushToTalk = true;
+    whereAmI().then(function(res){ decir(res); });
+  });
 
   $("btnSelfTest").addEventListener("click", function(){ activarTab("pruebas"); selfTest(); });
   $("btnSelfTest2").addEventListener("click", selfTest);
@@ -1267,8 +2179,9 @@ function init(){
   setInterval(checkReminders, 20000);
 
   if(SR) recInit();
+  updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v10 iniciado · dictado: " + (SR ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v11 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

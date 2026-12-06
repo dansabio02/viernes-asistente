@@ -7,6 +7,8 @@ Tu asistente que **siempre está escuchando**. Di la palabra mágica **"VIERNES"
 ## ✨ Características
 
 - 🎤 **Modo siempre escuchando** — escucha continuamente (reinicio canónico en `onend` + keepalive cada 15 s) y solo se activa con la palabra mágica **"VIERNES"**
+- 🎧 **Escucha estilo Gemini Live** — transcripción parcial en vivo, cierre de turno por silencio real (VAD) e **interrupción hablando** mientras Viernes responde
+- 📍 **Ubicación real** — "VIERNES, ¿dónde estoy?", "¿qué hay cerca?", "¿cómo llego al centro?" y tarjeta con mapa/ruta
 - 🌡️ **Clima en vivo** (Open-Meteo, gratis): "VIERNES, temperatura en Madrid" o "VIERNES, ¿qué clima hace?"
 - ⏱️ **Temporizadores**: "VIERNES, recuérdame en 5 minutos"
 - 📝 **Notas**: "VIERNES, guarda nota comprar leche" / "VIERNES, mis notas"
@@ -17,6 +19,8 @@ Tu asistente que **siempre está escuchando**. Di la palabra mágica **"VIERNES"
 - 🎙️ **Voz a la carta**: selector de voz + **tono estilo JARVIS** en Ajustes
 - 🎨 **Interfaz J.A.R.V.I.S.**: reactor de arco giratorio, HUD cian, tipografía Orbitron
 - 🧠 **Cerebro IA** vía Groq (`gpt-oss-120b` con fallback) + tu propio proxy (Cloudflare Worker)
+- 🪄 **Razonamiento adaptativo** — piensa más en preguntas analíticas y responde al instante en la charla; pide aclaración si falta un dato
+- ⚡ **Voz en streaming** — el modelo responde por frases y Viernes empieza a hablar en ~2 segundos, sin esperar el texto completo
 - ⚡ **Comandos instantáneos locales**: hora, fecha, saludos, "cállate"
 - 💾 **Memoria**: recuerda la conversación (hasta 30 mensajes, en tu navegador)
 - 📱 **PWA**: instálalo desde Chrome ("Instalar app") y abre instantáneo
