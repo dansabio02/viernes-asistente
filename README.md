@@ -8,6 +8,7 @@ Tu asistente que **siempre está escuchando**. Di la palabra mágica **"VIERNES"
 
 - 🎤 **Modo siempre escuchando** — escucha continuamente (reinicio canónico en `onend` + keepalive cada 15 s) y solo se activa con la palabra mágica **"VIERNES"**
 - 🎧 **Escucha estilo Gemini Live** — transcripción parcial en vivo, cierre de turno por silencio real (VAD) e **interrupción hablando** mientras Viernes responde
+- 🛑 **«Cancela» siempre funciona** — detiene la voz o el razonamiento al instante, sin palabra clave y aunque Viernes esté a media respuesta
 - 📍 **Ubicación real** — "VIERNES, ¿dónde estoy?", "¿qué hay cerca?", "¿cómo llego al centro?" y tarjeta con mapa/ruta
 - 🌡️ **Clima en vivo** (Open-Meteo, gratis): "VIERNES, temperatura en Madrid" o "VIERNES, ¿qué clima hace?"
 - ⏱️ **Temporizadores**: "VIERNES, recuérdame en 5 minutos"
@@ -20,8 +21,9 @@ Tu asistente que **siempre está escuchando**. Di la palabra mágica **"VIERNES"
 - 🎨 **Interfaz J.A.R.V.I.S.**: reactor de arco giratorio, HUD cian, tipografía Orbitron
 - 🧠 **Cerebro IA** vía Groq (`gpt-oss-120b` con fallback) + tu propio proxy (Cloudflare Worker)
 - 🪄 **Razonamiento adaptativo** — piensa más en preguntas analíticas y responde al instante en la charla; pide aclaración si falta un dato
+- 🧠 **Modo extremo** — razona desde primeros principios, contrasta la web como evidencia parcial y conversa con criterio propio; se activa por voz («modo extremo») o en Ajustes
 - ⚡ **Voz en streaming** — el modelo responde por frases y Viernes empieza a hablar en ~2 segundos, sin esperar el texto completo
-- ⚡ **Comandos instantáneos locales**: hora, fecha, saludos, "cállate"
+- ⚡ **Comandos instantáneos locales**: hora, fecha, saludos, "cállate", "cancela"
 - 💾 **Memoria**: recuerda la conversación (hasta 30 mensajes, en tu navegador)
 - 📱 **PWA**: instálalo desde Chrome ("Instalar app") y abre instantáneo
 - 🔧 **Diagnóstico integrado**: Ajustes → *Probar conexión*
@@ -76,7 +78,8 @@ El micrófono requiere **HTTPS** o **localhost**:
 | Activar/desactivar escucha | Toca el orbe |
 | Hablar ahora (sin palabra mágica) | Botón 🎤 |
 | Escribir | Caja de texto inferior |
-| Silenciar a VIERNES | Di *"cállate"* o quita 🔊 en Ajustes |
+| Silenciar a VIERNES | Di *"cancela"*, *"cállate"* o *"detente"* (funciona aunque esté respondiendo) |
+| Razonar a fondo | Di *"modo extremo"*; para volver, *"modo automático"* |
 | Probar la voz | Ajustes → *Probar voz* |
 
 ## ⚠️ Limitaciones del navegador
@@ -109,7 +112,7 @@ Otras causas:
 4. Ve a `chrome://settings/content/microphone` y asegúrate de que el sitio esté en **Permitir**, no en "Preguntar cada vez"
 5. Toca *AJUSTES → 🔧 Probar conexión* para ver el protocolo y el estado del permiso
 
-**Protecciones del código** (patrón canónico de Artyom.js / MDN): **una sola instancia** de reconocimiento con `continuous: true`, **reinicio inmediato en `onend`** (sin retardos ni throttles: un reinicio diferido es lo que rompe la escucha constante), permiso calentado sin ocupar el micrófono (un stream abierto puede dejar al reconocedor mudo), pausa mientras VIERNES habla y un **keepalive** cada 15 s (Chrome a veces corta la sesión sin avisar; el stop forzado la reanuda al instante).
+**Protecciones del código** (patrón canónico de Artyom.js / MDN): **una sola instancia** de reconocimiento con `continuous: true`, **reinicio inmediato en `onend`** (sin retardos ni throttles: un reinicio diferido es lo que rompe la escucha constante), permiso calentado sin ocupar el micrófono (un stream abierto puede dejar al reconocedor mudo), el dictado sigue vivo durante la respuesta **solo para oír «cancela»** y un **keepalive** cada 15 s (Chrome a veces corta la sesión sin avisar; el stop forzado la reanuda al instante).
 
 ### La solución estable: tu propio proxy (gratis, 5 min)
 

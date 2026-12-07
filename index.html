@@ -176,7 +176,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
     <div class="core"><div class="core-glow"></div><div class="core-plasma"></div><div class="core-spark"></div></div>
     <div class="scanner"></div>
     <div class="core-label" id="orbLabel">SISTEMA EN ESPERA</div>
-    <div class="core-sub" id="orbSub">VIERNES · v11</div>
+    <div class="core-sub" id="orbSub">VIERNES · v12</div>
   </div>
 </section>
 
@@ -301,8 +301,9 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
             <option value="low">Rápida · charla</option>
             <option value="medium">Equilibrada</option>
             <option value="high">Profunda · análisis</option>
+            <option value="extremo">Extrema · razona a fondo</option>
           </select>
-          <small>En automático, Viernes piensa más cuando la pregunta es analítica y responde al instante en la charla.</small>
+          <small>En automático, Viernes sube la profundidad cuando la pregunta es analítica o compleja. En extrema razona desde primeros principios, contrasta la web y conversa con criterio propio.</small>
         </div>
         <label class="check"><input type="checkbox" id="setStream"><span>Respuesta en streaming (menos espera, voz por frases)</span></label>
         <label class="check"><input type="checkbox" id="setBargeIn"><span>Permitir interrumpir a Viernes hablando</span></label>
@@ -402,7 +403,7 @@ var mem = loadJSON(MEM_KEY, []);
 if(!Array.isArray(mem)) mem = [];
 mem = mem.filter(function(m){ return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; }).slice(-24);
 function remember(role, content){
-  mem.push({ role: role, content: String(content||"").slice(0, 1500) });
+  mem.push({ role: role, content: String(content||"").slice(0, 2200) });
   if(mem.length > 24) mem = mem.slice(-24);
   saveJSON(MEM_KEY, mem);
 }
@@ -565,15 +566,22 @@ function afterSpeech(token){
   speaking = false;
   if(micOn && !cfg.handsFree){
     micOn = false;
-    recPause();
     try{ $("btnMic").classList.remove("active"); }catch(e){}
     if(typeof stopVAD === "function") stopVAD();
+  }
+  // En modo push-to-talk el micrófono estaba apagado: dejo de escuchar
+  // (se mantuvo encendido solo para poder oír «cancela» durante la voz).
+  if(!micOn){
+    recWant = false;
+    recPause();
   }
   setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo");
   if(micOn){ recWant = true; scheduleRestart(280); }
 }
 
 function stopSpeaking(silent){
+  var habia = speaking || !!brainCtrl || (typeof sp !== "undefined" && sp && sp.active);
+  if(habia) lastBusyAt = Date.now();
   speakToken++;
   if(typeof brainCtrl !== "undefined" && brainCtrl){
     try{ brainCtrl.__userAbort = true; brainCtrl.abort(); }catch(e){}
@@ -599,7 +607,7 @@ function speak(texto){
   speaking = true;
   speechStartedAt = Date.now();
   setState("speaking", "Respondiendo…");
-  recPause();
+  mantenerEscucha();
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
@@ -635,7 +643,7 @@ function streamSpeechStart(){
   speaking = true;
   speechStartedAt = Date.now();
   setState("speaking", "Respondiendo…");
-  recPause();
+  mantenerEscucha();
   sp = { active:true, token:token, items:[], pos:0, busy:false, ended:false, resolve:null, done:null };
   sp.done = new Promise(function(res){ sp.resolve = res; });
   return token;
@@ -778,6 +786,10 @@ var lastSpokenKey = "";
 var heardInterim = "";
 var heardInterimAt = 0;
 var lastCommitAt = 0;
+var turnSeq = 0;
+var lastCancelAt = 0;
+var lastBusyAt = 0;
+var micArmed = false;
 
 function recInit(){
   if(rec || !SR) return;
@@ -788,13 +800,13 @@ function recInit(){
   rec.maxAlternatives = 1;
   rec.onstart = function(){
     recRunning = true;
-    if(micOn) setState("listening", pushToTalk ? "Te escucho…" : "Escuchando… di «Viernes»");
+    if(micOn && !estaOcupada()) setState("listening", pushToTalk ? "Te escucho…" : "Escuchando… di «Viernes»");
   };
   rec.onresult = onRecResult;
   rec.onerror = onRecError;
   rec.onend = function(){
     recRunning = false;
-    if(recWant && micOn) scheduleRestart(300);
+    if(recWant) scheduleRestart(300);
   };
 }
 
@@ -823,10 +835,28 @@ function recPause(){
   recRunning = false;
 }
 
+/* ¿Viernes está ocupada? Mientras piensa o habla seguimos oyendo el
+   micrófono, pero solo para detectar «cancela» y similares. */
+function estaOcupada(){
+  return speaking || !!brainCtrl || document.body.getAttribute("data-state") === "thinking";
+}
+
+/* Mantiene el dictado vivo durante la respuesta para poder cancelarla.
+   Solo si el usuario ya activó el micrófono alguna vez: escribir con el
+   teclado no debe pedir permiso de micrófono por sorpresa. */
+function mantenerEscucha(){
+  clearTimeout(interimTimer);
+  heardInterim = "";
+  if(!SR || (!micArmed && !recRunning)) return;
+  recWant = true;
+  if(!recRunning) scheduleRestart(80);
+}
+
 function scheduleRestart(ms){
   clearTimeout(recRestartTimer);
   recRestartTimer = setTimeout(function(){
-    if(!recWant || !micOn || speaking || recRunning) return;
+    if(!recWant || recRunning) return;
+    if(!micOn && !estaOcupada()) return;
     try{ rec.start(); }
     catch(e){
       if(String(e && e.name).indexOf("InvalidState") < 0) scheduleRestart(900);
@@ -834,9 +864,59 @@ function scheduleRestart(ms){
   }, ms || 300);
 }
 
+/* ─────────────────────────── CANCELAR POR VOZ ───────────────────────────
+   Primero se comprueba antes de la palabra clave y antes de cualquier filtro:
+   «cancela» debe detener la voz o el pensamiento aunque Viernes esté hablando. */
+function esCancelacionSola(n){
+  return /^(cancela|cancelalo|cancelala|cancelame|cancelar|cancela eso|cancela esto|cancelalo ya|detente|deten|parate|silencio|callate|callese|basta|basta ya|ya basta|aborta|abortalo|alto|stop|para|deja de hablar|deja de responder|no sigas|para ya|un momento|espera|esperate|oye espera)$/.test(n);
+}
+
+function esCancelacion(texto){
+  var n = norm(texto);
+  if(!n) return false;
+  // «cancela el recordatorio» es un comando de agenda, no una interrupción.
+  if(/\b(recordatorio|recordatorios|alarma|alarmas|temporizador|timer)\b/.test(n)) return false;
+  var palabras = n.split(" ").length;
+  var orden = /^(cancela|cancelalo|cancelala|cancelame|cancelar|detente|deten|parate|parale|silencio|callate|callese|basta|aborta|abortalo|alto|stop)\b/.test(n) && palabras <= 6;
+  if(!orden){
+    orden = /^(deja de (hablar|responder|decir|explicar|narrar|leer)|no sigas|no continues|ya no sigas|para ya|para un momento|un momento|espera|esperate|oye espera)\b/.test(n) && palabras <= 7;
+  }
+  if(!orden) return n === "para";
+  // Si no hay nada activo, solo acepto la orden escueta: «cancela mi
+  // suscripción» es una petición normal y debe ir al cerebro.
+  return esCancelacionSola(n) || estaOcupada() || (Date.now() - lastBusyAt < 6000);
+}
+
+function cancelarVoz(){
+  var ahora = Date.now();
+  if(ahora - lastCancelAt < 1200) return;   // el dictado puede repetir la misma frase
+  lastCancelAt = ahora;
+  turnSeq++;                                 // invalida intenciones pendientes
+  var estaba = speaking || !!brainCtrl || document.body.getAttribute("data-state") === "thinking" ||
+               (Date.now() - lastBusyAt < 6000);
+  try{ stopSpeaking(true); }catch(e){}
+  clearTimeout(interimTimer);
+  heardInterim = "";
+  lastHeardKey = "";
+  lastHeardAt = 0;
+  lastSpokenKey = "";
+  if(micOn){
+    recWant = true;
+    setState("listening", "Te escucho…");
+    scheduleRestart(140);
+  } else {
+    recWant = false;
+    recPause();
+    setState("idle", "Cancelado");
+  }
+  log(estaba ? "Cancelación por voz: detuve lo que estaba haciendo" : "Cancelación por voz: no había nada activo");
+  toast(estaba ? "Cancelado." : "Nada que cancelar.", estaba ? "ok" : "warn", 1500);
+}
+
 function enableMic(){
   try{ ensureAudio(); }catch(e){}
   micOn = true;
+  micArmed = true;
   pushToTalk = true;
   convUntil = Date.now() + 15000;
   recStart();
@@ -853,6 +933,7 @@ function enableMic(){
 
 function disableMic(){
   micOn = false;
+  micArmed = false;
   pushToTalk = false;
   recPause();
   stopVAD();
@@ -865,6 +946,7 @@ function onRecError(e){
   if(err && err !== "aborted" && err !== "no-speech") log("Dictado: " + err);
   if(err === "not-allowed" || err === "service-not-allowed"){
     micOn = false;
+    micArmed = false;
     recWant = false;
     $("btnMic").classList.remove("active");
     setState("error", "Micrófono bloqueado");
@@ -887,7 +969,6 @@ function onRecError(e){
 }
 
 function onRecResult(e){
-  if(speaking) return;
   var finalTxt = "", interTxt = "";
   for(var i = e.resultIndex; i < e.results.length; i++){
     var res = e.results[i];
@@ -895,6 +976,14 @@ function onRecResult(e){
     if(res.isFinal) finalTxt += " " + txt;
     else interTxt += " " + txt;
   }
+  var oido = (finalTxt + " " + interTxt).trim();
+  // Mientras habla o piensa, el micrófono sigue vivo solo para «cancela».
+  if(oido && esCancelacion(oido)){
+    setHeard(oido);
+    cancelarVoz();
+    return;
+  }
+  if(estaOcupada()) return;
   if(finalTxt.trim()){
     heardInterim = "";
     commitHeard(finalTxt.trim());
@@ -912,6 +1001,8 @@ function onRecResult(e){
 function commitHeard(text){
   clearTimeout(interimTimer);
   var t = String(text||"").trim();
+  // La cancelación va antes de los filtros de duplicados y de tiempo.
+  if(esCancelacion(t)){ cancelarVoz(); return; }
   if(t.length < 2) return;
   var key = norm(t);
   if(!key) return;
@@ -1575,6 +1666,26 @@ function localCommand(texto){
     return "Como quieras. Te trataré de usted, señor.";
   }
 
+  // Cambiar la profundidad de razonamiento por voz.
+  if(/^(modo|nivel)\s+(extremo|maximo|profundo|a fondo|automatico|auto|rapido|rapida|normal|equilibrado|equilibrada)\b/.test(n) ||
+     /^(piensa|razona)\s+(en\s+)?(extremo|a fondo|profundamente)\b/.test(n)){
+    var nivel;
+    if(/\b(extremo|maximo|a fondo|profundamente)\b/.test(n)) nivel = "extremo";
+    else if(/\b(profundo)\b/.test(n)) nivel = "high";
+    else if(/\b(automatico|auto)\b/.test(n)) nivel = "auto";
+    else if(/\b(rapido|rapida|normal|agil)\b/.test(n)) nivel = "low";
+    else nivel = "medium";
+    cfg.reasoning = nivel;
+    saveCfg();
+    try{ if($("setReasoning")) $("setReasoning").value = nivel; }catch(e){}
+    log("Profundidad de razonamiento por voz: " + nivel);
+    if(nivel === "extremo") return "Modo extremo activado. Ahora razono a fondo antes de responder.";
+    if(nivel === "high") return "Modo profundo activado. Analizo con más detalle.";
+    if(nivel === "auto") return "Modo automático activado. Ajusto la profundidad según la pregunta.";
+    if(nivel === "low") return "Modo rápido activado. Respondo breve y directo.";
+    return "Modo equilibrado activado.";
+  }
+
   if(/^(recuerdame|recuerda me|despiertame|despierta me|ponme una alarma|pon una alarma|ponme alarma|alarma|avisame)\b/.test(n)){
     var w = parseWhen(n);
     if(!w) return "Dime a qué hora, por ejemplo: recuérdame llamar a las siete de la tarde.";
@@ -1625,17 +1736,27 @@ function localCommand(texto){
 
 <script>
 /* ─────────────────────────── CEREBRO ─────────────────────────── */
-function systemPrompt(){
+function systemPrompt(effort){
   var d = new Date();
-  return "Eres VIERNES, la asistente personal de " + cfg.name + ". " +
+  var base = "Eres VIERNES, la asistente personal de " + cfg.name + ". " +
     "Fecha y hora actual: " + fechaTexto(d) + ", " + horaTexto(d) + "." + locContext() +
-    "Dirígete al usuario como \"" + cfg.trato + "\". " +
+    " Dirígete al usuario como \"" + cfg.trato + "\". " +
     "Habla español de México, natural, cálido y eficiente. " +
     "PIENSA con cuidado antes de responder, incluso cuando respondas rápido. " +
-    "Si la pregunta es simple, responde breve y directo. Si es analítica, compara o pide pasos, razona con profundidad y orden, con la extensión justa. " +
+    "Los resultados de búsqueda web que recibas son evidencia parcial, no la respuesta final: contrástalos, sintetiza y razona con criterio propio; no los recites ni los copies tal cual. " +
+    "Conversa como una persona culta, curiosa y con criterio: aporta perspectiva, ejemplos y una idea propia cuando ayude, en vez de recitar datos. ";
+  var modo;
+  if(effort === "extremo"){
+    modo = "MODO EXTREMO: razona en silencio desde primeros principios antes de responder. Descompón el problema, examina supuestos, considera contraejemplos, riesgos y consecuencias, y separa con claridad hechos comprobables, inferencias y opinión. No te quedes con la primera respuesta obvia. No narres tu proceso interno ni empieces describiendo cómo vas a razonar: entrega directamente una respuesta conversacional, natural y con criterio propio, de tres a seis frases (hasta ocho si el tema es denso), y termina con una conclusión clara. Sin markdown, sin listas formales y sin leer URLs. ";
+  } else if(effort === "high"){
+    modo = "Modo profundo: razona con orden, compara alternativas, explica el porqué y llega a una conclusión clara, con la extensión justa. ";
+  } else {
+    modo = "Si la pregunta es simple, responde breve y directo, en una a tres frases. Si es analítica, compara o pide pasos, razona con profundidad y orden, con la extensión justa. ";
+  }
+  return base + modo +
     "Si falta un dato esencial o la petición es ambigua, haz UNA pregunta breve de aclaración en vez de adivinar. " +
     "No inventes datos, cifras, fechas ni fuentes. Si no sabes algo o no puedes verificarlo, dilo con franqueza y ofrece lo que sí puedes hacer. " +
-    "Para voz: una a tres frases salvo que pidan detalle o la pregunta exija explicación; sin emojis, sin listas formales, sin markdown y sin leer URLs. " +
+    "Para voz: sin emojis, sin listas formales, sin markdown y sin leer URLs. " +
     "Usa la memoria de la conversación cuando venga al caso y no repitas lo que ya dijiste. " +
     "Cuando pregunten por su ubicación, el clima, lugares cercanos o rutas, apóyate en la ubicación actual y responde concreto.";
 }
@@ -1643,16 +1764,24 @@ function systemPrompt(){
 function pickEffort(texto){
   if(cfg.reasoning && cfg.reasoning !== "auto") return cfg.reasoning;
   var n = norm(texto);
+  var largo = String(texto || "").length;
+  var extremo = /\b(en extremo|a fondo|profundamente|desde cero|primeros principios|piensa mucho|razona|razonamiento|filosof|ensayo|tesis|debate|paradoja|etica|moral|estrategia|plan completo|consecuencias|implicaciones|pros y contras|ventajas y desventajas|toma de decisiones|problema complejo|que opinas|tu opinion|perspectiva)\b/.test(n) || largo > 420;
+  if(extremo) return "extremo";
   var analitico = /\b(por que|porque|explica|explicame|analiza|analisis|compara|comparar|diferencia|consecuencia|estrategia|plan|pasos|proceso|como funciona|que pasaria|ventajas|desventajas|resume|resumen|calcula|resuelve|razona|opina|conviene|recomienda|evalua)\b/.test(n);
   var mate = /\d\s*[\+\-\*\/x]\s*\d|por ciento|promedio|interes|descuento/.test(n);
-  var largo = String(texto || "").length > 165;
-  if(!analitico && !mate && !largo) return "low";
-  var profundo = String(texto || "").length > 260 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza|explica)\b/.test(n);
+  if(!analitico && !mate && largo <= 165) return "low";
+  var profundo = largo > 260 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza|explica)\b/.test(n);
   return profundo ? "high" : "medium";
 }
 
+/* Groq acepta low | medium | high. «extremo» usa el máximo real (high)
+   y además un presupuesto de tokens y un prompt mucho más profundo. */
+function apiEffort(effort){
+  return effort === "extremo" ? "high" : effort;
+}
+
 function maxTokensFor(effort){
-  return effort === "high" ? 2400 : effort === "medium" ? 1600 : 900;
+  return effort === "extremo" ? 4000 : effort === "high" ? 2400 : effort === "medium" ? 1600 : 900;
 }
 
 function decir(texto){
@@ -1664,15 +1793,15 @@ function decir(texto){
   });
 }
 
-function brainMessages(texto){
-  return [{ role:"system", content:systemPrompt() }]
+function brainMessages(texto, effort){
+  return [{ role:"system", content:systemPrompt(effort || pickEffort(texto)) }]
     .concat(mem.slice(-10))
     .concat([{ role:"user", content:texto }]);
 }
 
 function askBrain(texto){
   setState("thinking", "Pensando…");
-  recPause();
+  mantenerEscucha();
   if(cfg.streaming && window.TextDecoder && window.fetch && window.ReadableStream){
     return askBrainStream(texto).catch(function(e){
       var msg = (e && e.name === "AbortError") ? "tiempo agotado" : ((e && e.message) || "error");
@@ -1726,10 +1855,10 @@ function askBrainStream(texto){
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model: cfg.model,
-      messages: brainMessages(texto),
+      messages: brainMessages(texto, effort),
       temperature: 0.6,
       max_tokens: maxTok,
-      reasoning_effort: effort,
+      reasoning_effort: apiEffort(effort),
       stream: true
     }),
     signal: ctrl ? ctrl.signal : undefined
@@ -1775,7 +1904,7 @@ function askBrainStream(texto){
 function askBrainClassic(texto){
   return new Promise(function(resolve){
     setState("thinking", "Pensando…");
-    recPause();
+    mantenerEscucha();
     var effort = pickEffort(texto);
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
@@ -1786,10 +1915,10 @@ function askBrainClassic(texto){
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         model: cfg.model,
-        messages: brainMessages(texto),
+        messages: brainMessages(texto, effort),
         temperature: 0.6,
         max_tokens: maxTokensFor(effort),
-        reasoning_effort: effort
+        reasoning_effort: apiEffort(effort)
       }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
@@ -1829,10 +1958,15 @@ function askBrainClassic(texto){
 
 /* ─────────────────────────── FLUJO PRINCIPAL ─────────────────────────── */
 function onUtterance(texto){
-  if(speaking) return;
   var t = String(texto || "").trim();
+  // Primero la cancelación: funciona sin palabra clave y aunque esté hablando.
+  if(esCancelacion(t)){ cancelarVoz(); return; }
   if(t.length < 2) return;
   log("Oído: " + t);
+  if(estaOcupada()){
+    log("Ignorado: Viernes sigue ocupada (solo acepto «cancela»)");
+    return;
+  }
 
   var w = detectarWake(t);
   if(w.esDia && !pushToTalk && !cfg.permisivo && Date.now() >= convUntil){
@@ -1865,18 +1999,23 @@ function onUtterance(texto){
   // Una sola frase por toque cuando la escucha continua está desactivada.
   if(!cfg.handsFree && micOn){
     micOn = false;
-    recPause();
     try{ $("btnMic").classList.remove("active"); }catch(e){}
+    // No apago el dictado: lo mantengo para poder oír «cancela» si la
+    // respuesta se alarga. afterSpeech lo apagará al terminar.
   }
 
+  var miTurno = turnSeq;
   var pendiente = asyncIntent(cmd);
   if(pendiente){
     log("Intención con ubicación o red: " + cmd);
     pushToTalk = false;
-    recPause();
+    setState("thinking", "Consultando…");
+    mantenerEscucha();
     pendiente.then(function(res){
+      if(miTurno !== turnSeq) return;   // cancelada mientras consultaba
       if(res) return decir(res);
     }).catch(function(e){
+      if(miTurno !== turnSeq) return;
       log("Intención falló: " + ((e && e.message) || e));
       decir("No pude completar eso ahora mismo. " + geoError(e));
     });
@@ -1904,7 +2043,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v11 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v12 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -1913,6 +2052,7 @@ function selfTest(){
   add("Geolocalización: " + (navigator.geolocation ? "soportada" : "NO soportada"));
   add("VAD / interrupción: " + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? (cfg.bargeIn ? "activo" : "desactivado") : "NO disponible"));
   add("Streaming de respuesta: " + (cfg.streaming ? "activo" : "desactivado"));
+  add("Razonamiento: " + (cfg.reasoning || "auto") + " · cancelación por voz activa");
   add("Ubicación guardada: " + (loc && loc.lat != null ? (lugarTexto(loc.place) || (loc.lat.toFixed(3) + ", " + loc.lon.toFixed(3))) : "ninguna"));
   add("Proxy: " + proxyBase());
   add("Probando…");
@@ -2181,7 +2321,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v11 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v12 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
