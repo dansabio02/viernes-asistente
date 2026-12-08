@@ -1,149 +1,179 @@
-# 🗓️ VIERNES · Asistente Personal
+# VIERNES · Asistente Personal
 
-Tu asistente que **siempre está escuchando**. Di la palabra mágica **"VIERNES"** seguido de tu duda, y te responde en voz alta. Cualquier tema: horas, fechas, preguntas, ideas, traducciones, cálculos…
+Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/> — ahí el micrófono pide permiso **una sola vez** y la escucha no se interrumpe.
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=13>
 
-## ✨ Características
+Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
 
-- 🎤 **Modo siempre escuchando** — escucha continuamente (reinicio canónico en `onend` + keepalive cada 15 s) y solo se activa con la palabra mágica **"VIERNES"**
-- 🎧 **Escucha estilo Gemini Live** — transcripción parcial en vivo, cierre de turno por silencio real (VAD) e **interrupción hablando** mientras Viernes responde
-- 🛑 **«Cancela» siempre funciona** — detiene la voz o el razonamiento al instante, sin palabra clave y aunque Viernes esté a media respuesta
-- 📍 **Ubicación real** — "VIERNES, ¿dónde estoy?", "¿qué hay cerca?", "¿cómo llego al centro?" y tarjeta con mapa/ruta
-- 🌡️ **Clima en vivo** (Open-Meteo, gratis): "VIERNES, temperatura en Madrid" o "VIERNES, ¿qué clima hace?"
-- ⏱️ **Temporizadores**: "VIERNES, recuérdame en 5 minutos"
-- 📝 **Notas**: "VIERNES, guarda nota comprar leche" / "VIERNES, mis notas"
-- 🧮 **Cálculos**: "VIERNES, ¿cuánto es 12 por 8?"
-- 🎩 **Trato de jefe**: cada respuesta te dice "jefe"
-- 🔊 **Responde en voz** (texto a voz en español, sin leer emojis) o por texto
-- 🌐 **Voz natural ElevenLabs "Luisa"** (por defecto; respaldo Google): suena humana, gratis
-- 🎙️ **Voz a la carta**: selector de voz + **tono estilo JARVIS** en Ajustes
-- 🎨 **Interfaz J.A.R.V.I.S.**: reactor de arco giratorio, HUD cian, tipografía Orbitron
-- 🧠 **Cerebro IA** vía Groq (`gpt-oss-120b` con fallback) + tu propio proxy (Cloudflare Worker)
-- 🪄 **Razonamiento adaptativo** — piensa más en preguntas analíticas y responde al instante en la charla; pide aclaración si falta un dato
-- 🧠 **Modo extremo** — razona desde primeros principios, contrasta la web como evidencia parcial y conversa con criterio propio; se activa por voz («modo extremo») o en Ajustes
-- ⚡ **Voz en streaming** — el modelo responde por frases y Viernes empieza a hablar en ~2 segundos, sin esperar el texto completo
-- ⚡ **Comandos instantáneos locales**: hora, fecha, saludos, "cállate", "cancela"
-- 💾 **Memoria**: recuerda la conversación (hasta 30 mensajes, en tu navegador)
-- 📱 **PWA**: instálalo desde Chrome ("Instalar app") y abre instantáneo
-- 🔧 **Diagnóstico integrado**: Ajustes → *Probar conexión*
+## ✨ Lo nuevo en v13
 
-## 🎙️ Personalizar la voz (estilo JARVIS)
+- 🛠 **Herramientas con tarjeta visual**: notas, tareas, memoria, temporizadores, divisas, unidades, cálculo, imágenes y enlaces muestran el resultado en pantalla.
+- 🎙 **Conversación en vivo**: subtítulos, pausa/continuar, cámara, pantalla, modo intérprete, pantalla despierta y umbral de voz adaptativo.
+- 🧠 **Memoria personal**: datos que le pides recordar, instrucciones permanentes y habilidades con instrucciones propias.
+- 👁 **Visión práctica**: lee el texto de fotos y documentos con OCR local; si configuras un modelo de visión de Groq, también describe imágenes.
+- 🎨 **Genera imágenes** con Pollinations y las deja listas para ver o descargar.
+- 🌐 **Traducción real** en una dirección o como intérprete bidireccional, con voz del idioma destino.
+- 💱 **Divisas en vivo**, conversión de unidades y matemáticas sin enviar nada a la IA.
+- 💾 **Copia de seguridad** en JSON, importación combinada y «deshaz eso» para borrados.
 
-Por defecto VIERNES usa **voz natural de ElevenLabs — "Luisa"** (narradora joven, 32 idiomas; llega por tu Worker). Si el Worker no tiene key de ElevenLabs, usa **Google** de respaldo (gratis). Para usar las voces de tu sistema, en **Ajustes** desactiva *🌐 Voz natural (Google)* y:
-- **Voz**: elige cualquier voz en español instalada en tu sistema (Chrome/Edge traen Microsoft/Google). Para un tono más "JARVIS", prueba *Microsoft Jorge* (es-ES) o sube el **tono a 1.2–1.3**
-- **Tono**: de 0.6 (grave) a 1.8 (agudo). El default 1.1 suena claro y sintético
-- **Velocidad**: 0.7 (lento) a 1.6 (rápido)
+## 🎤 Cómo se usa
 
-> Truco JARVIS clásico: voz *es-ES* + tono 1.2 + velocidad 1.0.
+1. Abre la página en **Chrome o Edge** (son los que tienen reconocimiento de voz).
+2. Permite el **micrófono** una sola vez.
+3. Toca el **orbe** para activar la escucha.
+4. Di **«VIERNES, ¿qué hora es?»** y escucha la respuesta.
 
-## 🎨 Tema visual
+Después de cada respuesta tienes unos 25 segundos para seguir hablando sin repetir la palabra mágica. También puedes escribir en la caja inferior.
 
-Reactor de arco con anillos giratorios, **ripples concéntricos**, **ticks de brújula** y **barrido radar**, marco HUD con esquinas, scanlines, tipografía **Orbitron** (títulos) + **Share Tech Mono** (datos). Colores: cian `#00D4FF` sobre negro azulado `#04070F`. El reactor flota suavemente y acelera sus anillos al activarse.
+## 🗣 Comandos que entiende
 
-## ⚡ Respuestas rápidas
+### Notas y tareas
 
-- Modelo rápido primero (`gpt-oss-20b`), respuestas concisas (800 tokens), historial reducido a 6 mensajes
-- Comandos locales instantáneos (hora, fecha, saludos) sin llamar a la IA
-- Captura de voz de 4.5s tras la palabra mágica
+| Dices | Resultado |
+|---|---|
+| «Toma nota de comprar leche» | Guarda una nota |
+| «Mis notas» / «busca en mis notas leche» | Muestra o busca notas |
+| «Borra la nota 2» | Borra una nota (con opción de deshacer) |
+| «Agrega una tarea revisar el proxy» | Crea una tarea pendiente |
+| «Mis tareas» / «completé la tarea 1» | Lista o completa tareas |
+| «Deshaz eso» | Recupera lo último borrado |
 
-## 🚀 Cómo usarlo
+### Memoria e instrucciones
 
-### 1. API key de Groq
-Crea tu key en <https://console.groq.com/keys> y pégala en **`config.local.js`** (archivo local):
+| Dices | Resultado |
+|---|---|
+| «Recuerda que mi color favorito es el azul» | Guarda un dato personal |
+| «¿Qué sabes de mí?» | Resume lo que recuerda |
+| «Olvida que…» / «olvida todos mis datos» | Borra datos (pide confirmación) |
+| «Añade una instrucción: respóndeme directo» | Instrucción permanente |
+| «A partir de ahora háblame en inglés» | Instrucción permanente |
+| «Modo cocina» / «modo entrevista» | Activa una habilidad |
+| «Sal del modo activo» | Desactiva la habilidad |
+
+### Tiempo, números y datos
+
+| Dices | Resultado |
+|---|---|
+| «Pon un temporizador de 10 minutos para el arroz» | Temporizador con etiqueta |
+| «¿Cuánto falta?» / «cancela los temporizadores» | Consulta o cancela |
+| «¿Cuánto es 100 dólares en pesos?» | Cambio de divisa en vivo |
+| «5 millas a kilómetros» / «20 grados a Fahrenheit» | Conversión de unidades |
+| «¿Cuánto es 12 por 8?» / «15% de 240» / «raíz cuadrada de 144» | Cálculo local |
+
+### Visión, imagen y enlaces
+
+| Dices | Resultado |
+|---|---|
+| «Mira esto» / «lee esta imagen» | Abre la cámara o la galería y lee el texto |
+| «Comparte mi pantalla» | Analiza la pantalla que elijas |
+| «Genera una imagen de un gato astronauta» | Genera y muestra la imagen |
+| «Abre YouTube» / «abre recetas de tacos» | Tarjeta con enlace o búsqueda |
+| «Copia eso» / «comparte eso» | Portapapeles o menú de compartir |
+
+### Conversación
+
+| Dices | Resultado |
+|---|---|
+| «Repítelo» / «más corto» / «más largo» | Transforma la última respuesta |
+| «Verifica eso» | Separa lo sólido de lo dudoso |
+| «Traduce esto al inglés» | Traduce una frase |
+| «Modo intérprete» | Traduce en ambos sentidos hasta que salgas |
+| «Pausa» / «continúa» | Pausa o reanuda la conversación |
+| «Cancela» / «cállate» / «detente» | Detiene voz y razonamiento al instante |
+| «Termina la sesión» | Apaga el micrófono y cierra el modo voz |
+
+**«Cancela» siempre funciona**: no necesita la palabra mágica y se atiende aunque Viernes esté hablando o pensando. La escucha sigue viva durante la respuesta solo para detectar esa cancelación.
+
+## ⚙️ Ajustes
+
+El panel de configuración tiene seis pestañas:
+
+- **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
+- **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
+- **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
+- **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
+- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades y datos guardados.
+- **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
+
+Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
+
+## 🧠 Cómo piensa
+
+- **Razonamiento adaptativo**: sube la profundidad cuando la pregunta es analítica o compleja.
+- **Modo extremo**: razona desde primeros principios, contrasta la web como evidencia parcial y llega a una conclusión propia. Se activa por voz («modo extremo») o en Ajustes.
+- **Streaming**: empieza a hablar por frases mientras el resto se sigue generando.
+- **Honestidad**: si no sabe o no puede verificar algo, lo dice; no inventa cifras ni fuentes.
+- **Contexto**: cada respuesta incorpora tus instrucciones, datos personales, tareas pendientes, notas recientes y la habilidad activa.
+
+## 🔒 Privacidad y datos
+
+- La clave de Groq vive **solo en el Worker**, nunca en la página.
+- La conversación se envía a Groq para generar la respuesta; la voz Edge se genera en el Worker.
+- Notas, tareas, datos personales, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
+- El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
+- Puedes exportar tus notas, tareas, datos personales, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
+
+## 🚀 Puesta en marcha
+
+### 1. Worker proxy (Groq + voz)
+
+1. Crea una cuenta gratis en [dash.cloudflare.com](https://dash.cloudflare.com).
+2. **Workers & Pages → Create → Create Worker**.
+3. Pega el contenido de `proxy-worker.js`.
+4. En *Variables* añade el secreto `GROQ_API_KEY` con tu clave de [console.groq.com/keys](https://console.groq.com/keys).
+5. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`).
+6. Pon esa URL en `config.js`:
 
 ```js
-// config.local.js — NO se sube a GitHub
-window.GROQ_API_KEY_OVERRIDE = "tu_key_aqui";
+window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
 ```
 
-> ⚠️ `config.local.js` está en `.gitignore`: **nunca se sube**. `config.js` es público y solo lleva la URL del proxy — si pusieras la key ahí, Groq la revocarías al instante (como pasó antes).
+El Worker solo acepta peticiones desde los orígenes permitidos (GitHub Pages y localhost).
 
-### 2. Servir la página
-El micrófono requiere **HTTPS** o **localhost**:
+### 2. Abrir la página
 
-- **Local:** `python -m http.server 8000` → abre <http://localhost:8000>
-- **Publicado:** súbelo a GitHub Pages (es HTTPS, el micrófono funciona)
+El micrófono necesita **HTTPS** o **localhost**:
 
-### 3. Activar
-1. Abre la página en **Chrome o Edge** (unicamente estos tienen reconocimiento de voz)
-2. Permite el **micrófono** cuando lo pida
-3. Toca el **orbe** → el estado pasa a *Escuchando*
-4. Di: **"VIERNES, ¿qué hora es?"** → dos bips, y VIERNES responde en voz
+- **Local:** `python -m http.server 8000` → <http://localhost:8000>
+- **Publicado:** GitHub Pages (HTTPS, el micrófono funciona)
 
-## 🎮 Controles
+### 3. Alexa (opcional)
 
-| Acción | Cómo |
-|---|---|
-| Activar/desactivar escucha | Toca el orbe |
-| Hablar ahora (sin palabra mágica) | Botón 🎤 |
-| Escribir | Caja de texto inferior |
-| Silenciar a VIERNES | Di *"cancela"*, *"cállate"* o *"detente"* (funciona aunque esté respondiendo) |
-| Razonar a fondo | Di *"modo extremo"*; para volver, *"modo automático"* |
-| Probar la voz | Ajustes → *Probar voz* |
+`alexa-skill/` contiene un puente para usar el mismo Worker desde una skill de Alexa. Requiere configurar la skill en la consola de Amazon; no es necesario para la web.
 
-## ⚠️ Limitaciones del navegador
+## ⚠️ Limitaciones
 
-- **Solo Chrome / Edge** tienen reconocimiento de voz (Firefox y Safari muestran el chat de texto, que funciona igual)
-- La pestaña debe estar **abierta**; si el navegador la suspende en segundo plano, la escucha se pausa
-- El reconocimiento de Chrome usa su servicio en la nube (necesita internet)
-- Por privacidad, todo corre en **tu navegador**: la conversación solo viaja a Groq
+- Solo **Chrome y Edge** tienen reconocimiento de voz; en otros navegadores funciona el texto.
+- La pestaña debe estar abierta; si el sistema la suspende, la escucha se pausa.
+- La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
+- El modelo de visión de Groq es opcional y depende de tu cuenta; si no está disponible, Viernes lee el texto con OCR.
+- La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
+- La voz Edge necesita conexión; si falla, se usa la voz del sistema.
 
-## 🔧 Solución de problemas
-
-**"No pude conectar con la IA"** — toca **Ajustes → 🔧 Probar conexión** para ver exactamente qué ruta falla.
-
-| Diagnóstico | Causa | Solución |
-|---|---|---|
-| `API key: NO configurada` | `config.js` vacía | Pega tu key en `config.js` |
-| `Directo → bloqueado por CORS` | Normal: Groq no permite llamadas desde el navegador | Usa un proxy (ver abajo) |
-| `HTTP 403 Access denied` | **La key está revocada** (Groq desactiva las keys filtradas en repos públicos) | Crea una **nueva** key en [console.groq.com/keys](https://console.groq.com/keys) |
-| Proxies públicos → 500/403 | Los proxies gratuitos son inestables | Despliega tu propio Worker (recomendado) |
-
-### Si el micrófono pide permiso una y otra vez
-
-**La causa #1 (90% de los casos): abriste el archivo directo (`file://`).** Chrome no puede recordar el permiso ahí. Solución:
-
-1. **Doble clic en `servidor.bat`** (Windows) → abre `http://localhost:8000` automáticamente
-2. Permite el micrófono **una sola vez**
-
-Otras causas:
-3. **Usa siempre la misma URL y puerto**: `localhost:8000` ≠ `127.0.0.1:8000` ≠ otro puerto — cada uno es un origen distinto
-4. Ve a `chrome://settings/content/microphone` y asegúrate de que el sitio esté en **Permitir**, no en "Preguntar cada vez"
-5. Toca *AJUSTES → 🔧 Probar conexión* para ver el protocolo y el estado del permiso
-
-**Protecciones del código** (patrón canónico de Artyom.js / MDN): **una sola instancia** de reconocimiento con `continuous: true`, **reinicio inmediato en `onend`** (sin retardos ni throttles: un reinicio diferido es lo que rompe la escucha constante), permiso calentado sin ocupar el micrófono (un stream abierto puede dejar al reconocedor mudo), el dictado sigue vivo durante la respuesta **solo para oír «cancela»** y un **keepalive** cada 15 s (Chrome a veces corta la sesión sin avisar; el stop forzado la reanuda al instante).
-
-### La solución estable: tu propio proxy (gratis, 5 min)
-
-Groq bloquea las llamadas directas del navegador (CORS), y los proxies públicos fallan a menudo. La opción robusta es un **Cloudflare Worker** que guarda tu key en el servidor:
-
-1. Crea cuenta gratis en [dash.cloudflare.com](https://dash.cloudflare.com)
-2. **Workers & Pages → Create → Create Worker**
-3. Pega el código de `proxy-worker.js`
-4. En *Variables* agrega el secreto `GROQ_API_KEY` con tu key
-5. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`)
-6. En `config.js` descomenta:
-   ```js
-   window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
-   ```
-
-Con esto la key **nunca sale del servidor** y VIERNES funciona desde cualquier dispositivo.
-
-## 📁 Estructura
+## 🧰 Estructura
 
 ```
 viernes-asistente/
-├── index.html            # interfaz (orbe, chat, ajustes)
-├── viernes.js            # motor: wake word, STT, TTS, Groq
-├── config.js             # tu API key (local, no se sube)
-├── config.example.js     # plantilla
+├── index.html            # app completa: UI, voz, herramientas y ajustes
+├── config.js             # URL pública del Worker
+├── config.local.js       # clave local opcional (no se sube)
+├── proxy-worker.js       # Groq + búsqueda web + voz Edge + memoria
 ├── manifest.webmanifest  # PWA
-├── sw.js                 # service worker (carga instantánea)
-└── icon.svg              # ícono naranja con "V"
+├── sw.js                 # limpieza de caché
+├── icon.svg              # ícono
+└── alexa-skill/          # puente opcional para Alexa
 ```
 
-## 🔒 Seguridad
+## 🔧 Solución de problemas
 
-- La API key vive solo en `config.js` (local). Para un despliegue público, crea una key ** aparte** en <https://console.groq.com/keys> con límites bajos.
-- El micrófono solo se activa cuando tú tocas el orbe (los navegadores exigen un gesto del usuario).
+| Síntoma | Causa probable | Solución |
+|---|---|---|
+| «No pude conectar con mi cerebro» | Worker caído o clave inválida | Revisa el secreto `GROQ_API_KEY` y la URL en Ajustes |
+| `403 Origen no autorizado` | El Worker no permite ese dominio | Añade el origen en `proxy-worker.js` |
+| El micrófono pide permiso cada vez | Abriste `file://` o cambiaste de puerto | Usa `localhost` o HTTPS y el mismo origen |
+| No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
+| La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
+| El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |
+
+Diagnóstico rápido: **Ajustes → Pruebas → Ejecutar diagnóstico** y **Probar herramientas**.

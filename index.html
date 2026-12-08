@@ -150,13 +150,68 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 .lock p{font-size:14px;color:#a8c4dd;line-height:1.5}
 .lock input{width:100%;background:rgba(5,12,20,.7);border:1px solid rgba(0,242,255,.3);color:#e6f0ff;padding:13px;border-radius:11px;font-size:16px;text-align:center;letter-spacing:3px}
 
+/* v13 · CONVERSACIÓN EN VIVO */
+#caption{margin-top:6px;font-size:13px;line-height:1.45;color:#9fd8e8;opacity:0;transition:opacity .25s;min-height:0;max-height:3.4em;overflow:hidden;text-shadow:0 0 12px rgba(0,242,255,.18)}
+#caption.show{opacity:1}
+#chips{display:none;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:8px;pointer-events:auto}
+#chips.show{display:flex}
+.chip{background:rgba(0,242,255,.08);border:1px solid rgba(0,242,255,.35);color:#bfe9ff;border-radius:18px;padding:6px 12px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,transform .1s}
+.chip:hover{background:rgba(0,242,255,.18)}
+.chip:active{transform:scale(.96)}
+.live-bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:9px;pointer-events:auto}
+.live-btn{display:inline-flex;align-items:center;gap:5px;background:rgba(8,22,32,.82);border:1px solid rgba(0,242,255,.28);color:#bfe9ff;border-radius:20px;padding:6px 11px;font-size:11px;letter-spacing:.3px;cursor:pointer;backdrop-filter:blur(8px);transition:all .2s;white-space:nowrap}
+.live-btn:hover{background:rgba(0,242,255,.14);color:#00f2ff}
+.live-btn:active{transform:scale(.95)}
+.live-btn.active{background:rgba(0,242,255,.18);border-color:#00f2ff;color:#00f2ff}
+.live-btn.rec{border-color:#ff5252;color:#ff8a8a;background:rgba(255,82,82,.12)}
+.live-btn.off{opacity:.45}
+#timerChip{position:fixed;top:14px;right:14px;z-index:135;display:none;align-items:center;gap:6px;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:1.2px;color:#ffd166;background:rgba(8,22,32,.86);border:1px solid rgba(255,209,102,.4);border-radius:20px;padding:7px 12px;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(255,209,102,.12);cursor:pointer;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timerChip.show{display:flex}
+#timerChip b{color:#ffe9b8;font-weight:700}
+
+/* TARJETA DE HERRAMIENTAS */
+.tool-card{position:fixed;bottom:250px;left:50%;transform:translateX(-50%);z-index:145;width:94%;max-width:460px;max-height:52vh;overflow-y:auto;background:linear-gradient(145deg,rgba(10,30,44,.97),rgba(4,12,20,.98));border:1px solid rgba(0,242,255,.42);border-radius:18px;padding:14px 16px;box-shadow:0 14px 44px rgba(0,0,0,.65);backdrop-filter:blur(10px);animation:toastIn .28s ease;scrollbar-width:thin}
+.tool-card.hidden{display:none !important}
+.tc-x{position:absolute;top:8px;right:10px;background:transparent;border:1px solid rgba(0,242,255,.25);color:#7fe9ff;width:28px;height:28px;border-radius:9px;font-size:16px;line-height:1;cursor:pointer}
+.tc-head{display:flex;gap:10px;align-items:flex-start;padding-right:30px}
+.tc-ico{font-size:24px;line-height:1.1;flex:0 0 auto}
+.tc-title{display:block;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:1.6px;color:#00f2ff;text-transform:uppercase}
+.tc-sub{display:block;font-size:13px;line-height:1.4;color:#c9d6e3;margin-top:3px;word-break:break-word}
+.tc-body{margin-top:10px;font-size:13px;line-height:1.55;color:#c9d6e3;white-space:pre-wrap;word-break:break-word}
+.tc-body .tc-list{margin:6px 0 0 0;padding-left:18px}
+.tc-body .tc-list li{margin:3px 0}
+.tc-img{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;margin-top:10px;background:#000}
+.tc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tc-actions .btn{font-size:12px;padding:8px 12px;min-width:0;flex:0 1 auto}
+.tc-actions a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+/* CÁMARA / PANTALLA */
+.cam-card{max-width:600px}
+.cam-card video{width:100%;max-height:52vh;background:#000;border-radius:14px;border:1px solid rgba(0,242,255,.2);object-fit:cover}
+.cam-card .body{display:flex;flex-direction:column;gap:12px}
+.fg textarea{width:100%;min-height:76px;background:rgba(5,12,20,.6);border:1px solid rgba(0,242,255,.22);color:#e6f0ff;padding:11px 13px;border-radius:11px;font-size:14px;outline:none;resize:vertical;line-height:1.45}
+.fg textarea:focus{border-color:#00f2ff}
+
+/* HABILIDADES / DATOS */
+.skill-list{display:flex;flex-direction:column;gap:7px}
+.skill-row{display:flex;align-items:center;gap:8px;background:rgba(5,12,20,.5);border:1px solid rgba(0,242,255,.16);border-radius:10px;padding:8px 10px;font-size:13px}
+.skill-row.active{border-color:#00f2ff;background:rgba(0,242,255,.1)}
+.sk-name{flex:1;min-width:0;color:#d9ecf7;line-height:1.3}
+.sk-name small{display:block;color:#5f7f99;font-size:11px;margin-top:2px}
+.mini-btn{background:rgba(0,242,255,.08);border:1px solid rgba(0,242,255,.3);color:#00f2ff;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer;flex:0 0 auto}
+.mini-btn.danger{border-color:rgba(255,82,82,.4);color:#ff8a8a;background:rgba(255,82,82,.07)}
+.data-line{font-size:12px;color:#7fa6c4;line-height:1.5;background:rgba(5,12,20,.5);border:1px solid rgba(0,242,255,.16);border-radius:10px;padding:9px 11px}
+.kbd{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.2);border-radius:5px;padding:1px 5px;color:#9fd8e8}
+
 /* SEGURO PARA MOVIL */
 @media (max-height:680px){
   .reactor-shell{width:250px;height:250px;top:42%}
   .mic-btn{width:74px;height:74px;bottom:24px}
   .side-btn{width:50px;height:50px;bottom:31px}
   #status{bottom:118px}
-  #hint{bottom:158px}
+  #hint{bottom:226px}
+  .tool-card{bottom:222px;max-height:46vh}
+  #timerChip{top:10px;right:8px;font-size:9px;padding:6px 9px}
 }
 </style>
 </head>
@@ -176,15 +231,25 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
     <div class="core"><div class="core-glow"></div><div class="core-plasma"></div><div class="core-spark"></div></div>
     <div class="scanner"></div>
     <div class="core-label" id="orbLabel">SISTEMA EN ESPERA</div>
-    <div class="core-sub" id="orbSub">VIERNES · v12</div>
+    <div class="core-sub" id="orbSub">VIERNES · v13</div>
   </div>
 </section>
 
 <div id="status" aria-live="polite">
   <div class="status-main"><span class="status-dot"></span><span id="statusText">Toca el micrófono para empezar</span></div>
   <div id="heard"></div>
+  <div id="caption" aria-live="polite"></div>
+  <div id="chips" aria-live="polite"></div>
+  <div class="live-bar" id="liveBar" aria-label="Controles de conversación">
+    <button class="live-btn" id="btnHold" title="Pausar la conversación">⏸ Pausa</button>
+    <button class="live-btn" id="btnCam" title="Abrir cámara y mirar algo">📷 Cámara</button>
+    <button class="live-btn" id="btnScreen" title="Compartir una pantalla y analizarla">🖥 Pantalla</button>
+    <button class="live-btn" id="btnTrans" title="Modo intérprete / traductor">🌐 Traducir</button>
+    <button class="live-btn" id="btnEnd" title="Terminar la sesión de voz">■ Fin</button>
+  </div>
 </div>
 <div id="hint">Toca el micrófono y habla. Di «Viernes» para activarme sin tocar nada.</div>
+<div id="timerChip" title="Toca para cancelar el temporizador"></div>
 
 <button class="mic-btn" id="btnMic" title="Micrófono" aria-label="Activar micrófono">
   <svg class="on" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5M12 18.5V22M8.5 22h7"/></svg>
@@ -204,6 +269,35 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
   <span class="pc-txt"><span class="pc-t" id="pcTitle">UBICACIÓN</span><span class="pc-s" id="pcSub">Toca para abrir el mapa</span></span>
   <span class="pc-go">›</span>
 </a>
+
+<div class="tool-card hidden" id="toolCard" role="dialog" aria-live="polite" aria-label="Resultado de herramienta">
+  <button class="tc-x" id="btnToolClose" aria-label="Cerrar">×</button>
+  <div class="tc-head"><span class="tc-ico" id="tcIcon">🛠</span><div style="min-width:0"><span class="tc-title" id="tcTitle">HERRAMIENTA</span><span class="tc-sub" id="tcSub"></span></div></div>
+  <div class="tc-body" id="tcBody"></div>
+  <img class="tc-img hidden" id="tcImg" alt="Resultado visual">
+  <div class="tc-actions" id="tcActions"></div>
+</div>
+
+<div class="modal" id="camModal" role="dialog" aria-modal="true" aria-label="Cámara">
+  <div class="card cam-card">
+    <header>
+      <div><div class="kicker">VISIÓN</div><h2>Mira esto</h2></div>
+      <button class="xbtn" id="btnCamClose" aria-label="Cerrar">×</button>
+    </header>
+    <div class="body">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <div class="actions">
+        <button class="btn" id="btnCamShot">Capturar y analizar</button>
+        <button class="btn alt" id="btnCamFlip">Girar</button>
+        <button class="btn alt" id="btnCamFile">Galería</button>
+      </div>
+      <small id="camHint">Apunta la cámara a un documento, un objeto o un código QR. La imagen se analiza en tu teléfono o con tu modelo de visión configurado.</small>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileImage" accept="image/*" class="hidden">
+<input type="file" id="importFile" accept=".json,.txt,.md,.csv,application/json,text/plain" class="hidden">
 
 <div class="toasts" id="toasts" aria-live="assertive"></div>
 
@@ -227,6 +321,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <button class="tab" data-tab="voz">Voz</button>
         <button class="tab" data-tab="interaccion">Interacción</button>
         <button class="tab" data-tab="inteligencia">Inteligencia</button>
+        <button class="tab" data-tab="herramientas">Herramientas</button>
         <button class="tab" data-tab="pruebas">Pruebas</button>
       </nav>
 
@@ -316,11 +411,91 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <small>La ubicación se pide solo cuando hace falta y se guarda en tu teléfono. Nada se envía a mis servidores.</small>
       </section>
 
+      <section class="panel" data-panel="herramientas">
+        <h3>Conversación en vivo</h3>
+        <label class="check"><input type="checkbox" id="setCaptions"><span>Mostrar subtítulos de lo que digo</span></label>
+        <label class="check"><input type="checkbox" id="setWakeLock"><span>Mantener la pantalla despierta durante la conversación</span></label>
+        <label class="check"><input type="checkbox" id="setAdaptiveVAD"><span>Umbral de voz adaptativo (menos falsos cortes con ruido)</span></label>
+        <label class="check"><input type="checkbox" id="setInterruptSpeech"><span>Interrumpirme hablando con una frase (no solo con «cancela»)</span></label>
+        <label class="check"><input type="checkbox" id="setSuggestions"><span>Mostrar sugerencias rápidas después de responder</span></label>
+        <div class="fg"><label for="setTranslateTo">Idioma del modo intérprete</label>
+          <select id="setTranslateTo">
+            <option value="en">Inglés</option>
+            <option value="pt">Portugués</option>
+            <option value="fr">Francés</option>
+            <option value="de">Alemán</option>
+            <option value="it">Italiano</option>
+            <option value="ja">Japonés</option>
+            <option value="zh">Chino mandarín</option>
+            <option value="ko">Coreano</option>
+            <option value="ar">Árabe</option>
+            <option value="ru">Ruso</option>
+            <option value="hi">Hindi</option>
+            <option value="tr">Turco</option>
+          </select>
+          <small>Di «modo intérprete» para traducir en ambos sentidos, o «traduce esto al inglés» para una frase suelta.</small>
+        </div>
+
+        <h3>Instrucciones permanentes</h3>
+        <div class="fg"><label for="setInstructions">Cómo quieres que me comporte siempre</label>
+          <textarea id="setInstructions" placeholder="Ej.: Respóndeme en inglés. Sé directo y no me des rodeos. Llámame por mi nombre."></textarea>
+          <small>Se añaden a mi personalidad en cada respuesta. También puedes decir «añade una instrucción: …».</small>
+        </div>
+
+        <h3>Permisos de herramientas</h3>
+        <label class="check"><input type="checkbox" id="permCamera"><span>Cámara</span></label>
+        <label class="check"><input type="checkbox" id="permClipboard"><span>Portapapeles</span></label>
+        <label class="check"><input type="checkbox" id="permShare"><span>Compartir</span></label>
+        <label class="check"><input type="checkbox" id="permOpen"><span>Abrir enlaces y tarjetas</span></label>
+        <label class="check"><input type="checkbox" id="permFiles"><span>Importar y exportar archivos</span></label>
+        <label class="check"><input type="checkbox" id="permImagegen"><span>Generar imágenes</span></label>
+        <label class="check"><input type="checkbox" id="permOCR"><span>Leer texto de imágenes (OCR local)</span></label>
+        <label class="check"><input type="checkbox" id="permScreen"><span>Compartir pantalla</span></label>
+
+        <h3>Visión y lectura</h3>
+        <div class="fg"><label for="setVisionModel">Modelo de visión de Groq (opcional)</label>
+          <input type="text" id="setVisionModel" placeholder="Ej.: meta-llama/llama-4-scout-17b-16e-instruct" spellcheck="false">
+          <small>Si tu cuenta de Groq tiene un modelo con visión, escríbelo aquí. Si lo dejas vacío, leo el texto de las fotos con OCR local.</small>
+        </div>
+        <div class="fg"><label for="setOcrLang">Idioma del OCR</label>
+          <select id="setOcrLang">
+            <option value="spa">Español</option>
+            <option value="eng">Inglés</option>
+            <option value="spa+eng">Español + inglés</option>
+          </select>
+        </div>
+
+        <h3>Habilidades</h3>
+        <div id="skillList" class="skill-list"></div>
+        <div class="row2">
+          <div class="fg"><label for="skillName">Nueva habilidad</label><input type="text" id="skillName" placeholder="Ej.: Entrevista técnica"></div>
+          <div class="fg"><label for="skillTriggers">Palabras clave</label><input type="text" id="skillTriggers" placeholder="entrevista, trabajo"></div>
+        </div>
+        <div class="fg"><label for="skillInstructions">Instrucciones de la habilidad</label><textarea id="skillInstructions" placeholder="Ej.: Hazme preguntas de entrevista una por una y dame retroalimentación concreta."></textarea></div>
+        <div class="actions">
+          <button class="btn" id="btnSkillAdd">Crear habilidad</button>
+          <button class="btn alt" id="btnSkillOff">Salir del modo activo</button>
+        </div>
+
+        <h3>Datos guardados</h3>
+        <div class="data-line" id="dataCounts">Sin datos todavía.</div>
+        <div class="actions">
+          <button class="btn" id="btnExport">Exportar datos</button>
+          <button class="btn alt" id="btnImport">Importar datos</button>
+          <button class="btn alt" id="btnSeeNotes">Ver notas</button>
+          <button class="btn alt" id="btnSeeTasks">Ver tareas</button>
+          <button class="btn alt" id="btnSeeFacts">Ver datos personales</button>
+          <button class="btn danger" id="btnClearNotesTasks">Borrar notas y tareas</button>
+        </div>
+        <small>Todo se guarda en este navegador. Exportar crea un archivo JSON que puedes importar en otro dispositivo.</small>
+      </section>
+
       <section class="panel" data-panel="pruebas">
         <h3>Diagnóstico</h3>
         <small>Esto comprueba cada pieza por separado: micrófono, cerebro (Groq) y voz (Edge).</small>
         <div class="actions">
           <button class="btn" id="btnSelfTest2">Ejecutar diagnóstico</button>
+          <button class="btn alt" id="btnToolsTest">Probar herramientas</button>
           <button class="btn alt" id="btnTestBrain">Probar cerebro</button>
           <button class="btn alt" id="btnTestMic">Probar micrófono</button>
         </div>
@@ -391,11 +566,24 @@ var DEFAULT_CFG = {
   useLocation: true,
   name: "Señor Daniel",
   trato: "Señor",
-  lock: ""
+  lock: "",
+  captions: true,
+  wakeLock: true,
+  adaptiveVAD: true,
+  interruptSpeech: true,
+  suggestions: true,
+  translateTo: "en",
+  visionModel: "",
+  ocrLang: "spa",
+  instructions: "",
+  permissions: { camera:true, screen:true, clipboard:true, share:true, open:true, files:true, imagegen:true, ocr:true }
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
+if(!cfg.permissions || typeof cfg.permissions !== "object") cfg.permissions = {};
+Object.keys(DEFAULT_CFG.permissions).forEach(function(k){ if(cfg.permissions[k] === undefined) cfg.permissions[k] = DEFAULT_CFG.permissions[k]; });
 function saveCfg(){ saveJSON(CFG_KEY, cfg); }
+function can(action){ return !cfg.permissions || cfg.permissions[action] !== false; }
 
 /* ─────────────────────────── MEMORIA / TRATO ─────────────────────────── */
 var MEM_KEY = "viernes_mem_v10";
@@ -429,6 +617,18 @@ function setHeard(text){
   clearTimeout(heardTimer);
   heardTimer = setTimeout(function(){ heardEl.classList.remove("show"); }, 7000);
 }
+var captionEl = $("caption");
+var captionTimer = null;
+function setCaption(text){
+  if(!cfg.captions || !captionEl) return;
+  var t = String(text || "").replace(/\s+/g," ").trim();
+  if(!t) return;
+  captionEl.textContent = t.slice(0, 360);
+  captionEl.classList.add("show");
+  clearTimeout(captionTimer);
+  captionTimer = setTimeout(function(){ if(!speaking) captionEl.classList.remove("show"); }, 9000);
+}
+function clearCaption(){ if(captionEl) captionEl.classList.remove("show"); clearTimeout(captionTimer); }
 function toast(msg, tipo, ms){
   var box = $("toasts");
   if(!box) return;
@@ -447,6 +647,7 @@ var currentSource = null;
 var speakToken = 0;
 var speaking = false;
 var speechStartedAt = 0;
+var ultimaVozTexto = "";
 
 function ensureAudio(){
   var AC = window.AudioContext || window.webkitAudioContext;
@@ -492,12 +693,12 @@ function splitText(texto, max){
 
 function proxyBase(){ return String(cfg.proxy||"").replace(/\/+$/,""); }
 
-function edgeUrl(parte){
-  return proxyBase() + "/tts-edge?texto=" + encodeURIComponent(parte) + "&voz=" + encodeURIComponent(cfg.voice || "es-MX-DaliaNeural");
+function edgeUrl(parte, voz){
+  return proxyBase() + "/tts-edge?texto=" + encodeURIComponent(parte) + "&voz=" + encodeURIComponent(voz || cfg.voice || "es-MX-DaliaNeural");
 }
 
-function fetchEdge(parte){
-  return fetch(edgeUrl(parte), { method:"GET", cache:"no-store" })
+function fetchEdge(parte, voz){
+  return fetch(edgeUrl(parte, voz), { method:"GET", cache:"no-store" })
     .then(function(r){
       if(!r.ok) throw new Error("Edge HTTP " + r.status);
       return r.arrayBuffer();
@@ -536,22 +737,38 @@ function playBuf(buf, token){
   });
 }
 
-function speakWeb(texto, token){
+var LOCALE_POR_IDIOMA = {
+  es:"es-MX", en:"en-US", pt:"pt-BR", fr:"fr-FR", de:"de-DE", it:"it-IT", ja:"ja-JP",
+  zh:"zh-CN", ko:"ko-KR", ar:"ar-SA", ru:"ru-RU", hi:"hi-IN", tr:"tr-TR", nl:"nl-NL",
+  pl:"pl-PL", sv:"sv-SE", id:"id-ID", vi:"vi-VN", th:"th-TH", he:"he-IL", el:"el-GR",
+  cs:"cs-CZ", da:"da-DK", fi:"fi-FI", no:"nb-NO", ro:"ro-RO", uk:"uk-UA"
+};
+function idiomaDeVoz(v){
+  var m = String(v || "").match(/^([a-z]{2,3})-/i);
+  return m ? m[1].toLowerCase() : "";
+}
+function localeDeIdioma(codigo){
+  if(!codigo || codigo === "es") return cfg.lang || "es-MX";
+  return LOCALE_POR_IDIOMA[codigo] || (codigo + "-" + codigo.toUpperCase());
+}
+function speakWeb(texto, token, voz){
   return new Promise(function(resolve){
     var synth = window.speechSynthesis;
     if(!synth){ resolve(); return; }
     var partes = splitText(limpiarVoz(texto), 170);
+    var idioma = idiomaDeVoz(voz) || idiomaDeVoz(cfg.voice) || "es";
+    var lang = localeDeIdioma(idioma);
     var i = 0;
     function next(){
       if(token !== speakToken || i >= partes.length){ resolve(); return; }
       var u = new SpeechSynthesisUtterance(partes[i++]);
-      u.lang = cfg.lang || "es-MX";
+      u.lang = lang;
       u.rate = clamp(Number(cfg.rate)||1, .6, 1.6);
       try{
         var vs = synth.getVoices() || [];
-        var es = vs.filter(function(v){ return /^es/i.test(v.lang || ""); });
-        es.sort(function(a,b){ return (/google/i.test(b.name)?1:0) - (/google/i.test(a.name)?1:0); });
-        if(es[0]) u.voice = es[0];
+        var pref = vs.filter(function(v){ return String(v.lang || "").toLowerCase().indexOf(idioma.toLowerCase()) === 0; });
+        pref.sort(function(a,b){ return (/google/i.test(b.name)?1:0) - (/google/i.test(a.name)?1:0); });
+        if(pref[0]) u.voice = pref[0];
       }catch(e){}
       u.onend = next;
       u.onerror = next;
@@ -564,10 +781,16 @@ function speakWeb(texto, token){
 function afterSpeech(token){
   if(token !== speakToken) return;
   speaking = false;
+  if(onHold){
+    setState("idle", "En pausa · di «continúa»");
+    if(micOn){ recWant = true; scheduleRestart(220); }
+    return;
+  }
   if(micOn && !cfg.handsFree){
     micOn = false;
     try{ $("btnMic").classList.remove("active"); }catch(e){}
     if(typeof stopVAD === "function") stopVAD();
+    updateLiveBar();
   }
   // En modo push-to-talk el micrófono estaba apagado: dejo de escuchar
   // (se mantuvo encendido solo para poder oír «cancela» durante la voz).
@@ -596,22 +819,24 @@ function stopSpeaking(silent){
   try{ if(window.speechSynthesis) window.speechSynthesis.cancel(); }catch(e){}
   speaking = false;
   if(micOn){ recWant = true; scheduleRestart(300); }
-  if(!silent) setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo");
+  if(!silent){ clearCaption(); setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo"); }
 }
 
-function speak(texto){
+function speak(texto, voz){
   texto = limpiarVoz(texto);
   if(!texto) return Promise.resolve();
   stopSpeaking(true);
   var token = ++speakToken;
   speaking = true;
   speechStartedAt = Date.now();
+  ultimaVozTexto = texto.slice(-900);
+  setCaption(texto);
   setState("speaking", "Respondiendo…");
   mantenerEscucha();
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
-    p = Promise.all(partes.map(fetchEdge)).then(function(bufs){
+    p = Promise.all(partes.map(function(parte){ return fetchEdge(parte, voz); })).then(function(bufs){
       var chain = Promise.resolve();
       bufs.forEach(function(buf){
         chain = chain.then(function(){
@@ -624,7 +849,7 @@ function speak(texto){
       if(token !== speakToken) return;
       log("Voz Edge falló: " + (err && err.message ? err.message : err) + " · usando voz del sistema");
       toast("Voz neuronal no disponible; uso la del sistema.", "warn", 3500);
-      return speakWeb(texto, token);
+      return speakWeb(texto, token, voz);
     });
   } else {
     p = Promise.resolve();
@@ -634,17 +859,18 @@ function speak(texto){
 
 /* ── COLA DE VOZ INCREMENTAL (streaming): descarga la siguiente frase
    mientras suena la actual, para que la primera palabra llegue antes. ── */
-var sp = { active:false, token:0, items:[], pos:0, busy:false, ended:false, resolve:null, done:null };
+var sp = { active:false, token:0, items:[], pos:0, busy:false, ended:false, resolve:null, done:null, voz:"", spokenText:"" };
 var brainCtrl = null;
 
-function streamSpeechStart(){
+function streamSpeechStart(voz){
   stopSpeaking(true);
   var token = ++speakToken;
   speaking = true;
   speechStartedAt = Date.now();
+  ultimaVozTexto = "";
   setState("speaking", "Respondiendo…");
   mantenerEscucha();
-  sp = { active:true, token:token, items:[], pos:0, busy:false, ended:false, resolve:null, done:null };
+  sp = { active:true, token:token, items:[], pos:0, busy:false, ended:false, resolve:null, done:null, voz:voz || cfg.voice || "es-MX-DaliaNeural", spokenText:"" };
   sp.done = new Promise(function(res){ sp.resolve = res; });
   return token;
 }
@@ -653,9 +879,12 @@ function streamSpeechPush(texto){
   if(!sp.active) return;
   var limpio = limpiarVoz(texto);
   if(!limpio) return;
+  ultimaVozTexto = (ultimaVozTexto + " " + limpio).slice(-1200);
+  sp.spokenText = (sp.spokenText + " " + limpio).slice(-1800);
+  setCaption(limpio);
   var audio = null;
   if(cfg.autoSpeak){
-    try{ audio = fetchEdge(limpio); }catch(e){ audio = null; }
+    try{ audio = fetchEdge(limpio, sp.voz); }catch(e){ audio = null; }
   }
   sp.items.push({ text: limpio, audio: audio });
   pumpSpeech();
@@ -680,7 +909,7 @@ function pumpSpeech(){
     }).catch(function(err){
       if(sp.token !== token) return;
       log("Voz Edge falló en streaming: " + (err && err.message ? err.message : err));
-      return speakWeb(item.text, token);
+      return speakWeb(item.text, token, sp.voz);
     });
   }
   pr.then(function(){
@@ -735,6 +964,23 @@ function takeSentences(buf, flush){
   }
   if(flush && t.trim()){ out.push(t); t = ""; }
   return { out: out, rest: t };
+}
+
+/* Variante para voz en vivo: si aún no hay punto final pero ya hay una
+   cláusula larga, la manda a sintetizar para que la primera palabra llegue
+   antes. La respuesta completa se sigue acumulando aparte. */
+function takeEager(buf, flush){
+  var r = takeSentences(buf, flush);
+  if(!flush && !r.out.length && r.rest.length > 120){
+    var t = r.rest;
+    var cut = Math.max(t.lastIndexOf(", "), t.lastIndexOf("; "), t.lastIndexOf(": "));
+    if(cut < 70) cut = t.lastIndexOf(" ", 120);
+    if(cut > 60){
+      r.out.push(t.slice(0, cut + 1));
+      r.rest = t.slice(cut + 1);
+    }
+  }
+  return r;
 }
 
 /* Lee el SSE de Groq sin esperar la respuesta completa. */
@@ -875,7 +1121,7 @@ function esCancelacion(texto){
   var n = norm(texto);
   if(!n) return false;
   // «cancela el recordatorio» es un comando de agenda, no una interrupción.
-  if(/\b(recordatorio|recordatorios|alarma|alarmas|temporizador|timer)\b/.test(n)) return false;
+  if(/\b(recordatorio|recordatorios|alarma|alarmas|temporizador|timers?|nota|notas|tarea|tareas|evento|eventos|agenda|habilidad|habilidades|instruccion|instrucciones|dato|datos|traduccion|modo)\b/.test(n)) return false;
   var palabras = n.split(" ").length;
   var orden = /^(cancela|cancelalo|cancelala|cancelame|cancelar|detente|deten|parate|parale|silencio|callate|callese|basta|aborta|abortalo|alto|stop)\b/.test(n) && palabras <= 6;
   if(!orden){
@@ -887,14 +1133,77 @@ function esCancelacion(texto){
   return esCancelacionSola(n) || estaOcupada() || (Date.now() - lastBusyAt < 6000);
 }
 
+/* Pausa/reanudación estilo Gemini Live: «pausa» no borra el contexto. */
+function esPausa(texto){
+  var n = norm(texto);
+  return /^(pausa|pausa un momento|ponte en pausa|haz una pausa|en pausa|hold|espera un segundo|un segundo)$/.test(n);
+}
+function esReanudar(texto){
+  var n = norm(texto);
+  return /^(continua|continua por favor|sigue|sigue por favor|reanuda|reanudar|vuelve|adelante|sigamos|puedes seguir|ya puedes seguir|ya|listo|dale|ok continua|vale continua)$/.test(n);
+}
+function esEco(texto){
+  var n = norm(texto);
+  if(!n || n.length < 4) return false;
+  var hablado = norm(ultimaVozTexto + " " + lastSpokenKey + " " + lastAnswer);
+  if(hablado && hablado.indexOf(n) >= 0) return true;
+  // Frases de una o dos palabras que ya dije hace poco suelen ser eco del altavoz.
+  if(n.split(" ").length <= 2 && hablado.indexOf(n) >= 0) return true;
+  return false;
+}
+function esInterrupcionValida(texto, esFinal){
+  var n = norm(texto);
+  if(!n) return false;
+  if(/^(si|sí|no|ok|vale|mhm|aja|ajá|claro|ya|bien|exacto|correcto|entiendo|de acuerdo|perfecto|gracias|hola)$/.test(n)) return false;
+  var palabras = n.split(" ").filter(Boolean).length;
+  if(palabras < 2 && n.length < 8) return false;
+  if(esEco(texto)) return false;
+  if(Date.now() - lastBargeAt < 1000) return false;
+  if(!esFinal && vad.active && vad.level < (cfg.adaptiveVAD ? Math.max(0.08, vad.thr * 0.85) : 0.1)) return false;
+  return true;
+}
+var bargeTimer = null;
+function scheduleBarge(texto){
+  clearTimeout(bargeTimer);
+  bargeTimer = setTimeout(function(){
+    if(estaOcupada() && esInterrupcionValida(texto, false)) interrumpirConTexto(texto);
+  }, 330);
+}
+function interrumpirConTexto(texto){
+  var n = norm(texto);
+  if(!n) return;
+  var ahora = Date.now();
+  if(ahora - lastBargeAt < 900) return;
+  lastBargeAt = ahora;
+  var parcial = (sp && sp.active) ? sp.spokenText : "";
+  if(parcial && parcial.length > 8){
+    lastInterrupted = { text: parcial.slice(-520), at: ahora };
+  }
+  turnSeq++;
+  try{ stopSpeaking(false); }catch(e){}
+  lastHeardKey = "";
+  lastHeardAt = 0;
+  lastSpokenKey = "";
+  toast("Te escucho.", "ok", 1200);
+  log("Interrupción por voz: " + texto);
+  setTimeout(function(){
+    if(!estaOcupada()) commitHeard(texto);
+  }, 170);
+}
+
 function cancelarVoz(){
   var ahora = Date.now();
   if(ahora - lastCancelAt < 1200) return;   // el dictado puede repetir la misma frase
   lastCancelAt = ahora;
   turnSeq++;                                 // invalida intenciones pendientes
+  onHold = false;
+  pendingConfirm = null;
+  lastInterrupted = null;
   var estaba = speaking || !!brainCtrl || document.body.getAttribute("data-state") === "thinking" ||
                (Date.now() - lastBusyAt < 6000);
   try{ stopSpeaking(true); }catch(e){}
+  clearCaption();
+  updateLiveBar();
   clearTimeout(interimTimer);
   heardInterim = "";
   lastHeardKey = "";
@@ -922,6 +1231,8 @@ function enableMic(){
   recStart();
   setTimeout(function(){ if(micOn) startVAD(); }, 350);
   $("btnMic").classList.add("active");
+  if(cfg.wakeLock) requestWakeLock();
+  updateLiveBar();
   setState("listening", "Te escucho…");
   toast("Micrófono activo. Habla ahora.", "ok", 2200);
   setTimeout(function(){
@@ -935,8 +1246,12 @@ function disableMic(){
   micOn = false;
   micArmed = false;
   pushToTalk = false;
+  onHold = false;
   recPause();
   stopVAD();
+  releaseWakeLock();
+  hideChips();
+  updateLiveBar();
   $("btnMic").classList.remove("active");
   setState("idle", "Micrófono apagado");
 }
@@ -977,13 +1292,32 @@ function onRecResult(e){
     else interTxt += " " + txt;
   }
   var oido = (finalTxt + " " + interTxt).trim();
-  // Mientras habla o piensa, el micrófono sigue vivo solo para «cancela».
   if(oido && esCancelacion(oido)){
     setHeard(oido);
     cancelarVoz();
     return;
   }
-  if(estaOcupada()) return;
+  if(oido && esPausa(oido) && (estaOcupada() || speaking)){
+    setHeard(oido);
+    holdSession();
+    return;
+  }
+  if(estaOcupada()){
+    // Full-duplex práctico: si el usuario dice una frase real mientras
+    // Viernes habla o piensa, la tratamos como interrupción y nuevo turno.
+    if(cfg.bargeIn && cfg.interruptSpeech){
+      if(finalTxt.trim() && esInterrupcionValida(finalTxt, true)){
+        setHeard(finalTxt);
+        interrumpirConTexto(finalTxt);
+        return;
+      }
+      if(interTxt.trim() && esInterrupcionValida(interTxt, false)){
+        scheduleBarge(interTxt);
+        return;
+      }
+    }
+    return;
+  }
   if(finalTxt.trim()){
     heardInterim = "";
     commitHeard(finalTxt.trim());
@@ -1001,6 +1335,14 @@ function onRecResult(e){
 function commitHeard(text){
   clearTimeout(interimTimer);
   var t = String(text||"").trim();
+  if(onHold){
+    if(esCancelacion(t)){ onHold = false; cancelarVoz(); return; }
+    if(esReanudar(t)){ resumeSession(); return; }
+    setHeard(t);
+    return;
+  }
+  if(pendingConfirm){ if(handleConfirm(t)) return; }
+  if(esPausa(t)){ holdSession(); return; }
   // La cancelación va antes de los filtros de duplicados y de tiempo.
   if(esCancelacion(t)){ cancelarVoz(); return; }
   if(t.length < 2) return;
@@ -1022,7 +1364,7 @@ function commitHeard(text){
    Escucha el nivel real del micrófono: ilumina el núcleo, cierra el turno en
    cuanto hay silencio (más natural que esperar al dictado) y permite que el
    usuario interrumpa a Viernes hablando (barge-in). */
-var vad = { stream:null, analyser:null, data:null, raf:0, active:false, level:0, voiceAt:0, voiceMs:0, thinkMs:0 };
+var vad = { stream:null, analyser:null, data:null, raf:0, active:false, level:0, voiceAt:0, voiceMs:0, thinkMs:0, noise:0.02, thr:0.09 };
 
 function startVAD(){
   if(vad.stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -1038,8 +1380,10 @@ function startVAD(){
       vad.analyser = an;
       vad.data = new Uint8Array(an.fftSize);
       vad.active = true;
+      vad.noise = 0.02;
+      vad.thr = 0.09;
       loopVAD();
-      log("VAD activo: nivel, fin de turno e interrupción");
+      log("VAD activo: umbral " + (cfg.adaptiveVAD ? "adaptativo" : "fijo") + ", fin de turno e interrupción");
     }).catch(function(e){
       log("VAD no disponible: " + ((e && e.message) || e));
     });
@@ -1079,17 +1423,27 @@ function loopVAD(){
   var lvl = clamp(Math.sqrt(sum / n) * 3.6, 0, 1);
   vad.level = vad.level * 0.6 + lvl * 0.4;
   updateLevel(vad.level);
+  if(onHold) return;
 
   var now = Date.now();
-  var voz = vad.level > 0.12;
+  if(cfg.adaptiveVAD){
+    // Suelo de ruido: se adapta al ambiente (ventilador, calle, TV de fondo).
+    if(!speaking && vad.level < 0.3) vad.noise = vad.noise * 0.985 + vad.level * 0.015;
+    vad.thr = clamp(vad.noise * 2.7 + 0.03, 0.07, 0.22);
+  } else {
+    vad.thr = 0.12;
+  }
+  var voz = vad.level > vad.thr;
   if(voz) vad.voiceAt = now;
 
+  var umbralInterrupcion = Math.max(0.15, vad.thr * 1.25);
+
   // Interrupción: el usuario habla mientras Viernes responde.
-  if(cfg.bargeIn && speaking && vad.level > 0.17 && now - speechStartedAt > 650){
+  if(cfg.bargeIn && speaking && vad.level > umbralInterrupcion && now - speechStartedAt > 650){
     vad.voiceMs += 16;
-    if(vad.voiceMs > 320){
+    if(vad.voiceMs > 380){
       vad.voiceMs = 0;
-      log("Interrupción detectada; detengo la voz");
+      log("Interrupción detectada por nivel de voz; detengo la voz");
       stopSpeaking();
       toast("Te escucho.", "ok", 1400);
     }
@@ -1099,7 +1453,7 @@ function loopVAD(){
 
   // Interrupción mientras piensa (aún no habla): cancelo y vuelvo a escuchar.
   if(cfg.bargeIn && !speaking && brainCtrl && document.body.getAttribute("data-state") === "thinking" &&
-     vad.level > 0.17 && now - lastCommitAt > 1200){
+     vad.level > umbralInterrupcion && now - lastCommitAt > 1200){
     vad.thinkMs += 16;
     if(vad.thinkMs > 400){
       vad.thinkMs = 0;
@@ -1115,8 +1469,9 @@ function loopVAD(){
   }
 
   // Fin de turno rápido: hay texto parcial y ya hay silencio.
+  var silencioMin = heardInterim && heardInterim.split(" ").length >= 3 ? 700 : 950;
   if(micOn && !speaking && heardInterim && !voz &&
-     now - Math.max(vad.voiceAt, heardInterimAt) > 750 && now - lastCommitAt > 900){
+     now - Math.max(vad.voiceAt, heardInterimAt) > silencioMin && now - lastCommitAt > 900){
     commitHeard(heardInterim);
   }
 }
@@ -1730,13 +2085,2455 @@ function localCommand(texto){
   if(/^(adios|hasta luego|nos vemos)\b/.test(n) && corto){
     return "Hasta luego, " + cfg.trato + ".";
   }
+  if(/^(termina|terminar|cierra|cerrar|acaba|finaliza)\s+(la\s+)?(sesion|conversacion|modo voz)$/.test(n) ||
+     /^(apaga|desactiva|cierra|quita)\s+(el\s+)?(microfono|mic)$/.test(n) ||
+     /^(deja de escuchar|para de escuchar)$/.test(n)){
+    setTimeout(function(){ try{ endSession(); }catch(e){} }, 1200);
+    return "Listo, " + cfg.trato + ". Apago el micrófono; toca el orbe cuando quieras volver a hablarme.";
+  }
   return null;
 }
 </script>
 
 <script>
+/* ══════════════════════════════════════════════════════════════════════════
+   VIERNES v13 · HERRAMIENTAS, HABILIDADES Y DATOS
+   Inspirado en las herramientas/skills/instrucciones de OpenCode y en la
+   conversación en vivo de Gemini Live / ChatGPT Voice. Todo local-first.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+/* ── DATOS PERSISTENTES ───────────────────────────────────────────────── */
+var FACTS_KEY = "viernes_facts_v13";
+var NOTES_KEY = "viernes_notes_v13";
+var TASKS_KEY = "viernes_tasks_v13";
+var SKILLS_KEY = "viernes_skills_v13";
+var TIMERS_KEY = "viernes_timers_v13";
+var LAST_KEY = "viernes_last_v13";
+var RATES_KEY = "viernes_rates_v13";
+
+var facts = loadJSON(FACTS_KEY, []);
+if(!Array.isArray(facts)) facts = [];
+facts = facts.filter(function(f){ return f && typeof f.text === "string"; }).slice(-60);
+
+var notes = loadJSON(NOTES_KEY, []);
+if(!Array.isArray(notes)) notes = [];
+notes = notes.filter(function(n){ return n && typeof n.text === "string"; }).slice(0, 200);
+
+var tasks = loadJSON(TASKS_KEY, []);
+if(!Array.isArray(tasks)) tasks = [];
+tasks = tasks.filter(function(t){ return t && typeof t.text === "string"; }).slice(0, 200);
+
+var customSkills = loadJSON(SKILLS_KEY, []);
+if(!Array.isArray(customSkills)) customSkills = [];
+customSkills = customSkills.filter(function(s){ return s && s.name && s.instructions; }).slice(0, 40);
+
+var timers = loadJSON(TIMERS_KEY, []);
+if(!Array.isArray(timers)) timers = [];
+timers = timers.filter(function(t){ return t && t.end > Date.now() - 60000; });
+
+var lastAnswer = String(loadJSON(LAST_KEY, "") || "").slice(0, 4000);
+var lastUser = "";
+var lastInterrupted = null;
+var activeSkill = null;
+var trMode = null;
+var onHold = false;
+var pendingConfirm = null;
+var lastUndo = null;
+var toolObjectUrl = null;
+var toolTimer = null;
+var chipsTimer = null;
+var camStream = null;
+var camFacing = "environment";
+var camIntent = "";
+var ratesCache = loadJSON(RATES_KEY, null);
+var pageCache = {};
+var wakeLock = null;
+var bargeCandidate = null;
+var lastBargeAt = 0;
+
+function saveFacts(){ saveJSON(FACTS_KEY, facts); }
+function saveNotes(){ saveJSON(NOTES_KEY, notes); }
+function saveTasks(){ saveJSON(TASKS_KEY, tasks); }
+function saveSkills(){ saveJSON(SKILLS_KEY, customSkills); }
+function saveTimers(){ saveJSON(TIMERS_KEY, timers); }
+
+/* ── HECHOS PERSONALES (memoria de largo plazo) ───────────────────────── */
+function addInstruction(texto){
+  var t = String(texto || "").trim().replace(/^[-•]\s*/, "");
+  if(!t) return;
+  var actual = String(cfg.instructions || "").trim();
+  if(actual.length > 2400) actual = actual.slice(-2000);
+  cfg.instructions = (actual ? actual + "\n" : "") + "- " + t.slice(0, 300);
+  saveCfg();
+  var el = $("setInstructions");
+  if(el) el.value = cfg.instructions;
+  renderDataCounts();
+}
+
+function addFact(texto){
+  var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/[.]+$/, "").trim();
+  if(t.length < 3) return null;
+  // Las reglas de comportamiento se guardan como instrucciones, no como datos.
+  if(/\b(siempre|nunca|a partir de ahora|de ahora en adelante|desde ahora|cada vez que|cuando te (hable|pregunte)|responde|respondeme|háblame|hablame|trátame|tratame)\b/i.test(t) && t.length < 240){
+    addInstruction(t);
+    return { instruction:true, text:t };
+  }
+  var key = norm(t);
+  var existente = null;
+  for(var i=0;i<facts.length;i++){ if(norm(facts[i].text) === key){ existente = facts[i]; break; } }
+  if(existente){ existente.t = Date.now(); saveFacts(); renderDataCounts(); return existente; }
+  var f = { id:uid(), t:Date.now(), text:t.slice(0,320) };
+  facts.push(f);
+  if(facts.length > 60) facts = facts.slice(-60);
+  saveFacts();
+  renderDataCounts();
+  return f;
+}
+
+function factsContext(){
+  if(!facts.length) return "";
+  var lista = facts.slice(-40).map(function(f){ return "- " + f.text; }).join("\n");
+  return "\n\nDATOS PERSONALES QUE EL USUARIO TE PIDIÓ RECORDAR (úsalos cuando vengan al caso; no los recites todos):\n" + lista.slice(0, 2800);
+}
+
+function forgetFacts(query){
+  var words = norm(query).split(" ").filter(function(w){ return w.length > 2; });
+  if(!words.length) return 0;
+  var antes = facts.length;
+  facts = facts.filter(function(f){
+    var b = norm(f.text) + " " + norm(f.id);
+    return !words.every(function(w){ return b.indexOf(w) >= 0; });
+  });
+  saveFacts(); renderDataCounts();
+  return antes - facts.length;
+}
+
+/* ── NOTAS ─────────────────────────────────────────────────────────────── */
+function addNote(texto){
+  var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/^[:,]\s*/, "");
+  if(t.length < 2) return null;
+  var n = { id:uid(), t:Date.now(), text:t.slice(0, 600) };
+  notes.unshift(n);
+  if(notes.length > 200) notes = notes.slice(0, 200);
+  saveNotes(); renderDataCounts();
+  return n;
+}
+function notesContext(){
+  if(!notes.length) return "";
+  var lista = notes.slice(0,6).map(function(n){ return "- " + n.text; }).join("\n");
+  return "\n\nNOTAS RECIENTES DEL USUARIO (puedes consultarlas o mencionarlas si ayuda):\n" + lista.slice(0, 1400);
+}
+function deleteNoteAt(num){
+  var i = Number(num) - 1;
+  if(!isFinite(i) || i < 0 || i >= notes.length) return false;
+  lastUndo = { type:"note", item:notes[i], index:i };
+  notes.splice(i,1);
+  saveNotes(); renderDataCounts();
+  return true;
+}
+
+/* ── TAREAS ────────────────────────────────────────────────────────────── */
+function addTask(texto, due){
+  var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/^[:,]\s*/, "");
+  if(t.length < 2) return null;
+  var item = { id:uid(), t:Date.now(), text:t.slice(0,500), done:false, due:due || null };
+  tasks.unshift(item);
+  if(tasks.length > 200) tasks = tasks.slice(0, 200);
+  saveTasks(); renderDataCounts();
+  return item;
+}
+function tasksContext(){
+  var pend = tasks.filter(function(t){ return !t.done; }).slice(0,6);
+  if(!pend.length) return "";
+  var lista = pend.map(function(t){ return "- " + t.text + (t.due ? " (para " + describeWhen(new Date(t.due)) + ")" : ""); }).join("\n");
+  return "\n\nTAREAS PENDIENTES DEL USUARIO:\n" + lista.slice(0, 1400);
+}
+function completeTaskAt(num){
+  var i = Number(num) - 1;
+  var pend = tasks.filter(function(t){ return !t.done; });
+  if(!isFinite(i) || i < 0 || i >= pend.length) return null;
+  pend[i].done = true;
+  pend[i].doneAt = Date.now();
+  saveTasks(); renderDataCounts();
+  return pend[i];
+}
+function deleteTaskAt(num){
+  var i = Number(num) - 1;
+  if(!isFinite(i) || i < 0 || i >= tasks.length) return false;
+  lastUndo = { type:"task", item:tasks[i], index:i };
+  tasks.splice(i,1);
+  saveTasks(); renderDataCounts();
+  return true;
+}
+
+/* ── HABILIDADES (skills) ──────────────────────────────────────────────── */
+var BUILTIN_SKILLS = [
+  {
+    id:"cocina", name:"Cocina", desc:"Recetas, sustituciones, tiempos y seguridad alimentaria",
+    triggers:["receta","cocinar","cocina","hornear","horno","ingredientes","sustituir","sustituto","salsa","guiso","postre","freir","hervir"],
+    instructions:"Actúa como un chef práctico y cercano. Da cantidades, tiempos y señales visuales para saber cuándo está listo. Si faltan datos, pregunta por ingredientes, comensales y equipo. Ofrece sustituciones realistas y advierte sobre seguridad alimentaria (cocción de carnes, contaminación cruzada). No inventes temperaturas ni tiempos peligrosos."
+  },
+  {
+    id:"estudio", name:"Estudio", desc:"Tutor socrático, explicaciones simples y repaso",
+    triggers:["estudiar","estudio","examen","tarea","aprender","entender","repasar","quiz","practicar","mate","matematica","historia","ciencia"],
+    instructions:"Actúa como tutor socrático. Explica con una analogía cotidiana, luego con precisión, y comprueba comprensión con una pregunta corta. No des la respuesta completa de una tarea de inmediato: guía el razonamiento. Adapta el nivel al usuario y usa ejemplos breves."
+  },
+  {
+    id:"entrevista", name:"Entrevista", desc:"Simulación de entrevistas y retroalimentación",
+    triggers:["entrevista","trabajo","curriculum","cv","reclutador","preguntas de trabajo","conseguir empleo"],
+    instructions:"Actúa como entrevistador profesional. Haz una pregunta a la vez, espera la respuesta, y da retroalimentación concreta usando el formato situación-tarea-acción-resultado. Propón una versión mejorada de la respuesta y una pregunta de seguimiento. Mantén un tono exigente pero respetuoso."
+  },
+  {
+    id:"negociacion", name:"Negociación", desc:"Intereses, BATNA, concesiones y guiones",
+    triggers:["negociar","negociacion","precio","aumento","contrato","acuerdo","regatear","salario","conflicto"],
+    instructions:"Actúa como coach de negociación. Separa posiciones de intereses, identifica la BATNA, propone opciones de beneficio mutuo y ensaya un guion breve. Distingue lo que se sabe de lo que se supone. No prometas resultados; enfócate en preparación y comunicación."
+  },
+  {
+    id:"viaje", name:"Viaje", desc:"Itinerarios, equipaje, costumbres y presupuesto",
+    triggers:["viaje","viajar","vuelo","hotel","itinerario","maleta","equipaje","turismo","vacaciones","pasaporte"],
+    instructions:"Actúa como planificador de viajes. Propón itinerarios realistas con tiempos de traslado, presupuesto aproximado y alternativas. Pregunta por fechas, presupuesto, ritmo y quiénes viajan. Menciona costumbres locales y precauciones útiles sin alarmismo. Si falta información actual (visados, tarifas), dilo."
+  },
+  {
+    id:"finanzas", name:"Finanzas", desc:"Presupuesto, ahorro, interés compuesto y riesgo",
+    triggers:["finanzas","presupuesto","ahorrar","ahorro","invertir","inversion","interes","deuda","tarjeta","credito","dinero"],
+    instructions:"Actúa como educador financiero prudente. Explica con números claros, supuestos explícitos y ejemplos. Distingue educación financiera de asesoría personalizada. No recomiendes comprar activos concretos; describe riesgos, costos y alternativas. Si el tema es urgente o legal, sugiere consultar a un profesional."
+  },
+  {
+    id:"escritura", name:"Escritura", desc:"Redacción, tono, estructura y edición",
+    triggers:["escribir","redactar","texto","carta","correo","email","ensayo","discurso","guion","editar","corregir","tono"],
+    instructions:"Actúa como editor de estilo. Pregunta audiencia, objetivo y tono. Propón una estructura breve, escribe un borrador y luego ofrece una versión más clara. Señala muletillas y frases largas. Conserva la voz del usuario; no lo reescribas todo si solo pidió una corrección."
+  },
+  {
+    id:"salud", name:"Salud", desc:"Orientación general, preguntas para el médico y hábitos",
+    triggers:["salud","sintoma","dolor","medico","doctor","medicina","ansiedad","dormir","dieta","ejercicio","fiebre"],
+    instructions:"Actúa como orientador de salud general, nunca como médico. Haz preguntas de seguridad (duración, intensidad, síntomas de alarma) y recomienda atención presencial cuando corresponda. No diagnoses ni recetes. Ofrece hábitos realistas y una lista de preguntas para llevar al profesional. Ante señales de emergencia, indica acudir a urgencias de inmediato."
+  },
+  {
+    id:"debate", name:"Debate", desc:"Steelman, falacias y contraargumentos",
+    triggers:["debate","debatir","argumento","falacia","contraargumento","postura","steelman","refutar"],
+    instructions:"Actúa como entrenador de debate. Primero reconstruye la mejor versión de cada postura (steelman), luego distingue hechos, valores y supuestos. Señala falacias con nombre y explica por qué. Ofrece el contraargumento más fuerte y una posible respuesta. No caricaturices al adversario."
+  },
+  {
+    id:"tecnico", name:"Técnico", desc:"Diagnóstico paso a paso de dispositivos y software",
+    triggers:["no funciona","error","falla","arreglar","reparar","instalar","configurar","wifi","internet","telefono","computadora","app"],
+    instructions:"Actúa como técnico de soporte. Pregunta modelo, sistema y qué cambió antes de la falla. Propón una prueba a la vez, de la más simple a la más invasiva, y pide el resultado antes de seguir. Advierte antes de borrar datos o cambiar ajustes críticos. No inventes menús que no conoces."
+  }
+];
+
+function allSkills(){ return BUILTIN_SKILLS.concat(customSkills); }
+function findSkill(nombre){
+  var n = norm(nombre).replace(/^(?:(?:la|el|los|las|de|del|modo|habilidad)\s+)+/, "").trim();
+  var list = allSkills();
+  for(var i=0;i<list.length;i++){
+    if(norm(list[i].id) === n || norm(list[i].name) === n) return list[i];
+  }
+  for(var j=0;j<list.length;j++){
+    if(norm(list[j].name).indexOf(n) >= 0 || norm(list[j].id).indexOf(n) >= 0) return list[j];
+  }
+  return null;
+}
+function skillContext(texto){
+  var s = null;
+  if(activeSkill){
+    s = findSkill(activeSkill.id);
+    if(s && Date.now() > (activeSkill.until || 0)){ activeSkill = null; s = null; }
+  }
+  if(!s && texto){
+    var n = norm(texto);
+    var list = allSkills();
+    for(var i=0;i<list.length;i++){
+      var tr = list[i].triggers || [];
+      for(var j=0;j<tr.length;j++){
+        if(n.indexOf(norm(tr[j])) >= 0){ s = list[i]; break; }
+      }
+      if(s) break;
+    }
+  }
+  if(!s) return "";
+  return "\n\nHABILIDAD ACTIVA: " + s.name + ". Sigue estas instrucciones con prioridad sobre el estilo general, sin romper la seguridad ni la honestidad:\n" + s.instructions;
+}
+function activateSkill(nombre){
+  var s = findSkill(nombre);
+  if(!s) return null;
+  activeSkill = { id:s.id, until: Date.now() + 45 * 60000 };
+  renderSkills();
+  return s;
+}
+function deactivateSkill(){
+  var habia = !!activeSkill;
+  activeSkill = null;
+  renderSkills();
+  return habia;
+}
+function createSkill(name, triggers, instructions){
+  var n = String(name || "").trim();
+  var ins = String(instructions || "").trim();
+  if(n.length < 2 || ins.length < 6) return null;
+  var id = norm(n).replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "") || ("skill-" + uid());
+  var existe = findSkill(id);
+  if(existe && existe.id === id && customSkills.indexOf(existe) >= 0){
+    existe.instructions = ins.slice(0, 900);
+    existe.triggers = String(triggers || "").split(/[,;]/).map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 12);
+    saveSkills(); renderSkills();
+    return existe;
+  }
+  var s = {
+    id:id, name:n, desc:"Habilidad personalizada",
+    triggers:String(triggers || "").split(/[,;]/).map(function(x){ return x.trim(); }).filter(Boolean).slice(0, 12),
+    instructions:ins.slice(0, 900), custom:true
+  };
+  customSkills.push(s);
+  saveSkills(); renderSkills();
+  return s;
+}
+function deleteSkill(nombre){
+  var s = findSkill(nombre);
+  if(!s) return false;
+  var idx = customSkills.indexOf(s);
+  if(idx < 0) return false;
+  customSkills.splice(idx,1);
+  if(activeSkill && activeSkill.id === s.id) activeSkill = null;
+  saveSkills(); renderSkills();
+  return true;
+}
+function renderSkills(){
+  var box = $("skillList");
+  if(!box) return;
+  box.innerHTML = "";
+  allSkills().forEach(function(s){
+    var row = document.createElement("div");
+    row.className = "skill-row" + (activeSkill && activeSkill.id === s.id ? " active" : "");
+    var name = document.createElement("div");
+    name.className = "sk-name";
+    name.textContent = s.name;
+    var small = document.createElement("small");
+    small.textContent = s.desc + (s.custom ? " · personalizada" : "");
+    name.appendChild(small);
+    row.appendChild(name);
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "mini-btn";
+    b.textContent = activeSkill && activeSkill.id === s.id ? "Activa" : "Usar";
+    b.addEventListener("click", function(){
+      if(activeSkill && activeSkill.id === s.id) deactivateSkill(); else activateSkill(s.id);
+      toast(activeSkill ? ("Habilidad activa: " + s.name) : "Habilidad desactivada", "ok", 2200);
+    });
+    row.appendChild(b);
+    if(s.custom){
+      var d = document.createElement("button");
+      d.type = "button"; d.className = "mini-btn danger"; d.textContent = "Borrar";
+      d.addEventListener("click", function(){
+        if(deleteSkill(s.id)){ toast("Habilidad borrada.", "ok"); }
+      });
+      row.appendChild(d);
+    }
+    box.appendChild(row);
+  });
+}
+
+/* ── TARJETA DE HERRAMIENTAS ──────────────────────────────────────────── */
+function hideToolCard(){
+  var el = $("toolCard");
+  if(el) el.classList.add("hidden");
+  clearTimeout(toolTimer);
+}
+function showToolCard(o){
+  o = o || {};
+  hidePlace();
+  var el = $("toolCard");
+  if(!el) return;
+  if($("tcIcon")) $("tcIcon").textContent = o.icon || "🛠";
+  if($("tcTitle")) $("tcTitle").textContent = String(o.title || "HERRAMIENTA").toUpperCase();
+  if($("tcSub")) $("tcSub").textContent = String(o.sub || "");
+  var body = $("tcBody");
+  if(body){
+    body.innerHTML = "";
+    if(o.body){
+      var p = document.createElement("div");
+      p.textContent = String(o.body);
+      body.appendChild(p);
+    }
+    if(o.list && o.list.length){
+      var ul = document.createElement("ul");
+      ul.className = "tc-list";
+      o.list.forEach(function(item){
+        var li = document.createElement("li");
+        li.textContent = String(item);
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    }
+  }
+  var img = $("tcImg");
+  if(img){
+    if(toolObjectUrl){ try{ URL.revokeObjectURL(toolObjectUrl); }catch(e){} toolObjectUrl = null; }
+    if(o.image){
+      img.src = o.image;
+      img.classList.remove("hidden");
+    } else {
+      img.removeAttribute("src");
+      img.classList.add("hidden");
+    }
+  }
+  var actions = $("tcActions");
+  if(actions){
+    actions.innerHTML = "";
+    (o.actions || []).forEach(function(a){
+      if(!a || !a.label) return;
+      var node;
+      if(a.href){
+        node = document.createElement("a");
+        node.href = a.href;
+        if(a.download) node.download = a.download;
+        else { node.target = "_blank"; node.rel = "noopener noreferrer"; }
+      } else {
+        node = document.createElement("button");
+        node.type = "button";
+        if(a.onClick) node.addEventListener("click", a.onClick);
+      }
+      node.className = "btn" + (a.alt ? " alt" : "");
+      node.textContent = a.label;
+      actions.appendChild(node);
+    });
+  }
+  el.classList.remove("hidden");
+  clearTimeout(toolTimer);
+  toolTimer = setTimeout(hideToolCard, 120000);
+}
+function toolCardUpdate(sub, body){
+  if($("tcSub") && sub != null) $("tcSub").textContent = String(sub);
+  if($("tcBody") && body != null){
+    $("tcBody").innerHTML = "";
+    var p = document.createElement("div");
+    p.textContent = String(body);
+    $("tcBody").appendChild(p);
+  }
+}
+
+/* ── SUBTÍTULOS Y SUGERENCIAS ─────────────────────────────────────────── */
+function hideChips(){
+  var el = $("chips");
+  if(el){ el.classList.remove("show"); el.innerHTML = ""; }
+  clearTimeout(chipsTimer);
+}
+function showChips(userText, answerText){
+  if(!cfg.suggestions) return;
+  var el = $("chips");
+  if(!el) return;
+  el.innerHTML = "";
+  var opciones = [];
+  opciones.push({ label:"Repetir", say:"repítelo" });
+  if(String(answerText || "").length > 180) opciones.push({ label:"Más corto", say:"más corto" });
+  opciones.push({ label:"Guardar", say:"guarda eso como nota" });
+  if(!trMode) opciones.push({ label:"Traducir", say:"traduce eso al inglés" });
+  if(/\b(por que|porque|explica|analiza|compara|consecuencia|estrategia|opinas|conviene|verifica)\b/.test(norm(userText))) opciones.push({ label:"Verificar", say:"verifica eso" });
+  opciones.slice(0,4).forEach(function(o){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = o.label;
+    b.addEventListener("click", function(){
+      hideChips();
+      try{ ensureAudio(); }catch(e){}
+      pushToTalk = true;
+      onUtterance(o.say);
+    });
+    el.appendChild(b);
+  });
+  el.classList.add("show");
+  clearTimeout(chipsTimer);
+  chipsTimer = setTimeout(hideChips, 25000);
+}
+
+/* ── CONTROLES EN VIVO ────────────────────────────────────────────────── */
+function requestWakeLock(){
+  if(!cfg.wakeLock || !navigator.wakeLock || wakeLock) return;
+  try{
+    navigator.wakeLock.request("screen").then(function(lock){
+      wakeLock = lock;
+      lock.addEventListener("release", function(){ wakeLock = null; });
+      log("Pantalla despierta durante la conversación");
+    }).catch(function(){});
+  }catch(e){}
+}
+function releaseWakeLock(){
+  if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
+}
+function updateLiveBar(){
+  var b = $("btnHold");
+  if(b){
+    b.classList.toggle("active", !!onHold);
+    b.textContent = onHold ? "▶ Continuar" : "⏸ Pausa";
+  }
+  var t = $("btnTrans");
+  if(t){
+    t.classList.toggle("active", !!trMode);
+    t.textContent = trMode ? ("🌐 " + ((typeof LANGS !== "undefined" && LANGS[trMode.target]) ? LANGS[trMode.target].short : String(trMode.target).toUpperCase())) : "🌐 Traducir";
+  }
+  var c = $("btnCam");
+  if(c) c.classList.toggle("off", !can("camera"));
+  var s = $("btnScreen");
+  if(s) s.classList.toggle("off", !can("screen"));
+}
+function holdSession(){
+  if(onHold) return;
+  onHold = true;
+  try{ stopSpeaking(true); }catch(e){}
+  clearCaption();
+  hideChips();
+  setState("idle", "En pausa · di «continúa»");
+  if(micOn){ recWant = true; scheduleRestart(160); }
+  updateLiveBar();
+  toast("En pausa. Di «continúa» o toca Pausa.", "warn", 2600);
+  log("Conversación en pausa");
+}
+function resumeSession(){
+  if(!onHold){
+    setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Listo");
+    return;
+  }
+  onHold = false;
+  updateLiveBar();
+  if(!micOn){ enableMic(); return; }
+  recWant = true;
+  scheduleRestart(100);
+  setState("listening", "Te escucho…");
+  toast("Continuamos.", "ok", 1500);
+  log("Conversación reanudada");
+}
+function endSession(){
+  onHold = false;
+  trMode = null;
+  pendingConfirm = null;
+  hideChips();
+  clearCaption();
+  disableMic();
+  updateLiveBar();
+  setState("idle", "Sesión terminada");
+  toast("Sesión de voz terminada. La memoria queda guardada.", "ok", 3200);
+}
+
+/* ── TEMPORIZADORES ───────────────────────────────────────────────────── */
+function fmtDur(ms){
+  var s = Math.max(0, Math.ceil(ms / 1000));
+  var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  if(h > 0) return h + " h " + (m < 10 ? "0" : "") + m + " min";
+  return m + ":" + (r < 10 ? "0" : "") + r;
+}
+function parseDuration(n){
+  if(/\ben media hora\b/.test(n)) return 30 * 60000;
+  if(/\ben un cuarto de hora\b/.test(n)) return 15 * 60000;
+  if(/\bhora y media\b/.test(n)) return 90 * 60000;
+  var total = 0, m, re = /(\d+(?:[.,]\d+)?)\s*(segundos?|segs?|minutos?|mins?|horas?|hrs?)/g;
+  while((m = re.exec(n))){
+    var q = parseFloat(String(m[1]).replace(",", "."));
+    if(!isFinite(q)) continue;
+    if(/^seg/.test(m[2])) total += q * 1000;
+    else if(/^min/.test(m[2])) total += q * 60000;
+    else total += q * 3600000;
+  }
+  return total > 0 ? total : null;
+}
+function addTimer(ms, label){
+  var t = { id:uid(), end:Date.now() + ms, label:String(label || "Temporizador").slice(0,80) };
+  timers.push(t);
+  saveTimers();
+  updateTimerChip();
+  return t;
+}
+function updateTimerChip(){
+  var el = $("timerChip");
+  if(!el) return;
+  var activos = timers.filter(function(t){ return t.end > Date.now(); });
+  if(!activos.length){ el.classList.remove("show"); el.textContent = ""; return; }
+  activos.sort(function(a,b){ return a.end - b.end; });
+  var t = activos[0];
+  el.innerHTML = "";
+  var b = document.createElement("b");
+  b.textContent = "⏱ " + fmtDur(t.end - Date.now());
+  el.appendChild(b);
+  var span = document.createElement("span");
+  span.textContent = activos.length > 1 ? (" +" + (activos.length - 1)) : (" " + t.label);
+  el.appendChild(span);
+  el.classList.add("show");
+}
+function beep(veces){
+  var ctx;
+  try{ ctx = ensureAudio(); }catch(e){ return; }
+  var i = 0;
+  function next(){
+    if(i++ >= (veces || 3)) return;
+    try{
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880;
+      o.type = "sine";
+      g.gain.value = 0.07;
+      o.connect(g); g.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + 0.18);
+    }catch(e){}
+    setTimeout(next, 270);
+  }
+  next();
+}
+function fireTimer(t){
+  try{ t.done = true; }catch(e){}
+  beep(3);
+  toast("⏱ Temporizador: " + t.label, "ok", 14000);
+  try{
+    if(window.Notification && Notification.permission === "granted"){
+      new Notification("VIERNES · Temporizador", { body: t.label, tag: "viernes-timer-" + t.id });
+    }
+  }catch(e){}
+  var texto = "Temporizador terminado" + (t.label && t.label !== "Temporizador" ? ": " + t.label : "") + ".";
+  if(typeof decir === "function") decir(texto); else speak(texto);
+}
+function tickTimers(){
+  var now = Date.now(), cambio = false;
+  timers.forEach(function(t){
+    if(!t.done && t.end <= now){ t.done = true; cambio = true; fireTimer(t); }
+  });
+  if(cambio){
+    timers = timers.filter(function(t){ return !t.done; });
+    saveTimers();
+  }
+  updateTimerChip();
+}
+
+function renderDataCounts(){
+  var el = $("dataCounts");
+  if(!el) return;
+  var pend = tasks.filter(function(t){ return !t.done; }).length;
+  el.textContent = notes.length + " notas · " + pend + " tareas pendientes · " + facts.length + " datos personales · " +
+    allSkills().length + " habilidades · " + String(cfg.instructions || "").split("\n").filter(Boolean).length + " instrucciones";
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v13 · PARTE 2: COMANDOS, INTÉRPRETE, VISIÓN Y UTILIDADES
+   ══════════════════════════════════════════════════════════════════════════ */
+
+function soft(s){
+  return String(s == null ? "" : s).toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+}
+function escapeRe(s){ return String(s || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+
+/* ── RED: UNA SOLA RESPUESTA DEL CEREBRO ──────────────────────────────── */
+function apiChat(messages, opts){
+  opts = opts || {};
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, opts.timeout || 45000);
+  return fetch(proxyBase() + "/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: messages,
+      temperature: opts.temperature == null ? 0.4 : opts.temperature,
+      max_tokens: opts.max_tokens || 1200,
+      reasoning_effort: opts.reasoning_effort || "low"
+    }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    if(!r.ok){
+      return r.text().then(function(tt){ throw new Error("HTTP " + r.status + (tt ? " · " + tt.slice(0, 140) : "")); });
+    }
+    return r.json();
+  }).then(function(j){
+    clearTimeout(timer);
+    var c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    c = String(c || "").trim();
+    if(!c) throw new Error("respuesta vacía");
+    return c;
+  }).catch(function(e){ clearTimeout(timer); throw e; });
+}
+
+function recordAnswer(user, answer){
+  lastUser = String(user || "").slice(0, 1200);
+  lastAnswer = String(answer || "").slice(0, 4000);
+  saveJSON(LAST_KEY, lastAnswer);
+}
+
+function decirEn(texto, voz){
+  var limpio = limpiarVoz(texto);
+  return speak(texto, voz).then(function(){
+    lastSpeakEnd = Date.now();
+    lastSpokenKey = norm(limpio).slice(0, 140);
+    convUntil = Math.max(convUntil, Date.now() + 25000);
+  });
+}
+
+function runToolResult(res, miTurno, cmd){
+  Promise.resolve(res).then(function(out){
+    if(miTurno !== turnSeq || out == null || out === "") return;
+    if(typeof out === "string"){
+      recordAnswer(cmd, out);
+      return decir(out);
+    }
+    if(out.handled) return;
+    if(out.say){
+      if(out.record !== false) recordAnswer(cmd, out.say);
+      return decirEn(out.say, out.voz);
+    }
+  }).catch(function(e){
+    log("Herramienta falló: " + ((e && e.message) || e));
+    if(miTurno === turnSeq) decir("No pude completar esa tarea. " + ((e && e.message) ? e.message : ""));
+  });
+}
+
+/* ── PORTAPAPELES, COMPARTIR Y DESCARGAS ──────────────────────────────── */
+function copiarTexto(texto){
+  if(!can("clipboard")) return Promise.reject(new Error("el portapapeles está desactivado en Herramientas"));
+  var t = String(texto || "").trim();
+  if(!t) return Promise.reject(new Error("nada que copiar"));
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(t);
+  }
+  return new Promise(function(resolve, reject){
+    try{
+      var ta = document.createElement("textarea");
+      ta.value = t;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if(ok) resolve(); else reject(new Error("el navegador no permitió copiar"));
+    }catch(e){ reject(e); }
+  });
+}
+function compartirTexto(texto){
+  if(!can("share")) return Promise.reject(new Error("compartir está desactivado en Herramientas"));
+  var t = String(texto || "").trim();
+  if(!navigator.share) return Promise.reject(new Error("este navegador no permite compartir"));
+  return navigator.share({ text: t });
+}
+function descargarBlob(nombre, blob){
+  try{
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = nombre || "viernes.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 15000);
+    return true;
+  }catch(e){ return false; }
+}
+function descargarDesdeUrl(url, nombre){
+  fetch(url, { mode: "cors" }).then(function(r){ return r.blob(); }).then(function(b){
+    descargarBlob(nombre, b);
+  }).catch(function(){ try{ window.open(url, "_blank"); }catch(e){} });
+}
+
+/* ── IDIOMAS Y TRADUCCIÓN ─────────────────────────────────────────────── */
+var LANGS = {
+  es:{ name:"Español", short:"ES", voice:"es-MX-DaliaNeural", locale:"es-MX" },
+  en:{ name:"Inglés", short:"EN", voice:"en-US-AriaNeural", locale:"en-US" },
+  pt:{ name:"Portugués", short:"PT", voice:"pt-BR-FranciscaNeural", locale:"pt-BR" },
+  fr:{ name:"Francés", short:"FR", voice:"fr-FR-DeniseNeural", locale:"fr-FR" },
+  de:{ name:"Alemán", short:"DE", voice:"de-DE-KatjaNeural", locale:"de-DE" },
+  it:{ name:"Italiano", short:"IT", voice:"it-IT-ElsaNeural", locale:"it-IT" },
+  ja:{ name:"Japonés", short:"JA", voice:"ja-JP-NanamiNeural", locale:"ja-JP" },
+  zh:{ name:"Chino mandarín", short:"ZH", voice:"zh-CN-XiaoxiaoNeural", locale:"zh-CN" },
+  ko:{ name:"Coreano", short:"KO", voice:"ko-KR-SunHiNeural", locale:"ko-KR" },
+  ar:{ name:"Árabe", short:"AR", voice:"ar-SA-ZariyahNeural", locale:"ar-SA" },
+  ru:{ name:"Ruso", short:"RU", voice:"ru-RU-SvetlanaNeural", locale:"ru-RU" },
+  hi:{ name:"Hindi", short:"HI", voice:"hi-IN-SwaraNeural", locale:"hi-IN" },
+  tr:{ name:"Turco", short:"TR", voice:"tr-TR-EmelNeural", locale:"tr-TR" },
+  nl:{ name:"Neerlandés", short:"NL", voice:"nl-NL-ColetteNeural", locale:"nl-NL" }
+};
+var LANG_ALIASES = {
+  espanol:"es", spanish:"es", ingles:"en", english:"en", portugues:"pt", portuguese:"pt",
+  frances:"fr", french:"fr", aleman:"de", german:"de", italiano:"it", italian:"it",
+  japones:"ja", japanese:"ja", chino:"zh", chinese:"zh", mandarin:"zh", coreano:"ko", korean:"ko",
+  arabe:"ar", arabic:"ar", ruso:"ru", russian:"ru", hindi:"hi", turco:"tr", turkish:"tr",
+  neerlandes:"nl", holandes:"nl", dutch:"nl"
+};
+function resolveLang(txt){
+  var n = norm(txt || "");
+  if(!n) return "";
+  if(LANGS[n]) return n;
+  if(LANG_ALIASES[n]) return LANG_ALIASES[n];
+  var words = n.split(" ");
+  for(var i = 0; i < words.length; i++){
+    if(LANGS[words[i]]) return words[i];
+    if(LANG_ALIASES[words[i]]) return LANG_ALIASES[words[i]];
+  }
+  for(var k in LANG_ALIASES){
+    if(n.indexOf(k) >= 0) return LANG_ALIASES[k];
+  }
+  return "";
+}
+function langInfo(code){ return LANGS[code] || { name:String(code || "").toUpperCase(), short:String(code || "").toUpperCase(), voice:"", locale:code || "es-MX" }; }
+function langVoice(code){ return langInfo(code).voice || cfg.voice || "es-MX-DaliaNeural"; }
+function esEspanol(texto){
+  var n = norm(texto);
+  var es = (n.match(/\b(el|la|los|las|de|que|y|en|un|una|es|por|para|con|como|pero|mi|tu|su|al|del|se|lo|le|me|te|nos|hola|gracias|quiero|puedes|donde|cuando|porque|esta|este|muy|hoy|mañana)\b/g) || []).length;
+  var en = (n.match(/\b(the|and|of|to|in|is|are|you|i|we|they|this|that|for|with|on|what|where|when|why|how|hello|please|thanks|want|can|my|your|it)\b/g) || []).length;
+  return es >= en;
+}
+function referencia(texto){
+  var n = norm(texto || "");
+  if(/^(eso|esto|esta|esta frase|la ultima respuesta|lo ultimo|lo que dijiste|tu respuesta|la respuesta anterior|mi ultima frase|lo anterior)$/.test(n)) return lastAnswer || "";
+  if(/^(eso|esto|lo ultimo)\b/.test(n) && lastAnswer) return lastAnswer;
+  return String(texto || "").trim();
+}
+function traducirConIA(texto, target){
+  var info = langInfo(target);
+  var src = esEspanol(texto) ? "español" : "el idioma original";
+  return apiChat([
+    { role:"system", content:"Eres un intérprete profesional y natural. Traduce del " + src + " al " + info.name + ". Conserva el tono, el registro y las expresiones; adapta modismos para que suenen naturales. Devuelve únicamente la traducción, sin comillas, sin explicaciones, sin notas y sin el texto original." },
+    { role:"user", content:String(texto).slice(0, 4000) }
+  ], { temperature:0.2, max_tokens:1200, reasoning_effort:"low" });
+}
+function parseTranslateCommand(t){
+  var m;
+  if((m = t.match(/^(?:traduce(?:me)?|traducir)\s+(.*?)\s*(?:al|a|en)\s+([a-záéíóúüñ]+)\s*[:,]?\s*(.*)$/i))){
+    var lc = resolveLang(m[2]);
+    if(lc){
+      var txt = String(m[1] || "").trim();
+      if(!txt || /^(esto|eso|esta frase|la ultima respuesta|lo ultimo)$/i.test(txt)) txt = m[3] || lastAnswer;
+      if(/^(esto|eso|esta frase|la ultima respuesta|lo ultimo)$/i.test(String(m[3] || "").trim())) txt = lastAnswer;
+      txt = referencia(txt);
+      if(txt) return { lang:lc, text:txt };
+    }
+  }
+  if((m = t.match(/^(?:como se dice|como dirias|como digo|como se traduce)\s+(.+?)\s+en\s+([a-záéíóúüñ]+)$/i))){
+    var lc2 = resolveLang(m[2]);
+    if(lc2) return { lang:lc2, text:referencia(m[1]) };
+  }
+  if((m = t.match(/^en\s+([a-záéíóúüñ]+)\s+(?:se dice|como se dice)\s+(.+)$/i))){
+    var lc3 = resolveLang(m[1]);
+    if(lc3) return { lang:lc3, text:referencia(m[2]) };
+  }
+  if(/^traduce(?:me)?\s+(?:esto|eso|la ultima respuesta|lo ultimo)$/i.test(t)){
+    if(lastAnswer) return { lang:resolveLang(cfg.translateTo) || cfg.translateTo || "en", text:lastAnswer };
+  }
+  return null;
+}
+function traducirFlow(texto, target, silencioso){
+  var info = langInfo(target);
+  setState("thinking", "Traduciendo…");
+  mantenerEscucha();
+  return traducirConIA(texto, target).then(function(tr){
+    recordAnswer(texto, tr);
+    showToolCard({
+      icon:"🌐",
+      title:"TRADUCCIÓN · " + info.name.toUpperCase(),
+      sub:String(texto).slice(0, 220),
+      body:tr,
+      actions:[
+        { label:"Escuchar otra vez", onClick:function(){ decirEn(tr, langVoice(target)); } },
+        { label:"Copiar", alt:true, onClick:function(){
+          copiarTexto(tr).then(function(){ toast("Traducción copiada.", "ok"); }).catch(function(){ toast("No pude copiar.", "warn"); });
+        }}
+      ]
+    });
+    return { say:tr, voz:langVoice(target), record:false };
+  }).catch(function(e){
+    log("Traducción: " + ((e && e.message) || e));
+    return "No pude traducir eso ahora mismo. Revisa la conexión e inténtalo de nuevo.";
+  });
+}
+function activarInterprete(lang){
+  var lc = resolveLang(lang) || cfg.translateTo || "en";
+  trMode = { target:lc };
+  cfg.translateTo = lc;
+  saveCfg();
+  updateLiveBar();
+  var info = langInfo(lc);
+  showToolCard({
+    icon:"🌐",
+    title:"MODO INTÉRPRETE",
+    sub:"Español ⇄ " + info.name,
+    body:"Habla con naturalidad. Si hablas en español, lo diré en " + info.name + "; si hablas en " + info.name + ", lo diré en español.\n\nPara terminar: «sal del modo intérprete».",
+    actions:[{ label:"Terminar", alt:true, onClick:function(){ desactivarInterprete(); toast("Modo intérprete desactivado.", "ok"); } }]
+  });
+  return "Modo intérprete activado: español y " + info.name + " en ambos sentidos. Habla cuando quieras.";
+}
+function desactivarInterprete(){
+  trMode = null;
+  updateLiveBar();
+}
+function esControlInterprete(n){
+  return /^(sal|sale|termina|terminar|desactiva|apaga|quita|corta|basta)\b/.test(n) ||
+         /^(modo normal|deja de traducir|basta de traducir|termina la traduccion|termina el modo interprete)$/.test(n) ||
+         /^(cambia|cambiar|pon|usa|selecciona)\s+(?:el\s+)?idioma\b/.test(n);
+}
+
+/* ── CONFIRMACIONES Y DESHACER ────────────────────────────────────────── */
+function pedirConfirmacion(pregunta, fn){
+  pendingConfirm = { run: fn };
+  return pregunta + " Di «sí» para confirmar o «no» para cancelar.";
+}
+function handleConfirm(texto){
+  var n = norm(texto);
+  var si = /^(si|claro|dale|adelante|hazlo|confirmo|confirmar|borra|borralo|ok|vale|de acuerdo|por supuesto|correcto|afirmativo|si borra|si hazlo)$/.test(n);
+  var no = /^(no|mejor no|no gracias|dejalo|dejala|cancelar|cancela|olvidalo|negativo|no lo hagas|espera)$/.test(n);
+  if(!si && !no) return false;
+  var c = pendingConfirm;
+  pendingConfirm = null;
+  if(no){ decir("De acuerdo, no hice cambios."); return true; }
+  var msg = "";
+  try{ msg = c.run(); }catch(e){ msg = "No pude completarlo."; }
+  decir(msg || "Hecho.");
+  return true;
+}
+function deshacer(){
+  if(!lastUndo) return "No hay nada que deshacer.";
+  var u = lastUndo;
+  lastUndo = null;
+  if(u.type === "note"){
+    notes.splice(Math.min(u.index, notes.length), 0, u.item);
+    saveNotes(); renderDataCounts();
+    return "Restauré la nota: " + u.item.text.slice(0, 120);
+  }
+  if(u.type === "task"){
+    tasks.splice(Math.min(u.index, tasks.length), 0, u.item);
+    saveTasks(); renderDataCounts();
+    return "Restauré la tarea: " + u.item.text.slice(0, 120);
+  }
+  if(u.type === "notes-all"){
+    notes = u.items.concat(notes).slice(0, 200);
+    saveNotes(); renderDataCounts();
+    return "Restauré " + u.items.length + " notas.";
+  }
+  if(u.type === "tasks-all"){
+    tasks = u.items.concat(tasks).slice(0, 200);
+    saveTasks(); renderDataCounts();
+    return "Restauré " + u.items.length + " tareas.";
+  }
+  if(u.type === "facts-all"){
+    facts = u.items.concat(facts).slice(-60);
+    saveFacts(); renderDataCounts();
+    return "Restauré " + u.items.length + " datos personales.";
+  }
+  return "No hay nada que deshacer.";
+}
+function fechaCorta(ts){
+  try{
+    var d = new Date(ts);
+    return d.toLocaleDateString("es-MX", { day:"2-digit", month:"short" });
+  }catch(e){ return ""; }
+}
+
+/* ── NOTAS ─────────────────────────────────────────────────────────────── */
+function notasResumen(){
+  if(!notes.length) return "No tienes notas guardadas. Puedes decir «toma nota de…».";
+  var out = "Tienes " + notes.length + (notes.length === 1 ? " nota" : " notas") + ". La más reciente: " + notes[0].text.slice(0, 180) + ".";
+  if(notes.length > 1) out += " También tengo " + (notes.length - 1) + " más.";
+  return out;
+}
+function showNotesCard(){
+  if(!notes.length){ hideToolCard(); return "No tienes notas guardadas."; }
+  var lista = notes.slice(0, 12).map(function(n, i){ return (i + 1) + ". " + fechaCorta(n.t) + " · " + n.text; });
+  var actions = [];
+  if(notes.length > 1){
+    actions.push({ label:"Borrar la última", alt:true, onClick:function(){
+      var n = notes[0];
+      lastUndo = { type:"note", item:n, index:0 };
+      notes.splice(0, 1); saveNotes(); renderDataCounts();
+      toast("Nota borrada. Di «deshaz eso» para recuperarla.", "ok", 2600);
+      if(notes.length) showNotesCard(); else hideToolCard();
+    }});
+  }
+  actions.push({ label:"Borrar todas", alt:true, onClick:function(){
+    lastUndo = { type:"notes-all", items:notes.slice() };
+    notes = []; saveNotes(); renderDataCounts(); hideToolCard();
+    toast("Notas borradas. Di «deshaz eso» para recuperarlas.", "ok", 3000);
+  }});
+  showToolCard({ icon:"📝", title:"NOTAS", sub:notes.length + " guardadas en este teléfono", list:lista, actions:actions });
+  return notasResumen();
+}
+function buscarNotas(q){
+  var words = norm(q).split(" ").filter(function(w){ return w.length > 2; });
+  if(!words.length) return showNotesCard();
+  var hits = notes.filter(function(n){
+    var b = norm(n.text);
+    return words.every(function(w){ return b.indexOf(w) >= 0; });
+  });
+  if(!hits.length) return "No encontré notas con eso.";
+  showToolCard({ icon:"🔎", title:"NOTAS ENCONTRADAS", sub:hits.length + " coincidencias", list:hits.slice(0, 12).map(function(n){ return "· " + n.text; }) });
+  return "Encontré " + hits.length + (hits.length === 1 ? " nota: " : " notas. La primera: ") + hits[0].text.slice(0, 200) + ".";
+}
+function borrarNota(num){
+  var idx = (num === "ultima" || num === "primera") ? 1 : Number(num);
+  if(!isFinite(idx) || idx < 1 || idx > notes.length) return "No existe esa nota.";
+  var item = notes[idx - 1];
+  lastUndo = { type:"note", item:item, index:idx - 1 };
+  notes.splice(idx - 1, 1);
+  saveNotes(); renderDataCounts();
+  return "Borré la nota " + idx + ": " + item.text.slice(0, 140) + ". Di «deshaz eso» si fue un error.";
+}
+
+/* ── TAREAS ────────────────────────────────────────────────────────────── */
+function pendientes(){ return tasks.filter(function(t){ return !t.done; }); }
+function tareasResumen(){
+  var p = pendientes();
+  if(!p.length) return "No tienes tareas pendientes.";
+  var out = "Tienes " + p.length + (p.length === 1 ? " tarea pendiente: " : " tareas pendientes. La primera: ") + p[0].text.slice(0, 180) + ".";
+  if(p.length > 1) out += " Y " + (p.length - 1) + " más.";
+  return out;
+}
+function showTasksCard(){
+  var p = pendientes();
+  if(!p.length){ hideToolCard(); return "No tienes tareas pendientes."; }
+  var lista = p.slice(0, 12).map(function(t, i){ return (i + 1) + ". " + t.text + (t.due ? " · para " + describeWhen(new Date(t.due)) : ""); });
+  var actions = [
+    { label:"Completar la primera", onClick:function(){
+      var t = p[0]; t.done = true; t.doneAt = Date.now(); saveTasks(); renderDataCounts();
+      toast("Tarea completada.", "ok");
+      if(pendientes().length) showTasksCard(); else hideToolCard();
+    }},
+    { label:"Borrar la primera", alt:true, onClick:function(){
+      var t = p[0]; lastUndo = { type:"task", item:t, index:tasks.indexOf(t) };
+      tasks.splice(tasks.indexOf(t), 1); saveTasks(); renderDataCounts();
+      toast("Tarea borrada. Di «deshaz eso» para recuperarla.", "ok", 2600);
+      if(pendientes().length) showTasksCard(); else hideToolCard();
+    }}
+  ];
+  showToolCard({ icon:"✅", title:"TAREAS PENDIENTES", sub:p.length + " por hacer", list:lista, actions:actions });
+  return tareasResumen();
+}
+function borrarTareaPendiente(num){
+  var p = pendientes();
+  var idx = Number(num);
+  if(!isFinite(idx) || idx < 1 || idx > p.length) return "No existe esa tarea.";
+  var t = p[idx - 1];
+  lastUndo = { type:"task", item:t, index:tasks.indexOf(t) };
+  tasks.splice(tasks.indexOf(t), 1);
+  saveTasks(); renderDataCounts();
+  return "Borré la tarea " + idx + ": " + t.text.slice(0, 140) + ".";
+}
+
+/* ── DATOS PERSONALES E INSTRUCCIONES ─────────────────────────────────── */
+function datosResumen(){
+  if(!facts.length) return "Todavía no me has pedido que recuerde datos personales. Puedes decir «recuerda que…».";
+  var recientes = facts.slice(-4).reverse().map(function(f){ return f.text; });
+  return "Recuerdo " + facts.length + " datos. " + recientes.join(". ") + ".";
+}
+function showFactsCard(){
+  if(!facts.length){ hideToolCard(); return "No tengo datos personales guardados."; }
+  var rev = facts.slice().reverse();
+  var actions = [
+    { label:"Olvidar el más reciente", alt:true, onClick:function(){
+      var f = facts[facts.length - 1]; facts.pop(); saveFacts(); renderDataCounts();
+      toast("Olvidé: " + f.text.slice(0, 80), "ok");
+      if(facts.length) showFactsCard(); else hideToolCard();
+    }},
+    { label:"Borrar todos", alt:true, onClick:function(){
+      lastUndo = { type:"facts-all", items:facts.slice() };
+      facts = []; saveFacts(); renderDataCounts(); hideToolCard();
+      toast("Datos personales borrados. Di «deshaz eso» si fue un error.", "ok", 3000);
+    }}
+  ];
+  showToolCard({ icon:"🧠", title:"DATOS PERSONALES", sub:facts.length + " recuerdos", list:rev.slice(0, 14).map(function(f){ return "· " + f.text; }), actions:actions });
+  return datosResumen();
+}
+function olvidarDato(num){
+  var rev = facts.slice().reverse();
+  var idx = Number(num);
+  if(!isFinite(idx) || idx < 1 || idx > rev.length) return "No existe ese dato.";
+  var f = rev[idx - 1];
+  facts = facts.filter(function(x){ return x.id !== f.id; });
+  saveFacts(); renderDataCounts();
+  return "Olvidé: " + f.text.slice(0, 160) + ".";
+}
+function instruccionesResumen(){
+  var lineas = String(cfg.instructions || "").split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+  if(!lineas.length) return "No tienes instrucciones permanentes. Puedes decir «añade una instrucción:…».";
+  return "Tienes " + lineas.length + " instrucciones permanentes: " + lineas.slice(0, 5).join("; ") + ".";
+}
+function showInstructionsCard(){
+  var lineas = String(cfg.instructions || "").split("\n").map(function(x){ return x.trim(); }).filter(Boolean);
+  if(!lineas.length){ hideToolCard(); return instruccionesResumen(); }
+  showToolCard({
+    icon:"📌", title:"INSTRUCCIONES PERMANENTES", sub:lineas.length + " activas",
+    list:lineas.slice(0, 14),
+    actions:[{ label:"Borrar todas", alt:true, onClick:function(){
+      cfg.instructions = ""; saveCfg(); renderDataCounts();
+      var el = $("setInstructions"); if(el) el.value = "";
+      hideToolCard(); toast("Instrucciones borradas.", "ok");
+    }}]
+  });
+  return instruccionesResumen();
+}
+
+/* ── HABILIDADES ───────────────────────────────────────────────────────── */
+function habilidadesResumen(){
+  var list = allSkills();
+  return "Tengo " + list.length + " habilidades. " + list.slice(0, 6).map(function(s){ return s.name; }).join(", ") + ". Di «activa el modo cocina» o «usa la habilidad entrevista».";
+}
+function showSkillsCard(){
+  var list = allSkills();
+  showToolCard({
+    icon:"🧩", title:"HABILIDADES", sub:(activeSkill ? "Activa: " + (findSkill(activeSkill.id) || {}).name : "Ninguna activa"),
+    list:list.map(function(s){ return s.name + " — " + s.desc; }),
+    actions:[{ label:"Salir del modo activo", alt:true, onClick:function(){ deactivateSkill(); toast("Habilidad desactivada.", "ok"); hideToolCard(); } }]
+  });
+  return habilidadesResumen();
+}
+
+/* ── COMANDOS DE NOTAS ────────────────────────────────────────────────── */
+function notasComando(t, n){
+  var m;
+  if(/^(?:mis notas|que notas|lista de notas|cuales son mis notas|lee mis notas|muestra mis notas|ver notas|dime mis notas)$/.test(n)) return showNotesCard();
+  if((m = n.match(/^(?:busca|encuentra)\s+(?:en\s+)?mis notas\s+(.+)$/))) return buscarNotas(m[1]);
+  if(/^(?:borra|elimina|quita)\s+(?:todas?\s+)?(?:las\s+)?notas$/.test(n)){
+    if(!notes.length) return "No hay notas que borrar.";
+    return pedirConfirmacion("¿Borrar las " + notes.length + " notas?", function(){
+      lastUndo = { type:"notes-all", items:notes.slice() };
+      notes = []; saveNotes(); renderDataCounts();
+      return "Listo, borré todas las notas. Di «deshaz eso» si fue un error.";
+    });
+  }
+  if((m = n.match(/^(?:borra|elimina|quita)\s+(?:la\s+)?nota\s+(\d+|ultima|primera)$/))) return borrarNota(m[1]);
+  if(/^(?:guarda|guardar)\s+(?:eso|esto|la ultima respuesta|lo ultimo)\s+(?:como|en)\s+(?:una\s+)?nota$/.test(n)){
+    if(!lastAnswer) return "No tengo una respuesta reciente para guardar.";
+    addNote(lastAnswer);
+    return "Guardé mi última respuesta como nota.";
+  }
+  if((m = t.match(/^(?:toma(?:me)?|anota(?:me)?|apunta(?:me)?|guarda(?:me)?|agrega|crea|escribe)\s+(?:una\s+)?nota(?:\s+(?:de|que|sobre|con|:))?\s*(.+)$/i))){
+    var nota = referencia(m[1]);
+    if(nota){
+      addNote(nota);
+      return "Anotado: " + nota.slice(0, 160) + ".";
+    }
+  }
+  if((m = t.match(/^nota\s*[::]\s*(.+)$/i))){ addNote(m[1]); return "Anotado: " + m[1].slice(0, 160) + "."; }
+  if((m = t.match(/^(?:anota|apunta|escribe)\s+que\s+(.+)$/i))){ addNote(m[1]); return "Anotado: " + m[1].slice(0, 160) + "."; }
+  return null;
+}
+
+/* ── COMANDOS DE TAREAS ───────────────────────────────────────────────── */
+function completarTarea(num){
+  var p = pendientes();
+  var idx = (num === "primera" || num === "ultima") ? 1 : Number(num);
+  if(!isFinite(idx) || idx < 1 || idx > p.length) return "No existe esa tarea pendiente.";
+  var t = p[idx - 1];
+  t.done = true; t.doneAt = Date.now();
+  saveTasks(); renderDataCounts();
+  return "Tarea completada: " + t.text.slice(0, 160) + ".";
+}
+function tareasComando(t, n){
+  var m;
+  if(/^(?:mis tareas|que tareas|lista de tareas|cuales son mis tareas|tareas pendientes|ver tareas|dime mis tareas)$/.test(n)) return showTasksCard();
+  if(/^(?:borra|elimina|quita)\s+(?:todas?\s+)?(?:las\s+)?tareas$/.test(n)){
+    if(!tasks.length) return "No hay tareas que borrar.";
+    return pedirConfirmacion("¿Borrar las " + tasks.length + " tareas?", function(){
+      lastUndo = { type:"tasks-all", items:tasks.slice() };
+      tasks = []; saveTasks(); renderDataCounts();
+      return "Listo, borré todas las tareas. Di «deshaz eso» si fue un error.";
+    });
+  }
+  if((m = n.match(/^(?:termine|termine de|complete|completa|completar|marca|marcar|hecho|ya hice)\s+(?:la\s+)?tarea\s+(\d+|primera|ultima)$/))) return completarTarea(m[1]);
+  if((m = n.match(/^(?:borra|elimina|quita)\s+(?:la\s+)?tarea\s+(\d+|primera|ultima)$/))) return borrarTareaPendiente(m[1] === "ultima" ? 1 : m[1] === "primera" ? 1 : m[1]);
+  if((m = t.match(/^(?:agrega(?:me)?|agrégame|a(?:ñ|n)ade(?:me)?|a(?:ñ|n)ádeme|crea(?:me)?|créame|nueva|nuevo|pon(?:me)?)\s+(?:una\s+)?tarea(?:\s+(?:de|para|que|con|:))?\s*(.+)$/i))){
+    addTask(m[1].trim());
+    return "Tarea agregada: " + m[1].trim().slice(0, 160) + ".";
+  }
+  if((m = t.match(/^tarea\s*[::]\s*(.+)$/i))){ addTask(m[1]); return "Tarea agregada: " + m[1].slice(0, 160) + "."; }
+  if((m = t.match(/^(?:apunta|anota)\s+en\s+(?:mis\s+)?tareas?\s+(.+)$/i))){ addTask(m[1]); return "Tarea agregada: " + m[1].slice(0, 160) + "."; }
+  if((m = t.match(/^(?:tengo pendiente|pendiente)\s*[::]?\s+(.+)$/i))){ addTask(m[1]); return "Tarea agregada: " + m[1].slice(0, 160) + "."; }
+  return null;
+}
+
+/* ── COMANDOS DE MEMORIA PERSONAL ─────────────────────────────────────── */
+function datosComando(t, n){
+  var m;
+  if(/^(?:que sabes de mi|que recuerdas de mi|mis datos|mis datos personales|que datos tienes|lista mis datos|ver mis datos)$/.test(n)) return showFactsCard();
+  if(/^(?:olvida|borra|elimina)\s+(?:todo\s+)?(?:lo que sabes de mi|mis datos|todos mis datos|mis datos personales)$/.test(n)){
+    if(!facts.length) return "No tengo datos personales tuyos.";
+    return pedirConfirmacion("¿Borrar los " + facts.length + " datos personales que guardo de ti?", function(){
+      lastUndo = { type:"facts-all", items:facts.slice() };
+      facts = []; saveFacts(); renderDataCounts();
+      return "Listo, olvidé todos tus datos personales.";
+    });
+  }
+  if((m = n.match(/^(?:olvida|borra|elimina)\s+(?:de tu memoria\s+)?(?:el\s+)?dato\s+(\d+)$/))) return olvidarDato(m[1]);
+  if((m = n.match(/^(?:olvida|borra de tu memoria|elimina de tu memoria|olvidate de)\s+(?:que\s+|lo de\s+|lo que sabes de\s+)?(.+)$/))){
+    var q = m[1].trim();
+    if(q && !/^(todo|todos|mis datos)$/.test(q)){
+      var cuantos = forgetFacts(q);
+      if(cuantos) return "Olvidé " + cuantos + (cuantos === 1 ? " dato relacionado." : " datos relacionados.");
+      return "No encontré nada guardado sobre eso.";
+    }
+  }
+  if((m = t.match(/^(?:recuerda|ten presente|ten en cuenta|no olvides|memoriza|aprende|guarda en tu memoria)(?:\s+que)?\s+(.{3,})$/i))){
+    var r = addFact(m[1]);
+    if(!r) return "No pude guardar eso.";
+    return r.instruction ? "Guardé esa instrucción permanente." : "Lo recordaré: " + m[1].trim().slice(0, 160) + ".";
+  }
+  return null;
+}
+
+/* ── COMANDOS DE INSTRUCCIONES ────────────────────────────────────────── */
+function instruccionesComando(t, n){
+  var m;
+  if(/^(?:mis instrucciones|que instrucciones tienes|muestra mis instrucciones|lista mis instrucciones|ver instrucciones)$/.test(n)) return showInstructionsCard();
+  if(/^(?:borra|elimina|quita)\s+(?:todas?\s+)?(?:las\s+)?instrucciones$/.test(n)){
+    if(!cfg.instructions) return "No tienes instrucciones permanentes.";
+    return pedirConfirmacion("¿Borrar todas tus instrucciones permanentes?", function(){
+      cfg.instructions = ""; saveCfg(); renderDataCounts();
+      var el = $("setInstructions"); if(el) el.value = "";
+      return "Listo, borré las instrucciones permanentes.";
+    });
+  }
+  if((m = t.match(/^(?:a(?:ñ|n)ade(?:me)?|agrega(?:me)?|pon(?:me)?|crea(?:me)?)\s+(?:una\s+)?instrucci(?:ó|o)n(?:\s+(?:permanente|de comportamiento))?\s*[::]?\s*(.+)$/i))){
+    addInstruction(m[1]);
+    return "Instrucción permanente añadida.";
+  }
+  if((m = t.match(/^a partir de ahora\s+(.+)$/i)) || (m = t.match(/^de ahora en adelante\s+(.+)$/i)) || (m = t.match(/^desde ahora\s+(.+)$/i))){
+    addInstruction(m[1]);
+    return "Entendido. Lo tendré en cuenta siempre.";
+  }
+  return null;
+}
+
+/* ── COMANDOS DE HABILIDADES ───────────────────────────────────────────── */
+function habilidadesComando(t, n){
+  var m;
+  if(/^(?:que habilidades|habilidades disponibles|lista de habilidades|que habilidades tienes|ver habilidades)$/.test(n)) return showSkillsCard();
+  if(/^(?:desactiva|sal(?:i|ir|te)?|apaga|quita|termina)\s+(?:(?:de|del)\s+)?(?:el\s+|la\s+)?(?:modo|habilidad)(?:\s+.+)?$/.test(n)){
+    if(deactivateSkill()) return "Salí del modo activo.";
+    return "No hay ninguna habilidad activa.";
+  }
+  if((m = t.match(/^(?:activa|usa|entra en|inicia|quiero)\s+(?:el\s+|la\s+)?(?:modo|habilidad)\s+(.+)$/i))){
+    var s = findSkill(m[1]);
+    if(s){ activateSkill(s.id); return "Habilidad activa: " + s.name + ". " + s.desc + "."; }
+  }
+  if((m = t.match(/^modo\s+([a-záéíóúüñ]+)$/i))){
+    var s2 = findSkill(m[1]);
+    if(s2){ activateSkill(s2.id); return "Habilidad activa: " + s2.name + ". " + s2.desc + "."; }
+  }
+  return null;
+}
+
+/* ── TEMPORIZADORES ────────────────────────────────────────────────────── */
+function durTexto(ms){
+  var s = Math.max(1, Math.round(ms / 1000));
+  if(s < 60) return s + (s === 1 ? " segundo" : " segundos");
+  var min = Math.floor(s / 60), r = s % 60;
+  if(min < 60){
+    var out = min + (min === 1 ? " minuto" : " minutos");
+    if(r) out += " y " + r + (r === 1 ? " segundo" : " segundos");
+    return out;
+  }
+  var h = Math.floor(min / 60); min = min % 60;
+  var o2 = h + (h === 1 ? " hora" : " horas");
+  if(min) o2 += " y " + min + (min === 1 ? " minuto" : " minutos");
+  return o2;
+}
+function timerLabel(t){
+  var m = t.match(/\bpara\s+(.+)$/i);
+  if(m && m[1].trim()) return m[1].trim().replace(/^(el|la|los|las)\s+/i, "").replace(/[.?!]+$/, "").slice(0, 80);
+  var label = t
+    .replace(/^.*?(temporizador|timer)\s*(de\s*)?/i, "")
+    .replace(/^.*?\b(avísame|avisame|recuérdame|recuerdame)\s+en\s+/i, "")
+    .replace(/\d+(?:[.,]\d+)?\s*(segundos?|segs?|minutos?|mins?|horas?|hrs?)/gi, "")
+    .replace(/\b(por favor|de|en|un|una|el|la)\b/gi, " ")
+    .replace(/\s+/g, " ").trim();
+  if(!label || label.length < 2) label = "Temporizador";
+  return label.slice(0, 80);
+}
+function temporizadorComando(t, n){
+  if(/^(?:que temporizadores|cuales son mis temporizadores|cuanto (?:falta|queda)|tiempo restante|temporizadores activos|mis temporizadores)$/.test(n)){
+    var act = timers.filter(function(x){ return x.end > Date.now(); });
+    if(!act.length) return "No hay temporizadores activos.";
+    act.sort(function(a,b){ return a.end - b.end; });
+    return "Tienes " + act.length + ": " + act.slice(0, 4).map(function(x){ return x.label + " con " + fmtDur(x.end - Date.now()) + " restantes"; }).join("; ") + ".";
+  }
+  if(/^(?:cancela|borra|elimina|quita|para)\s+(?:todos?\s+)?(?:los\s+|el\s+)?temporizador(?:es)?$/.test(n)){
+    if(!timers.length) return "No hay temporizadores activos.";
+    timers = []; saveTimers(); updateTimerChip();
+    return "Cancelé los temporizadores.";
+  }
+  if(/pausa.*temporizador/.test(n)) return "No puedo pausar un temporizador, pero puedo cancelarlo si me lo pides.";
+  var ms = parseDuration(n);
+  var esTimer = /temporizador|\btimer\b|avisame en|avísame en|recuerdame en|recuérdame en|dentro de/.test(n);
+  if(ms && esTimer){
+    var label = timerLabel(t);
+    addTimer(ms, label);
+    return "Temporizador de " + durTexto(ms) + " puesto" + (label !== "Temporizador" ? ": " + label : "") + ".";
+  }
+  return null;
+}
+
+/* ── UTILIDADES NUMÉRICAS Y DE COINCIDENCIA ───────────────────────────── */
+function fmtNum(x, dec){
+  if(!isFinite(x)) return "—";
+  var d = dec == null ? (Math.abs(x) >= 1000 ? 2 : Math.abs(x) < 1 ? 4 : 2) : dec;
+  try{ return new Intl.NumberFormat("es-MX", { maximumFractionDigits:d }).format(x); }
+  catch(e){ return String(Math.round(x * 100) / 100); }
+}
+function matchAliasList(text, list){
+  var found = [];
+  list.forEach(function(item){
+    var re = new RegExp("(^|\\s)" + escapeRe(item.key).replace(/\s+/g, "\\s+") + "(?=\\s|$)", "g");
+    var m;
+    while((m = re.exec(text))){
+      found.push({ key:item.key, item:item, index:m.index + m[1].length });
+      if(re.lastIndex === m.index) re.lastIndex++;
+    }
+  });
+  found.sort(function(a, b){ return a.index - b.index || b.key.length - a.key.length; });
+  var res = [];
+  found.forEach(function(x){
+    var dentro = res.some(function(y){ return x.index >= y.index && x.index + x.key.length <= y.index + y.key.length; });
+    if(!dentro) res.push(x);
+  });
+  return res;
+}
+function separatorAt(text){
+  var m = text.match(/\s(?:a|al|en)\s/);
+  return m ? m.index : -1;
+}
+
+/* ── DIVISAS ───────────────────────────────────────────────────────────── */
+var CUR_KEYS = [
+  ["dolar","USD"],["dolares","USD"],["usd","USD"],["dolar americano","USD"],["dolares americanos","USD"],
+  ["peso mexicano","MXN"],["pesos mexicanos","MXN"],["mxn","MXN"],["peso","MXN"],["pesos","MXN"],
+  ["peso argentino","ARS"],["pesos argentinos","ARS"],["ars","ARS"],
+  ["peso colombiano","COP"],["pesos colombianos","COP"],["cop","COP"],
+  ["peso chileno","CLP"],["pesos chilenos","CLP"],["clp","CLP"],
+  ["peso uruguayo","UYU"],["pesos uruguayos","UYU"],["uyu","UYU"],
+  ["peso dominicano","DOP"],["pesos dominicanos","DOP"],["dop","DOP"],
+  ["euro","EUR"],["euros","EUR"],["eur","EUR"],
+  ["libra esterlina","GBP"],["libras esterlinas","GBP"],["libra","GBP"],["libras","GBP"],["gbp","GBP"],
+  ["yen","JPY"],["yenes","JPY"],["jpy","JPY"],
+  ["real","BRL"],["reales","BRL"],["brl","BRL"],
+  ["sol","PEN"],["soles","PEN"],["pen","PEN"],
+  ["bolivar","VES"],["bolivares","VES"],["ves","VES"],
+  ["quetzal","GTQ"],["quetzales","GTQ"],["gtq","GTQ"],
+  ["lempira","HNL"],["lempiras","HNL"],["hnl","HNL"],
+  ["colon","CRC"],["colones","CRC"],["crc","CRC"],
+  ["cordoba","NIO"],["cordobas","NIO"],["nio","NIO"],
+  ["balboa","PAB"],["balboas","PAB"],["pab","PAB"],
+  ["guarani","PYG"],["guaranies","PYG"],["pyg","PYG"],
+  ["franco suizo","CHF"],["francos suizos","CHF"],["chf","CHF"],
+  ["dolar canadiense","CAD"],["dolares canadienses","CAD"],["cad","CAD"],
+  ["dolar australiano","AUD"],["dolares australianos","AUD"],["aud","AUD"],
+  ["yuan","CNY"],["yuanes","CNY"],["renminbi","CNY"],["cny","CNY"],
+  ["rupia","INR"],["rupias","INR"],["inr","INR"],
+  ["rublo","RUB"],["rublos","RUB"],["rub","RUB"],
+  ["won","KRW"],["wones","KRW"],["krw","KRW"],
+  ["dirham","AED"],["dirhams","AED"],["aed","AED"],
+  ["shekel","ILS"],["shekels","ILS"],["ils","ILS"],
+  ["lira","TRY"],["liras","TRY"],["try","TRY"],
+  ["rand","ZAR"],["rands","ZAR"],["zar","ZAR"],
+  ["zloty","PLN"],["zlotys","PLN"],["pln","PLN"]
+].map(function(x){ return { key:x[0], code:x[1] }; });
+var CUR_NAMES = {
+  USD:["dólar","dólares"], MXN:["peso mexicano","pesos mexicanos"], EUR:["euro","euros"],
+  GBP:["libra esterlina","libras esterlinas"], JPY:["yen","yenes"], BRL:["real","reales"],
+  PEN:["sol","soles"], ARS:["peso argentino","pesos argentinos"], COP:["peso colombiano","pesos colombianos"],
+  CLP:["peso chileno","pesos chilenos"], UYU:["peso uruguayo","pesos uruguayos"], DOP:["peso dominicano","pesos dominicanos"],
+  VES:["bolívar","bolívares"], GTQ:["quetzal","quetzales"], HNL:["lempira","lempiras"], CRC:["colón","colones"],
+  NIO:["córdoba","córdobas"], PAB:["balboa","balboas"], PYG:["guaraní","guaraníes"], CHF:["franco suizo","francos suizos"],
+  CAD:["dólar canadiense","dólares canadienses"], AUD:["dólar australiano","dólares australianos"], CNY:["yuan","yuanes"],
+  INR:["rupia","rupias"], RUB:["rublo","rublos"], KRW:["won","wones"], AED:["dirham","dirhams"],
+  ILS:["shekel","shekels"], TRY:["lira","liras"], ZAR:["rand","rands"], PLN:["zloty","zlotys"]
+};
+function curName(code, n){
+  var pair = CUR_NAMES[code] || [code, code];
+  return (Math.abs(Number(n) || 0) === 1) ? pair[0] : pair[1];
+}
+function parseCurrency(text){
+  var n = norm(text);
+  var ms = matchAliasList(n, CUR_KEYS);
+  if(ms.length < 2) return null;
+  var sep = separatorAt(n), from = null, to = null;
+  if(sep >= 0){
+    var before = ms.filter(function(x){ return x.index < sep; });
+    var after = ms.filter(function(x){ return x.index > sep; });
+    if(before.length) from = before[before.length - 1];
+    if(after.length) to = after[0];
+  }
+  if(!from || !to){ from = from || ms[0]; to = to || ms[1]; }
+  if(!from || !to || from.item.code === to.item.code) return null;
+  var num = n.slice(0, from.index).match(/(\d+(?:[.,]\d+)?)\s*$/) || n.match(/(\d+(?:[.,]\d+)?)/);
+  var amount = num ? parseFloat(num[1].replace(",", ".")) : 1;
+  if(!isFinite(amount) || amount <= 0) amount = 1;
+  return { amount:amount, from:from.item.code, to:to.item.code };
+}
+function getRates(base){
+  var now = Date.now();
+  if(ratesCache && ratesCache.base === base && (now - ratesCache.at) < 30 * 60 * 1000){
+    return Promise.resolve(ratesCache.rates);
+  }
+  return fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(base), { cache:"no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(!j || j.result !== "success" || !j.rates) throw new Error("sin tasas de cambio");
+      ratesCache = { base:base, rates:j.rates, at:now, updated:j.time_last_update_utc || "" };
+      saveJSON(RATES_KEY, ratesCache);
+      return j.rates;
+    });
+}
+function convertirMoneda(p){
+  var amt = p.amount || 1;
+  setState("thinking", "Consultando el tipo de cambio…");
+  mantenerEscucha();
+  return getRates(p.from).then(function(rates){
+    var rate = rates[p.to];
+    if(!rate) throw new Error("moneda no disponible");
+    var val = amt * rate;
+    var res = fmtNum(val, 2);
+    var uno = amt === 1 ? "equivale" : "equivalen";
+    showToolCard({
+      icon:"💱",
+      title:"CAMBIO DE DIVISA",
+      sub:fmtNum(amt, 2) + " " + curName(p.from, amt) + " → " + curName(p.to, val),
+      body:res + " " + curName(p.to, val) + "\n\n1 " + p.from + " = " + fmtNum(rate, 4) + " " + p.to +
+        (ratesCache && ratesCache.updated ? "\nActualizado: " + ratesCache.updated : "")
+    });
+    return fmtNum(amt, 2) + " " + curName(p.from, amt) + " " + uno + " a " + res + " " + curName(p.to, val) +
+      ". El tipo de cambio es " + fmtNum(rate, 4) + " " + p.to + " por " + p.from + ".";
+  }).catch(function(e){
+    log("Divisas: " + ((e && e.message) || e));
+    return "No pude consultar el tipo de cambio ahora mismo. Inténtalo de nuevo en un momento.";
+  });
+}
+
+/* ── UNIDADES ──────────────────────────────────────────────────────────── */
+var UNITS = [];
+function U(key, cat, id, factor){ UNITS.push({ key:key, cat:cat, id:id, factor:factor }); }
+U("milimetro","longitud","mm",0.001); U("milimetros","longitud","mm",0.001);
+U("centimetro","longitud","cm",0.01); U("centimetros","longitud","cm",0.01);
+U("metro","longitud","m",1); U("metros","longitud","m",1);
+U("kilometro","longitud","km",1000); U("kilometros","longitud","km",1000);
+U("milla","longitud","mi",1609.344); U("millas","longitud","mi",1609.344);
+U("pie","longitud","ft",0.3048); U("pies","longitud","ft",0.3048);
+U("pulgada","longitud","in",0.0254); U("pulgadas","longitud","in",0.0254);
+U("yarda","longitud","yd",0.9144); U("yardas","longitud","yd",0.9144);
+U("milla nautica","longitud","nmi",1852); U("millas nauticas","longitud","nmi",1852);
+U("miligramo","masa","mg",0.001); U("miligramos","masa","mg",0.001);
+U("gramo","masa","g",1); U("gramos","masa","g",1);
+U("kilogramo","masa","kg",1000); U("kilogramos","masa","kg",1000); U("kilo","masa","kg",1000); U("kilos","masa","kg",1000);
+U("libra","masa","lb",453.59237); U("libras","masa","lb",453.59237);
+U("onza","masa","oz",28.349523); U("onzas","masa","oz",28.349523);
+U("tonelada","masa","t",1000000); U("toneladas","masa","t",1000000);
+U("mililitro","volumen","ml",0.001); U("mililitros","volumen","ml",0.001);
+U("litro","volumen","l",1); U("litros","volumen","l",1);
+U("galon","volumen","gal",3.785411784); U("galones","volumen","gal",3.785411784);
+U("taza","volumen","cup",0.2365882365); U("tazas","volumen","cup",0.2365882365);
+U("cucharada","volumen","tbsp",0.0147867648); U("cucharadas","volumen","tbsp",0.0147867648);
+U("cucharadita","volumen","tsp",0.00492892159); U("cucharaditas","volumen","tsp",0.00492892159);
+U("onza liquida","volumen","floz",0.0295735296); U("onzas liquidas","volumen","floz",0.0295735296);
+U("kilometro por hora","velocidad","kmh",0.277777778); U("kilometros por hora","velocidad","kmh",0.277777778); U("km h","velocidad","kmh",0.277777778);
+U("milla por hora","velocidad","mph",0.44704); U("millas por hora","velocidad","mph",0.44704); U("mph","velocidad","mph",0.44704);
+U("metro por segundo","velocidad","ms",1); U("metros por segundo","velocidad","ms",1); U("m s","velocidad","ms",1);
+U("nudo","velocidad","knot",0.514444444); U("nudos","velocidad","knot",0.514444444);
+U("byte","datos","b",1); U("bytes","datos","b",1);
+U("kilobyte","datos","kb",1024); U("kilobytes","datos","kb",1024); U("kb","datos","kb",1024);
+U("megabyte","datos","mb",1048576); U("megabytes","datos","mb",1048576); U("mb","datos","mb",1048576);
+U("gigabyte","datos","gb",1073741824); U("gigabytes","datos","gb",1073741824); U("gb","datos","gb",1073741824);
+U("terabyte","datos","tb",1099511627776); U("terabytes","datos","tb",1099511627776); U("tb","datos","tb",1099511627776);
+U("segundo","tiempo","s",1); U("segundos","tiempo","s",1);
+U("minuto","tiempo","min",60); U("minutos","tiempo","min",60);
+U("hora","tiempo","h",3600); U("horas","tiempo","h",3600);
+U("dia","tiempo","d",86400); U("dias","tiempo","d",86400);
+U("semana","tiempo","wk",604800); U("semanas","tiempo","wk",604800);
+U("celsius","temp","c",1); U("centigrados","temp","c",1); U("grados celsius","temp","c",1); U("grados centigrados","temp","c",1);
+U("fahrenheit","temp","f",1); U("grados fahrenheit","temp","f",1);
+U("kelvin","temp","k",1); U("grados kelvin","temp","k",1);
+var UNIT_NAMES = {
+  mm:["milímetro","milímetros"], cm:["centímetro","centímetros"], m:["metro","metros"], km:["kilómetro","kilómetros"],
+  mi:["milla","millas"], ft:["pie","pies"], in:["pulgada","pulgadas"], yd:["yarda","yardas"], nmi:["milla náutica","millas náuticas"],
+  mg:["miligramo","miligramos"], g:["gramo","gramos"], kg:["kilogramo","kilogramos"], lb:["libra","libras"], oz:["onza","onzas"], t:["tonelada","toneladas"],
+  ml:["mililitro","mililitros"], l:["litro","litros"], gal:["galón","galones"], cup:["taza","tazas"], tbsp:["cucharada","cucharadas"], tsp:["cucharadita","cucharaditas"], floz:["onza líquida","onzas líquidas"],
+  kmh:["kilómetro por hora","kilómetros por hora"], mph:["milla por hora","millas por hora"], ms:["metro por segundo","metros por segundo"], knot:["nudo","nudos"],
+  b:["byte","bytes"], kb:["kilobyte","kilobytes"], mb:["megabyte","megabytes"], gb:["gigabyte","gigabytes"], tb:["terabyte","terabytes"],
+  s:["segundo","segundos"], min:["minuto","minutos"], h:["hora","horas"], d:["día","días"], wk:["semana","semanas"],
+  c:["grado Celsius","grados Celsius"], f:["grado Fahrenheit","grados Fahrenheit"], k:["kelvin","kelvin"]
+};
+function unitName(id, n){
+  var p = UNIT_NAMES[id] || [id, id];
+  return Math.abs(Number(n) || 0) === 1 ? p[0] : p[1];
+}
+function parseUnit(text){
+  var n = norm(text);
+  var ms = matchAliasList(n, UNITS);
+  if(ms.length < 2) return null;
+  var sep = separatorAt(n), from = null, to = null;
+  if(sep >= 0){
+    var before = ms.filter(function(x){ return x.index < sep; });
+    var after = ms.filter(function(x){ return x.index > sep; });
+    if(before.length) from = before[before.length - 1];
+    if(after.length) to = after[0];
+  }
+  if(!from || !to){ from = from || ms[0]; to = to || ms[1]; }
+  if(!from || !to || from.item.cat !== to.item.cat || from.item.id === to.item.id) return null;
+  var nums = n.slice(0, from.index).match(/-?\d+(?:[.,]\d+)?/g) || n.match(/-?\d+(?:[.,]\d+)?/g);
+  var val = nums && nums.length ? parseFloat(nums[nums.length - 1].replace(",", ".")) : 1;
+  if(!isFinite(val)) val = 1;
+  return { value:val, from:from.item, to:to.item };
+}
+function convertirUnidad(p){
+  var from = p.from, to = p.to, val = p.value;
+  var res;
+  if(from.cat === "temp"){
+    var c = from.id === "c" ? val : from.id === "f" ? (val - 32) * 5 / 9 : val - 273.15;
+    res = to.id === "c" ? c : to.id === "f" ? c * 9 / 5 + 32 : c + 273.15;
+  } else {
+    res = val * from.factor / to.factor;
+  }
+  var dec = Math.abs(res) >= 100 ? 2 : Math.abs(res) < 1 ? 4 : 3;
+  var resTxt = fmtNum(res, dec);
+  showToolCard({
+    icon:"📐",
+    title:"CONVERSIÓN",
+    sub:fmtNum(val, 3) + " " + unitName(from.id, val) + " → " + unitName(to.id, res),
+    body:resTxt + " " + unitName(to.id, res)
+  });
+  return fmtNum(val, 3) + " " + unitName(from.id, val) + " son " + resTxt + " " + unitName(to.id, res) + ".";
+}
+
+/* ── CÁLCULO LOCAL SEGURO ──────────────────────────────────────────────── */
+function evalMath(src){
+  var i = 0;
+  function ws(){ while(src.charAt(i) === " ") i++; }
+  function num(){
+    ws();
+    var st = i;
+    while(/[0-9.]/.test(src.charAt(i))) i++;
+    if(st === i) throw new Error("expresión inválida");
+    var v = parseFloat(src.slice(st, i));
+    if(!isFinite(v)) throw new Error("número inválido");
+    return v;
+  }
+  function factor(){
+    ws();
+    if(src.charAt(i) === "+"){ i++; return factor(); }
+    if(src.charAt(i) === "-"){ i++; return -factor(); }
+    if(src.charAt(i) === "("){
+      i++;
+      var v = expr();
+      ws();
+      if(src.charAt(i) !== ")") throw new Error("paréntesis sin cerrar");
+      i++;
+      return v;
+    }
+    return num();
+  }
+  function power(){
+    var v = factor();
+    ws();
+    if(src.charAt(i) === "^"){ i++; return Math.pow(v, power()); }
+    return v;
+  }
+  function term(){
+    var v = power();
+    for(;;){
+      ws();
+      var c = src.charAt(i);
+      if(c === "*"){ i++; v *= power(); }
+      else if(c === "/"){ i++; v /= power(); }
+      else if(c === "%"){ i++; v %= power(); }
+      else break;
+    }
+    return v;
+  }
+  function expr(){
+    var v = term();
+    for(;;){
+      ws();
+      var c = src.charAt(i);
+      if(c === "+"){ i++; v += term(); }
+      else if(c === "-"){ i++; v -= term(); }
+      else break;
+    }
+    return v;
+  }
+  var r = expr();
+  ws();
+  if(i < src.length) throw new Error("sobra texto");
+  if(!isFinite(r)) throw new Error("resultado no finito");
+  return r;
+}
+function mathCommand(texto){
+  var s = soft(texto);
+  var m, val;
+  if((m = s.match(/^cuanto (?:es|son|vale|da) ([\d.,]+) ?% de ([\d.,]+)$/)) || (m = s.match(/^([\d.,]+) ?% de ([\d.,]+)$/)) || (m = s.match(/^([\d.,]+) por ciento de ([\d.,]+)$/))){
+    val = parseFloat(m[1].replace(",", ".")) / 100 * parseFloat(m[2].replace(",", "."));
+    showToolCard({ icon:"🧮", title:"CÁLCULO", sub:m[1] + "% de " + m[2], body:fmtNum(val, 4) });
+    return "El " + m[1] + " por ciento de " + m[2] + " es " + fmtNum(val, 4) + ".";
+  }
+  if((m = s.match(/^(?:descuento|rebaja) del ([\d.,]+) (?:%|por ciento) (?:de|en) ([\d.,]+)$/))){
+    var pct = parseFloat(m[1].replace(",", ".")), base = parseFloat(m[2].replace(",", "."));
+    var off = base * pct / 100, fin = base - off;
+    showToolCard({ icon:"🧮", title:"DESCUENTO", sub:pct + "% de " + m[2], body:"Descuento: " + fmtNum(off, 2) + "\nTotal: " + fmtNum(fin, 2) });
+    return "Con " + pct + " por ciento de descuento sobre " + m[2] + ", ahorras " + fmtNum(off, 2) + " y pagas " + fmtNum(fin, 2) + ".";
+  }
+  if((m = s.match(/^raiz cuadrada de ([\d.,]+)$/))){
+    val = Math.sqrt(parseFloat(m[1].replace(",", ".")));
+    return "La raíz cuadrada de " + m[1] + " es " + fmtNum(val, 6) + ".";
+  }
+  if((m = s.match(/^([\d.,]+) al cuadrado$/))){
+    val = Math.pow(parseFloat(m[1].replace(",", ".")), 2);
+    return m[1] + " al cuadrado es " + fmtNum(val, 6) + ".";
+  }
+  if((m = s.match(/^([\d.,]+) elevado a ([\d.,]+)$/))){
+    val = Math.pow(parseFloat(m[1].replace(",", ".")), parseFloat(m[2].replace(",", ".")));
+    return m[1] + " elevado a " + m[2] + " es " + fmtNum(val, 6) + ".";
+  }
+  if((m = s.match(/^promedio de (.+)$/))){
+    var nums = (m[1].replace(/ y /g, " ").match(/-?\d+(?:[.,]\d+)?/g) || []).map(function(x){ return parseFloat(x.replace(",", ".")); });
+    if(nums.length){
+      val = nums.reduce(function(a,b){ return a + b; }, 0) / nums.length;
+      return "El promedio es " + fmtNum(val, 4) + ".";
+    }
+  }
+  if((m = s.match(/^(?:cuanto (?:es|son|vale|da)|calcula(?:me)?|resuelve|el resultado de)\s+(.+)$/)) || (m = s.match(/^([\d\s.,+\-*/^()%]+)$/))){
+    var e = m[1]
+      .replace(/,/g, ".")
+      .replace(/\bpor ciento de\b/g, "% de")
+      .replace(/\bmultiplicado por\b/g, "*")
+      .replace(/\bdividido (?:por|entre)\b/g, "/")
+      .replace(/\belevado a\b/g, "^")
+      .replace(/\bal cuadrado\b/g, "^2")
+      .replace(/\bmas\b/g, "+")
+      .replace(/\bmenos\b/g, "-")
+      .replace(/\bpor\b/g, "*")
+      .replace(/\bentre\b/g, "/")
+      .replace(/[x×]/g, "*")
+      .replace(/÷/g, "/")
+      .replace(/−/g, "-")
+      .replace(/[^0-9.+\-*/^()% ]/g, "")
+      .replace(/\s+/g, "");
+    if(e && /[+\-*/^%]/.test(e)){
+      try{
+        val = evalMath(e);
+        showToolCard({ icon:"🧮", title:"CÁLCULO", sub:e.replace(/\*/g, " × ").replace(/\//g, " ÷ "), body:fmtNum(val, 6) });
+        return "El resultado es " + fmtNum(val, 6) + ".";
+      }catch(err){ return null; }
+    }
+  }
+  return null;
+}
+
+/* ── VISIÓN: CÁMARA, GALERÍA, OCR Y MODELO ────────────────────────────── */
+function loadScript(src){
+  return new Promise(function(resolve, reject){
+    var s = document.createElement("script");
+    s.src = src; s.async = true;
+    s.onload = function(){ resolve(); };
+    s.onerror = function(){ reject(new Error("No se pudo cargar " + src)); };
+    document.head.appendChild(s);
+  });
+}
+var tesseractPromise = null;
+function ensureTesseract(){
+  if(window.Tesseract) return Promise.resolve(window.Tesseract);
+  if(tesseractPromise) return tesseractPromise;
+  tesseractPromise = loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js").then(function(){
+    if(!window.Tesseract) throw new Error("OCR no disponible");
+    return window.Tesseract;
+  });
+  return tesseractPromise;
+}
+function ocrDataUrl(dataUrl, lang){
+  return ensureTesseract().then(function(T){
+    return T.recognize(dataUrl, lang || cfg.ocrLang || "spa", {
+      langPath:"https://tessdata.projectnaptha.com/4.0.0",
+      logger:function(m){
+        if(m && m.status) toolCardUpdate("OCR: " + m.status + (m.progress != null ? " " + Math.round(m.progress * 100) + "%" : ""), null);
+      }
+    }).then(function(r){ return (r && r.data && r.data.text) || ""; });
+  });
+}
+function downscaleDataUrl(dataUrl, maxSide){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    img.onload = function(){
+      try{
+        var w = img.width, h = img.height;
+        var sc = Math.min(1, (maxSide || 1024) / Math.max(w, h));
+        var c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w * sc));
+        c.height = Math.max(1, Math.round(h * sc));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      }catch(e){ reject(e); }
+    };
+    img.onerror = function(){ reject(new Error("imagen ilegible")); };
+    img.src = dataUrl;
+  });
+}
+function apiVision(dataUrl, pregunta){
+  return downscaleDataUrl(dataUrl, 1024).then(function(small){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 50000);
+    return fetch(proxyBase() + "/", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body:JSON.stringify({
+        model:cfg.visionModel,
+        messages:[
+          { role:"system", content:"Eres los ojos de Viernes, una asistente personal. Describe y analiza la imagen con precisión, sin inventar. Si algo no se distingue, dilo. Responde en español natural, sin markdown, en dos a cinco frases." },
+          { role:"user", content:[
+            { type:"text", text:pregunta || "Describe lo que ves y dime lo importante." },
+            { type:"image_url", image_url:{ url:small } }
+          ]}
+        ],
+        temperature:0.3,
+        max_tokens:800
+      }),
+      signal:ctrl ? ctrl.signal : undefined
+    }).then(function(r){
+      if(!r.ok) return r.text().then(function(tt){ throw new Error("HTTP " + r.status + (tt ? " · " + tt.slice(0, 120) : "")); });
+      return r.json();
+    }).then(function(j){
+      clearTimeout(timer);
+      var c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      c = String(c || "").trim();
+      if(!c) throw new Error("respuesta de visión vacía");
+      return c;
+    }).catch(function(e){ clearTimeout(timer); throw e; });
+  });
+}
+function ocrYResponder(dataUrl, pregunta, falloVision){
+  return ocrDataUrl(dataUrl, cfg.ocrLang || "spa").then(function(texto){
+    var txt = String(texto || "").trim();
+    if(!txt){
+      if(falloVision) return "No pude analizar la imagen con el modelo de visión configurado y tampoco encontré texto legible. Revisa el nombre del modelo en Herramientas.";
+      return "No encontré texto legible en la imagen. Puedo leer documentos, carteles y códigos QR; para reconocer objetos o personas, configura un modelo de visión en Herramientas.";
+    }
+    if(/(lee|leer|escanea|escanear|transcribe|transcribir|que dice|texto|documento)/.test(norm(pregunta || ""))){
+      return "Esto dice: " + txt.slice(0, 1800);
+    }
+    return apiChat([
+      { role:"system", content:"Eres Viernes. El usuario apuntó la cámara y un OCR leyó este texto de la imagen. Interpreta con cuidado, sin inventar lo que no aparece. Responde en español natural, sin markdown, en dos a cuatro frases." },
+      { role:"user", content:"Pregunta del usuario: " + (pregunta || "¿Qué es esto?") + "\n\nTexto detectado por OCR:\n" + txt.slice(0, 3000) }
+    ], { temperature:0.4, max_tokens:900 }).catch(function(){
+      return "Esto dice: " + txt.slice(0, 1800);
+    });
+  });
+}
+function analizarImagen(dataUrl, pregunta){
+  if(!cfg.visionModel && !can("ocr")) return Promise.resolve("Leer texto de imágenes está desactivado en los permisos de Herramientas.");
+  if(cfg.visionModel){
+    return apiVision(dataUrl, pregunta).catch(function(e){
+      log("Visión falló: " + ((e && e.message) || e) + " · usando OCR");
+      return ocrYResponder(dataUrl, pregunta, true);
+    });
+  }
+  return ocrYResponder(dataUrl, pregunta, false);
+}
+function analizarCaptura(dataUrl, pregunta){
+  setState("thinking", "Mirando…");
+  mantenerEscucha();
+  showToolCard({ icon:"👁", title:"VISIÓN", sub:"Analizando la imagen…", image:dataUrl });
+  return analizarImagen(dataUrl, pregunta).then(function(res){
+    recordAnswer(pregunta || "Mira esto", res);
+    showToolCard({
+      icon:"👁", title:"VISIÓN", sub:String(pregunta || "Resultado").slice(0, 160), body:res, image:dataUrl,
+      actions:[
+        { label:"Guardar como nota", onClick:function(){ addNote(res); toast("Guardado como nota.", "ok"); } },
+        { label:"Copiar", alt:true, onClick:function(){ copiarTexto(res).then(function(){ toast("Copiado.", "ok"); }).catch(function(){ toast("No pude copiar.", "warn"); }); } }
+      ]
+    });
+    return decir(res);
+  }).catch(function(e){
+    log("Visión: " + ((e && e.message) || e));
+    var msg = "No pude analizar la imagen. " + ((e && e.message) ? e.message : "");
+    toolCardUpdate("Error", msg);
+    return decir(msg);
+  });
+}
+function iniciarCamara(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("cámara no disponible"));
+  if(camStream){
+    try{ camStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    camStream = null;
+  }
+  return navigator.mediaDevices.getUserMedia({
+    video:{ facingMode:camFacing, width:{ ideal:1280 }, height:{ ideal:720 } },
+    audio:false
+  }).then(function(stream){
+    camStream = stream;
+    var v = $("camVideo");
+    if(v){ v.srcObject = stream; try{ v.play(); }catch(e){} }
+    return stream;
+  });
+}
+function abrirCamara(intent){
+  if(!can("camera")) return "La cámara está desactivada en los permisos de Herramientas.";
+  camIntent = intent || "Describe lo que ves y dime lo importante.";
+  var modal = $("camModal");
+  if(modal) modal.classList.add("open");
+  var hint = $("camHint");
+  if(hint) hint.textContent = camIntent;
+  iniciarCamara().catch(function(e){
+    log("Cámara: " + ((e && e.message) || e));
+    toast("No pude abrir la cámara. " + ((e && e.message) || ""), "warn", 5000);
+  });
+  return "Apunta la cámara y toca «Capturar y analizar».";
+}
+function cerrarCamara(){
+  if(camStream){
+    try{ camStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    camStream = null;
+  }
+  var v = $("camVideo");
+  if(v){ try{ v.srcObject = null; }catch(e){} }
+  var modal = $("camModal");
+  if(modal) modal.classList.remove("open");
+}
+function capturarCamara(){
+  var v = $("camVideo");
+  if(!v || !v.videoWidth){ toast("La cámara aún no está lista.", "warn"); return; }
+  var c = document.createElement("canvas");
+  var sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+  c.width = Math.round(v.videoWidth * sc);
+  c.height = Math.round(v.videoHeight * sc);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  var dataUrl = c.toDataURL("image/jpeg", 0.87);
+  var intent = camIntent;
+  cerrarCamara();
+  analizarCaptura(dataUrl, intent);
+}
+function pedirImagenGaleria(){
+  if(!can("files")) return "El acceso a archivos está desactivado.";
+  camIntent = "Lee y transcribe el texto de la imagen.";
+  showToolCard({
+    icon:"🖼", title:"LEER UNA IMAGEN", sub:"Elige una foto o captura",
+    body:"Puedo leer el texto de un documento, un cartel o una captura de pantalla.",
+    actions:[{ label:"Elegir imagen", onClick:function(){
+      camIntent = "Lee y transcribe el texto de la imagen.";
+      var f = $("fileImage"); if(f) f.click();
+    }}]
+  });
+  return "Toca «Elegir imagen» para escoger una foto.";
+}
+function capturarFrame(stream){
+  return new Promise(function(resolve, reject){
+    var v = document.createElement("video");
+    v.muted = true; v.playsInline = true; v.srcObject = stream;
+    var done = false;
+    function finish(){
+      if(done) return;
+      done = true;
+      try{
+        var c = document.createElement("canvas");
+        var sc = Math.min(1, 1280 / Math.max(v.videoWidth || 1280, v.videoHeight || 720));
+        c.width = Math.max(1, Math.round((v.videoWidth || 1280) * sc));
+        c.height = Math.max(1, Math.round((v.videoHeight || 720) * sc));
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.86));
+      }catch(e){ reject(e); }
+    }
+    v.onloadedmetadata = function(){ try{ v.play(); }catch(e){} setTimeout(finish, 650); };
+    setTimeout(finish, 2600);
+  });
+}
+function pedirPantalla(){
+  if(!can("screen")) return "El permiso de pantalla está desactivado.";
+  showToolCard({
+    icon:"🖥", title:"COMPARTIR PANTALLA", sub:"Analizar lo que se ve",
+    body:"Por seguridad, el navegador solo comparte la pantalla cuando tocas el botón.",
+    actions:[{ label:"Elegir pantalla", onClick:function(){ compartirPantalla("Analiza esta pantalla y dime lo importante."); } }]
+  });
+  return "Toca «Elegir pantalla» para compartirla.";
+}
+function compartirPantalla(intent){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return Promise.resolve("Tu navegador no permite compartir pantalla.");
+  return navigator.mediaDevices.getDisplayMedia({ video:true, audio:false }).then(function(stream){
+    return capturarFrame(stream).then(function(dataUrl){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      return analizarCaptura(dataUrl, intent || "Analiza esta pantalla y dime lo importante.");
+    }).catch(function(e){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e2){}
+      throw e;
+    });
+  }).catch(function(e){
+    log("Pantalla: " + ((e && e.message) || e));
+    toast("No se pudo compartir la pantalla. " + ((e && e.message) || ""), "warn", 5000);
+    return "No se pudo compartir la pantalla.";
+  });
+}
+
+/* ── GENERACIÓN DE IMÁGENES ────────────────────────────────────────────── */
+function preloadImage(url){
+  return new Promise(function(resolve, reject){
+    var img = new Image();
+    var done = false;
+    var t = setTimeout(function(){ if(!done){ done = true; reject(new Error("tardó demasiado")); } }, 75000);
+    img.onload = function(){ if(!done){ done = true; clearTimeout(t); resolve(url); } };
+    img.onerror = function(){ if(!done){ done = true; clearTimeout(t); reject(new Error("no se pudo generar la imagen")); } };
+    img.src = url;
+  });
+}
+function generarImagen(prompt){
+  if(!can("imagegen")) return "La generación de imágenes está desactivada en los permisos.";
+  var limpio = String(prompt || "").trim();
+  if(!limpio) return "Dime qué imagen quieres que genere.";
+  var url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(limpio) +
+    "?width=1024&height=1024&nologo=true&seed=" + Math.floor(Math.random() * 1000000000);
+  showToolCard({ icon:"🎨", title:"GENERANDO IMAGEN", sub:limpio.slice(0, 180), body:"Esto puede tardar unos segundos…" });
+  setState("thinking", "Imaginando…");
+  mantenerEscucha();
+  return preloadImage(url).then(function(){
+    showToolCard({
+      icon:"🎨", title:"IMAGEN GENERADA", sub:limpio.slice(0, 180), image:url,
+      body:"Pedido: " + limpio,
+      actions:[
+        { label:"Descargar", onClick:function(){ descargarDesdeUrl(url, "viernes-imagen-" + Date.now() + ".jpg"); } },
+        { label:"Otra versión", onClick:function(){ generarImagen(limpio); } },
+        { label:"Guardar nota", alt:true, onClick:function(){ addNote("Imagen: " + limpio + " — " + url); toast("Guardado en notas.", "ok"); } }
+      ]
+    });
+    return "Listo. Generé la imagen de " + limpio + ". La tienes en la tarjeta para verla o descargarla.";
+  }).catch(function(e){
+    log("Imagen: " + ((e && e.message) || e));
+    hideToolCard();
+    return "No pude generar la imagen ahora mismo. Inténtalo de nuevo en un momento.";
+  });
+}
+
+/* ── ABRIR SITIOS Y ENLACES ───────────────────────────────────────────── */
+var SITES = {
+  youtube:"https://www.youtube.com", google:"https://www.google.com", gmail:"https://mail.google.com",
+  correo:"https://mail.google.com", maps:"https://maps.google.com", mapas:"https://maps.google.com",
+  whatsapp:"https://web.whatsapp.com", instagram:"https://www.instagram.com", facebook:"https://www.facebook.com",
+  x:"https://x.com", twitter:"https://x.com", tiktok:"https://www.tiktok.com", github:"https://github.com",
+  wikipedia:"https://es.wikipedia.org", spotify:"https://open.spotify.com", netflix:"https://www.netflix.com",
+  chatgpt:"https://chatgpt.com", opencode:"https://opencode.ai", clima:"https://www.google.com/search?q=clima",
+  noticias:"https://news.google.com", traductor:"https://translate.google.com", drive:"https://drive.google.com",
+  calendario:"https://calendar.google.com", meet:"https://meet.google.com", zoom:"https://zoom.us"
+};
+function abrirDestino(target){
+  if(!can("open")) return "Abrir enlaces está desactivado en los permisos de Herramientas.";
+  var t = String(target || "").trim();
+  var url = "";
+  var m = t.match(/https?:\/\/\S+/i);
+  if(m) url = m[0];
+  else {
+    var first = norm(t).split(" ")[0];
+    if(SITES[first]) url = SITES[first];
+    else if(/^[\w-]+\.[a-z]{2,}(\/\S*)?$/i.test(t)) url = "https://" + t;
+    else url = "https://www.google.com/search?q=" + encodeURIComponent(t);
+  }
+  showToolCard({
+    icon:"🔗", title:"ABRIR ENLACE", sub:t.slice(0, 160), body:url,
+    actions:[{ label:"Abrir ahora", href:url }]
+  });
+  var nombre = SITES[norm(t).split(" ")[0]] ? t : url;
+  return "Te dejé el enlace en la tarjeta: " + nombre + ". Tócalo para abrirlo.";
+}
+
+/* ── EXPORTAR, IMPORTAR Y BORRAR DATOS ────────────────────────────────── */
+function exportarDatos(){
+  if(!can("files")) return "Importar y exportar archivos está desactivado en los permisos de Herramientas.";
+  var payload = {
+    app:"VIERNES", version:13, exportedAt:new Date().toISOString(),
+    facts:facts, notes:notes, tasks:tasks, skills:customSkills, reminders:reminders
+  };
+  var txt = JSON.stringify(payload, null, 2);
+  var blob = new Blob([txt], { type:"application/json" });
+  var nombre = "viernes-datos-" + new Date().toISOString().slice(0, 10) + ".json";
+  showToolCard({
+    icon:"💾", title:"COPIA DE SEGURIDAD", sub:notes.length + " notas · " + tasks.length + " tareas · " + facts.length + " datos",
+    body:"El archivo incluye notas, tareas, datos personales, habilidades y recordatorios.",
+    actions:[
+      { label:"Descargar JSON", onClick:function(){
+        if(descargarBlob(nombre, blob)) toast("Descargando copia de seguridad.", "ok");
+        else toast("No pude descargar el archivo.", "warn");
+      }},
+      { label:"Copiar JSON", alt:true, onClick:function(){
+        copiarTexto(txt).then(function(){ toast("Copia copiada al portapapeles.", "ok"); }).catch(function(){ toast("No pude copiar.", "warn"); });
+      }}
+    ]
+  });
+  return "Preparé tu copia de seguridad. Toca la tarjeta para descargarla.";
+}
+function pedirImportacion(){
+  if(!can("files")) return "Importar y exportar archivos está desactivado en los permisos de Herramientas.";
+  showToolCard({
+    icon:"📥", title:"IMPORTAR DATOS", sub:"Restaurar una copia de seguridad",
+    body:"Elige el archivo JSON que exportaste desde Viernes. Se combinará con lo que ya tienes, sin borrar nada.",
+    actions:[{ label:"Elegir archivo", onClick:function(){ var f = $("importFile"); if(f) f.click(); } }]
+  });
+  return "Toca «Elegir archivo» para importar tu copia.";
+}
+function importarDatos(raw){
+  var data;
+  try{ data = JSON.parse(raw); }catch(e){ return "El archivo no es un JSON válido."; }
+  if(!data || typeof data !== "object") return "El archivo no tiene el formato de Viernes.";
+  var added = { notes:0, tasks:0, facts:0, skills:0, reminders:0 };
+  var nSet = {};
+  notes.forEach(function(x){ nSet[norm(x.text)] = true; });
+  (Array.isArray(data.notes) ? data.notes : []).forEach(function(n){
+    if(!n || typeof n.text !== "string") return;
+    var k = norm(n.text);
+    if(!k || nSet[k]) return;
+    nSet[k] = true;
+    notes.unshift({ id:uid(), t:n.t || Date.now(), text:n.text.slice(0, 600) });
+    added.notes++;
+  });
+  var tSet = {};
+  tasks.forEach(function(x){ tSet[norm(x.text)] = true; });
+  (Array.isArray(data.tasks) ? data.tasks : []).forEach(function(t){
+    if(!t || typeof t.text !== "string") return;
+    var k = norm(t.text);
+    if(!k || tSet[k]) return;
+    tSet[k] = true;
+    tasks.unshift({ id:uid(), t:t.t || Date.now(), text:t.text.slice(0, 500), done:!!t.done, due:t.due || null });
+    added.tasks++;
+  });
+  var fSet = {};
+  facts.forEach(function(x){ fSet[norm(x.text)] = true; });
+  (Array.isArray(data.facts) ? data.facts : []).forEach(function(f){
+    if(!f || typeof f.text !== "string") return;
+    var k = norm(f.text);
+    if(!k || fSet[k]) return;
+    fSet[k] = true;
+    facts.push({ id:uid(), t:f.t || Date.now(), text:f.text.slice(0, 320) });
+    added.facts++;
+  });
+  var skSet = {};
+  customSkills.forEach(function(x){ skSet[x.id] = true; });
+  (Array.isArray(data.skills) ? data.skills : []).forEach(function(s){
+    if(!s || !s.name || !s.instructions || skSet[s.id]) return;
+    skSet[s.id] = true;
+    customSkills.push({ id:s.id, name:String(s.name).slice(0, 80), desc:s.desc || "Habilidad importada", triggers:s.triggers || [], instructions:String(s.instructions).slice(0, 900), custom:true });
+    added.skills++;
+  });
+  var rSet = {};
+  reminders.forEach(function(x){ rSet[x.id] = true; });
+  (Array.isArray(data.reminders) ? data.reminders : []).forEach(function(r){
+    if(!r || !r.at || rSet[r.id]) return;
+    var at = new Date(r.at);
+    if(isNaN(at.getTime()) || at.getTime() < Date.now()) return;
+    rSet[r.id] = true;
+    reminders.push({ id:uid(), at:at.toISOString(), text:String(r.text || "Recordatorio").slice(0, 300), alarma:!!r.alarma });
+    added.reminders++;
+  });
+  notes = notes.slice(0, 200);
+  tasks = tasks.slice(0, 200);
+  facts = facts.slice(-60);
+  saveNotes(); saveTasks(); saveFacts(); saveSkills(); saveReminders(); renderDataCounts();
+  function plural(n, sing, plur){ return n + (n === 1 ? " " + sing : " " + plur); }
+  var partes = [];
+  if(added.notes) partes.push(plural(added.notes, "nota", "notas"));
+  if(added.tasks) partes.push(plural(added.tasks, "tarea", "tareas"));
+  if(added.facts) partes.push(plural(added.facts, "dato", "datos"));
+  if(added.skills) partes.push(plural(added.skills, "habilidad", "habilidades"));
+  if(added.reminders) partes.push(plural(added.reminders, "recordatorio", "recordatorios"));
+  return partes.length ? "Importé " + partes.join(", ") + "." : "No encontré datos nuevos que importar.";
+}
+function borrarTodosLosDatos(){
+  return pedirConfirmacion("¿Borrar todas tus notas, tareas, datos personales y habilidades personalizadas? Los ajustes y recordatorios se mantienen.", function(){
+    lastUndo = { type:"notes-all", items:notes.slice() };
+    notes = []; tasks = []; facts = []; customSkills = [];
+    activeSkill = null;
+    saveNotes(); saveTasks(); saveFacts(); saveSkills(); renderDataCounts();
+    return "Listo, borré tus datos personales. Puedes deshacer las notas si lo necesitas.";
+  });
+}
+
+/* ── TRANSFORMAR LA ÚLTIMA RESPUESTA ──────────────────────────────────── */
+function transformarUltima(instruccion){
+  if(!lastAnswer) return "No tengo una respuesta reciente para trabajar.";
+  setState("thinking", "Trabajando en eso…");
+  mantenerEscucha();
+  return apiChat([
+    { role:"system", content:"Eres Viernes, una asistente personal clara y natural. Trabaja solo con el texto que recibes. Devuelve únicamente el resultado, sin markdown, sin comillas y sin explicar lo que hiciste." },
+    { role:"user", content:instruccion + "\n\nTexto original:\n" + lastAnswer }
+  ], { temperature:0.4, max_tokens:1400, reasoning_effort:"medium" }).then(function(res){
+    recordAnswer(lastUser, res);
+    return res;
+  });
+}
+
+/* ── AYUDA Y CAPACIDADES ───────────────────────────────────────────────── */
+function ayudaResumen(){
+  return "Puedo tomar notas, gestionar tareas, recordar datos personales, poner temporizadores, traducir en ambos sentidos, leer imágenes y documentos, generar imágenes, convertir divisas y unidades, calcular, abrir enlaces, copiar o compartir, y usar habilidades como cocina, estudio, entrevista o negociación. Toca la tarjeta para ver ejemplos.";
+}
+function showAyudaCard(){
+  showToolCard({
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v13",
+    list:[
+      "«Toma nota de…» · «mis notas» · «borra la nota 2»",
+      "«Agrega una tarea…» · «mis tareas» · «completé la tarea 1»",
+      "«Recuerda que…» · «qué sabes de mí» · «olvida que…»",
+      "«Pon un temporizador de 10 minutos para el arroz»",
+      "«Cuánto es 100 dólares en pesos» · «5 millas a kilómetros»",
+      "«Modo intérprete» · «traduce esto al inglés»",
+      "«Mira esto» · «lee esta imagen» · «comparte pantalla»",
+      "«Genera una imagen de…» · «abre YouTube»",
+      "«Modo cocina» · «modo entrevista» · «sal del modo activo»",
+      "«Repítelo» · «más corto» · «verifica eso» · «deshaz eso»"
+    ]
+  });
+  return ayudaResumen();
+}
+
+/* ── COPIAR Y COMPARTIR ───────────────────────────────────────────────── */
+function ultimoTexto(){ return lastAnswer || ultimaVozTexto || ""; }
+function copiarUltimo(){
+  if(!can("clipboard")) return "Copiar está desactivado en los permisos de Herramientas.";
+  var t = ultimoTexto();
+  if(!t) return "No hay texto reciente para copiar.";
+  return copiarTexto(t).then(function(){
+    return "Copiado al portapapeles.";
+  }).catch(function(){
+    showToolCard({
+      icon:"📋", title:"COPIAR", sub:"El navegador necesita un toque", body:t.slice(0, 2000),
+      actions:[{ label:"Copiar", onClick:function(){
+        copiarTexto(t).then(function(){ toast("Copiado.", "ok"); }).catch(function(){ toast("No pude copiar.", "warn"); });
+      }}]
+    });
+    return { say:"No pude copiar automáticamente. Toca «Copiar» en la tarjeta.", record:false };
+  });
+}
+function compartirUltimo(){
+  if(!can("share")) return "Compartir está desactivado en los permisos de Herramientas.";
+  var t = ultimoTexto();
+  if(!t) return "No hay texto reciente para compartir.";
+  return compartirTexto(t).then(function(){
+    return "Listo.";
+  }).catch(function(){
+    showToolCard({
+      icon:"📤", title:"COMPARTIR", sub:"Elige cómo compartirlo", body:t.slice(0, 1600),
+      actions:[
+        { label:"Compartir", onClick:function(){
+          compartirTexto(t).then(function(){ toast("Compartido.", "ok"); }).catch(function(){ toast("No se pudo compartir.", "warn"); });
+        }},
+        { label:"Copiar", alt:true, onClick:function(){
+          copiarTexto(t).then(function(){ toast("Copiado.", "ok"); }).catch(function(){ toast("No pude copiar.", "warn"); });
+        }}
+      ]
+    });
+    return { say:"Toca «Compartir» en la tarjeta para elegir la aplicación.", record:false };
+  });
+}
+
+/* ── ENRUTADOR PRINCIPAL DE HERRAMIENTAS ──────────────────────────────── */
+function toolIntent(texto){
+  var t = String(texto || "").trim();
+  var n = norm(t);
+  if(!n) return null;
+
+  /* Modo intérprete activo: traduce en ambos sentidos. */
+  if(trMode){
+    if(/^(sal|sale|termina|terminar|desactiva|apaga|quita|corta|basta|cancela|para|deten)\b.*\b(interprete|traductor|traduccion|traducir)\b/.test(n) ||
+       /^(modo normal|deja de traducir|basta de traducir|termina la traduccion|termina el modo interprete)$/.test(n)){
+      desactivarInterprete();
+      return "Listo, salí del modo intérprete.";
+    }
+    var ml = n.match(/^(?:cambia|cambiar|pon|usa|selecciona)\s+(?:el\s+)?idioma\s+(?:a|al|en)\s+([a-z]+)$/);
+    if(ml){
+      var lc = resolveLang(ml[1]);
+      if(lc){
+        trMode.target = lc; cfg.translateTo = lc; saveCfg(); updateLiveBar();
+        return "Idioma del intérprete: " + langInfo(lc).name + ".";
+      }
+    }
+    return traducirFlow(t, esEspanol(t) ? trMode.target : "es", true);
+  }
+
+  /* Activar el modo intérprete. */
+  if(/^(?:modo\s+)?(?:interprete|traductor|traduccion en vivo|traducir en vivo)$/.test(n) ||
+     /^(?:activa|activar|entra|pon|inicia|quiero)\s+(?:el\s+)?modo\s+(?:interprete|traductor|traduccion)$/.test(n) ||
+     /^(?:quiero|activa|activar|inicia|pon)\s+(?:traducir|traduccion)(?:\s+en\s+vivo)?$/.test(n)){
+    return activarInterprete(cfg.translateTo || "en");
+  }
+
+  /* Traducción puntual. */
+  var tr = parseTranslateCommand(t);
+  if(tr) return traducirFlow(tr.text, tr.lang, true);
+  if(/^(?:traduce(?:me)?|traducir|como se dice|como dirias|como digo|como se traduce)\b/.test(n) &&
+     /(esto|eso|esta frase|la ultima respuesta|lo ultimo|al |en |a )/.test(n)){
+    return "No tengo una respuesta reciente para traducir. Dime qué texto quieres traducir y a qué idioma.";
+  }
+
+  /* Temporizadores (antes que recordatorios y datos). */
+  var tim = temporizadorComando(t, n);
+  if(tim) return tim;
+
+  /* Notas, tareas, memoria e instrucciones. */
+  var cmd;
+  if((cmd = notasComando(t, n))) return cmd;
+  if((cmd = tareasComando(t, n))) return cmd;
+  if((cmd = datosComando(t, n))) return cmd;
+  if((cmd = instruccionesComando(t, n))) return cmd;
+  if((cmd = habilidadesComando(t, n))) return cmd;
+
+  /* Repetir, acortar, ampliar, ejemplificar y verificar. */
+  if(/^(repite(?:lo)?|repiteme eso|otra vez|dilo otra vez|que dijiste|como dijiste|repetir)$/.test(n)){
+    if(!lastAnswer) return "No tengo una respuesta reciente para repetir.";
+    return lastAnswer;
+  }
+  if(/^(mas corto|resume(?:lo)?|resumelo|en menos palabras|breve|sintetiza)$/.test(n)){
+    return transformarUltima("Condensa en una o dos frases claras y naturales, conservando lo esencial. Devuelve solo el texto.");
+  }
+  if(/^(mas largo|amplia(?:lo)?|amplialo|explica(?:me)? mas|profundiza|dame mas detalle|desarrolla)$/.test(n)){
+    return transformarUltima("Amplía con un ejemplo concreto y una idea adicional útil, en cuatro o cinco frases naturales. Devuelve solo el texto.");
+  }
+  if(/^(dame un ejemplo|un ejemplo|ejemplo|ejemplifica)$/.test(n)){
+    return transformarUltima("Da un ejemplo concreto y breve que aclare el texto. Devuelve solo el texto.");
+  }
+  if(/^(verifica(?:lo)?|verificalo|es cierto|es verdad|comprueba(?:lo)?|comprobarlo|es correcto)$/.test(n)){
+    return transformarUltima("Verifica con escepticismo la afirmación del texto. Separa lo sólido de lo dudoso y di qué falta comprobar. Responde en tres o cuatro frases naturales.");
+  }
+
+  /* Portapapeles y compartir. */
+  if(/^(copia(?:lo)?|copia eso|copia la ultima respuesta|copia el texto|pasalo al portapapeles)$/.test(n)) return copiarUltimo();
+  if(/^(comparte(?:lo)?|comparte eso|comparte la ultima respuesta|share)$/.test(n)) return compartirUltimo();
+
+  /* Divisas, unidades y matemáticas. */
+  if(/(dolar|dolares|euro|euros|peso|pesos|libra|libras|yen|yenes|real|reales|sol|soles|bolivar|bolivares|quetzal|lempira|colon|cordoba|franco|yuan|rupia|rublo|won|dirham|shekel|lira|rand|zloty|usd|mxn|eur|gbp|jpy|brl|pen|ars|cop|clp)/.test(n) &&
+     /(cuanto|convierte|convertir|cambia|tipo de cambio|vale|equivale|a cuanto|en pesos|en dolares|en euros)/.test(n)){
+    var cur = parseCurrency(t);
+    if(cur) return convertirMoneda(cur);
+  }
+  var uni = parseUnit(t);
+  if(uni) return convertirUnidad(uni);
+  var mat = mathCommand(t);
+  if(mat) return mat;
+
+  /* Generación de imágenes. */
+  var mi;
+  if((mi = t.match(/^(?:genera(?:me)?|generar|crea(?:me)?|crear|haz(?:me)?|dibuja(?:me)?|ilustra(?:me)?|imagina)\s+(?:una\s+|un\s+)?(?:imagen|dibujo|ilustracion|retrato)(?:\s+(?:de|sobre|con))?\s+(.+)$/i))){
+    return generarImagen(mi[1]);
+  }
+  if((mi = t.match(/^dibuja(?:me)?\s+(.+)$/i))){
+    return generarImagen(mi[1]);
+  }
+
+  /* Pantalla, cámara y galería. */
+  if(/^(?:comparte|analiza|mira|revisa)\s+(?:mi\s+)?pantalla$/.test(n) || /^que hay en mi pantalla$/.test(n)) return pedirPantalla();
+  if(/^(?:abre|abrir|enciende|prende|usa|activa)\s+(?:la\s+)?camara\b/.test(n) ||
+     /^(?:mira|mira esto|que ves|que es esto|lee esto|lee esta|escanea|escanea esto|toma una foto|analiza esto|analiza la imagen|describe lo que ves|que dice esto)$/.test(n)){
+    var intent = /(lee|escanea|texto|documento|codigo|qr)/.test(n) ? "Lee y transcribe el texto de la imagen." : "Describe lo que ves y dime lo importante.";
+    return { say:abrirCamara(intent), record:false };
+  }
+  if(/^(?:lee|analiza|mira)\s+(?:esta\s+|una\s+)?(?:imagen|foto|galeria)$/.test(n)) return pedirImagenGaleria();
+
+  /* Abrir enlaces y sitios. */
+  var ma;
+  if((ma = t.match(/^(?:abre|abrir|entra a|entra en|ve a|llévame a|llevame a|navega a)\s+(.+)$/i))){
+    var target = ma[1].trim();
+    var first = norm(target).split(" ")[0];
+    var esEnlace = SITES[first] || /^https?:\/\//i.test(target) || /^[\w-]+\.[a-z]{2,}(\/\S*)?$/i.test(target);
+    if(!esEnlace && /^(el enlace|ese enlace|la pagina|esa pagina|la web|esa web|el link|ese link|esto)$/i.test(target)){
+      var lm = (lastAnswer || "").match(/https?:\/\/\S+/i);
+      if(lm) return abrirDestino(lm[0]);
+      return "No tengo un enlace reciente para abrir.";
+    }
+    if(esEnlace) return abrirDestino(target);
+    if(!/^(la|el|los|las|mi|mis|tu|tus|un|una)\b/.test(norm(target)) && norm(target).length > 2){
+      return abrirDestino(target);   // «abre recetas de tacos» → búsqueda en Google
+    }
+  }
+
+  /* Datos: exportar, importar, borrar y deshacer. */
+  if(/^(?:exporta(?:me)?|exportar|descarga(?:me)? (?:mis )?datos|haz una copia|crea una copia|respaldo|backup|copia de seguridad)$/.test(n)) return exportarDatos();
+  if(/^(?:importa(?:me)?|importar|restaura(?:me)?|restaurar)\b/.test(n) && /(datos|copia|backup|respaldo|archivo)/.test(n)) return pedirImportacion();
+  if(/^(?:borra|elimina)\s+todos?\s+mis\s+datos$/.test(n) || /^borra todo$/.test(n)) return borrarTodosLosDatos();
+  if(/^(deshaz|deshacer|revierte|revertir|undo)\b/.test(n)) return deshacer();
+
+  /* Ayuda. */
+  if(/^(que puedes hacer|ayuda|comandos|que comandos|capacidades|que sabes hacer|que mas puedes hacer)$/.test(n)) return showAyudaCard();
+
+  return null;
+}
+
+/* ── PRUEBA DE HERRAMIENTAS ────────────────────────────────────────────── */
+function toolsTest(){
+  var out = [];
+  var el = $("testOut");
+  function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
+  add("VIERNES v13 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
+  add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
+  add("Almacenamiento local: " + (window.localStorage ? "sí" : "NO"));
+  add("OCR: " + (window.Tesseract ? "cargado" : "se carga al usarlo"));
+  add("Modelo de visión: " + (cfg.visionModel || "no configurado (se usa OCR)"));
+  add("Cámara: " + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? "soportada" : "NO"));
+  add("Pantalla: " + (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia ? "soportada" : "NO"));
+  add("Wake Lock: " + (navigator.wakeLock ? "soportado" : "NO"));
+  add("Compartir: " + (navigator.share ? "soportado" : "no"));
+  add("Portapapeles: " + (navigator.clipboard ? "soportado" : "limitado"));
+  add("Permisos: " + JSON.stringify(cfg.permissions || {}));
+  add("Divisas: consultando…");
+  fetch("https://open.er-api.com/v6/latest/USD", { cache:"no-store" })
+    .then(function(r){ return r.json(); })
+    .then(function(j){
+      if(j && j.result === "success" && j.rates && j.rates.MXN){
+        add("Divisas: OK · 1 USD = " + j.rates.MXN + " MXN");
+      } else add("Divisas: respuesta inesperada");
+    })
+    .catch(function(e){ add("Divisas: ERROR " + ((e && e.message) || e)); });
+}
+
+/* ── CABLEADO DE LA INTERFAZ v13 ──────────────────────────────────────── */
+function wireTools(){
+  function bindCheck(id, key, after){
+    var el = $(id);
+    if(!el) return;
+    el.checked = !!cfg[key];
+    el.addEventListener("change", function(){
+      cfg[key] = el.checked; saveCfg();
+      if(after) after(el.checked);
+    });
+  }
+  function bindPerm(id, key){
+    var el = $(id);
+    if(!el) return;
+    el.checked = can(key);
+    el.addEventListener("change", function(){
+      cfg.permissions[key] = el.checked; saveCfg(); updateLiveBar();
+    });
+  }
+
+  bindCheck("setCaptions", "captions", function(on){ if(!on) clearCaption(); });
+  bindCheck("setWakeLock", "wakeLock", function(on){
+    if(on && micOn) requestWakeLock(); else if(!on) releaseWakeLock();
+  });
+  bindCheck("setAdaptiveVAD", "adaptiveVAD");
+  bindCheck("setInterruptSpeech", "interruptSpeech");
+  bindCheck("setSuggestions", "suggestions", function(on){ if(!on) hideChips(); });
+
+  if($("setTranslateTo")){
+    $("setTranslateTo").value = cfg.translateTo || "en";
+    $("setTranslateTo").addEventListener("change", function(){
+      cfg.translateTo = resolveLang(this.value) || this.value;
+      saveCfg();
+      if(trMode){ trMode.target = cfg.translateTo; updateLiveBar(); }
+    });
+  }
+  if($("setInstructions")){
+    $("setInstructions").value = cfg.instructions || "";
+    $("setInstructions").addEventListener("change", function(){
+      cfg.instructions = this.value.slice(0, 4000);
+      saveCfg(); renderDataCounts();
+    });
+  }
+  if($("setVisionModel")){
+    $("setVisionModel").value = cfg.visionModel || "";
+    $("setVisionModel").addEventListener("change", function(){
+      cfg.visionModel = this.value.trim(); saveCfg();
+      toast(cfg.visionModel ? "Modelo de visión guardado." : "Visión desactivada; usaré OCR.", "ok", 3000);
+    });
+  }
+  if($("setOcrLang")){
+    $("setOcrLang").value = cfg.ocrLang || "spa";
+    $("setOcrLang").addEventListener("change", function(){ cfg.ocrLang = this.value; saveCfg(); });
+  }
+
+  bindPerm("permCamera", "camera");
+  bindPerm("permClipboard", "clipboard");
+  bindPerm("permShare", "share");
+  bindPerm("permOpen", "open");
+  bindPerm("permFiles", "files");
+  bindPerm("permImagegen", "imagegen");
+  bindPerm("permOCR", "ocr");
+  bindPerm("permScreen", "screen");
+
+  if($("btnSkillAdd")) $("btnSkillAdd").addEventListener("click", function(){
+    var s = createSkill($("skillName").value, $("skillTriggers").value, $("skillInstructions").value);
+    if(!s){ toast("Escribe un nombre y al menos una instrucción.", "warn", 3500); return; }
+    $("skillName").value = ""; $("skillTriggers").value = ""; $("skillInstructions").value = "";
+    toast("Habilidad creada: " + s.name, "ok");
+  });
+  if($("btnSkillOff")) $("btnSkillOff").addEventListener("click", function(){
+    if(deactivateSkill()) toast("Salí del modo activo.", "ok"); else toast("No hay una habilidad activa.", "warn");
+  });
+  if($("btnExport")) $("btnExport").addEventListener("click", function(){
+    cerrarConfig();
+    var r = exportarDatos();
+    if(/desactivado/.test(String(r))) toast(r, "warn", 4500);
+  });
+  if($("btnImport")) $("btnImport").addEventListener("click", function(){
+    cerrarConfig();
+    var r = pedirImportacion();
+    if(/desactivado/.test(String(r))) toast(r, "warn", 4500);
+  });
+  if($("btnSeeNotes")) $("btnSeeNotes").addEventListener("click", function(){ cerrarConfig(); showNotesCard(); });
+  if($("btnSeeTasks")) $("btnSeeTasks").addEventListener("click", function(){ cerrarConfig(); showTasksCard(); });
+  if($("btnSeeFacts")) $("btnSeeFacts").addEventListener("click", function(){ cerrarConfig(); showFactsCard(); });
+  if($("btnClearNotesTasks")) $("btnClearNotesTasks").addEventListener("click", function(){
+    if(!window.confirm("¿Borrar todas las notas y tareas?")) return;
+    lastUndo = { type:"notes-all", items:notes.slice() };
+    notes = []; tasks = [];
+    saveNotes(); saveTasks(); renderDataCounts();
+    toast("Notas y tareas borradas.", "ok");
+  });
+  if($("btnToolsTest")) $("btnToolsTest").addEventListener("click", function(){ activarTab("pruebas"); toolsTest(); });
+
+  if($("btnHold")) $("btnHold").addEventListener("click", function(){ if(onHold) resumeSession(); else holdSession(); });
+  if($("btnCam")) $("btnCam").addEventListener("click", function(){
+    try{ ensureAudio(); }catch(e){}
+    if(!can("camera")){ toast("La cámara está desactivada en Herramientas.", "warn"); return; }
+    abrirCamara("Describe lo que ves y dime lo importante.");
+  });
+  if($("btnScreen")) $("btnScreen").addEventListener("click", function(){
+    if(!can("screen")){ toast("Compartir pantalla está desactivado en Herramientas.", "warn"); return; }
+    compartirPantalla("Analiza esta pantalla y dime lo importante.");
+  });
+  if($("btnTrans")) $("btnTrans").addEventListener("click", function(){
+    if(trMode){ desactivarInterprete(); toast("Modo intérprete desactivado.", "ok"); }
+    else { activarInterprete(cfg.translateTo || "en"); toast("Modo intérprete activado.", "ok"); }
+  });
+  if($("btnEnd")) $("btnEnd").addEventListener("click", endSession);
+
+  if($("btnToolClose")) $("btnToolClose").addEventListener("click", hideToolCard);
+  if($("timerChip")) $("timerChip").addEventListener("click", function(){
+    if(!timers.length) return;
+    timers = []; saveTimers(); updateTimerChip();
+    toast("Temporizadores cancelados.", "ok");
+  });
+
+  if($("btnCamClose")) $("btnCamClose").addEventListener("click", cerrarCamara);
+  if($("btnCamShot")) $("btnCamShot").addEventListener("click", capturarCamara);
+  if($("btnCamFlip")) $("btnCamFlip").addEventListener("click", function(){
+    camFacing = camFacing === "environment" ? "user" : "environment";
+    iniciarCamara().catch(function(e){ toast("No pude girar la cámara.", "warn"); });
+  });
+  if($("btnCamFile")) $("btnCamFile").addEventListener("click", function(){ var f = $("fileImage"); if(f) f.click(); });
+  if($("fileImage")) $("fileImage").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if(!file) return;
+    if(!can("ocr") && !cfg.visionModel){ toast("Leer imágenes está desactivado.", "warn"); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      cerrarCamara();
+      analizarCaptura(String(reader.result), camIntent || "Lee y transcribe el texto de la imagen.");
+    };
+    reader.onerror = function(){ toast("No pude leer la imagen.", "warn"); };
+    reader.readAsDataURL(file);
+  });
+  if($("importFile")) $("importFile").addEventListener("change", function(){
+    var file = this.files && this.files[0];
+    this.value = "";
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var res = importarDatos(String(reader.result));
+      showToolCard({ icon:"📥", title:"IMPORTACIÓN", sub:"Resultado", body:res });
+      toast(res, "ok", 6000);
+    };
+    reader.onerror = function(){ toast("No pude leer el archivo.", "warn"); };
+    reader.readAsText(file);
+  });
+
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState === "visible" && micOn && cfg.wakeLock) requestWakeLock();
+  });
+  updateLiveBar();
+}
+
+
+</script>
+
+<script>
 /* ─────────────────────────── CEREBRO ─────────────────────────── */
-function systemPrompt(effort){
+function systemPrompt(effort, texto){
   var d = new Date();
   var base = "Eres VIERNES, la asistente personal de " + cfg.name + ". " +
     "Fecha y hora actual: " + fechaTexto(d) + ", " + horaTexto(d) + "." + locContext() +
@@ -1753,7 +4550,18 @@ function systemPrompt(effort){
   } else {
     modo = "Si la pregunta es simple, responde breve y directo, en una a tres frases. Si es analítica, compara o pide pasos, razona con profundidad y orden, con la extensión justa. ";
   }
-  return base + modo +
+  var extra = "";
+  if(cfg.instructions){
+    extra += "\n\nINSTRUCCIONES PERMANENTES DEL USUARIO (cúmplelas siempre que no contradigan la seguridad ni la honestidad):\n" + String(cfg.instructions).slice(0, 3200);
+  }
+  extra += factsContext();
+  extra += tasksContext();
+  extra += notesContext();
+  extra += skillContext(texto);
+  if(lastInterrupted && (Date.now() - lastInterrupted.at) < 120000){
+    extra += "\n\nEl usuario te interrumpió mientras decías: «" + String(lastInterrupted.text).slice(-400) + "». Retoma la conversación con naturalidad, sin repetir lo que ya escuchó.";
+  }
+  return base + modo + extra +
     "Si falta un dato esencial o la petición es ambigua, haz UNA pregunta breve de aclaración en vez de adivinar. " +
     "No inventes datos, cifras, fechas ni fuentes. Si no sabes algo o no puedes verificarlo, dilo con franqueza y ofrece lo que sí puedes hacer. " +
     "Para voz: sin emojis, sin listas formales, sin markdown y sin leer URLs. " +
@@ -1794,7 +4602,7 @@ function decir(texto){
 }
 
 function brainMessages(texto, effort){
-  return [{ role:"system", content:systemPrompt(effort || pickEffort(texto)) }]
+  return [{ role:"system", content:systemPrompt(effort || pickEffort(texto), texto) }]
     .concat(mem.slice(-10))
     .concat([{ role:"user", content:texto }]);
 }
@@ -1845,6 +4653,9 @@ function askBrainStream(texto){
   function cerrarMemoria(){
     remember("user", texto);
     remember("assistant", full.trim());
+    recordAnswer(texto, full.trim());
+    lastInterrupted = null;
+    showChips(texto, full.trim());
     lastSpeakEnd = Date.now();
     lastSpokenKey = norm(limpiarVoz(full)).slice(0, 140);
     convUntil = Math.max(convUntil, Date.now() + 25000);
@@ -1932,6 +4743,9 @@ function askBrainClassic(texto){
       if(!resp) throw new Error("respuesta vacía");
       remember("user", texto);
       remember("assistant", resp);
+      recordAnswer(texto, resp);
+      lastInterrupted = null;
+      showChips(texto, resp);
       setState("speaking", "Respondiendo…");
       return decir(resp);
     }).then(function(){
@@ -2005,6 +4819,13 @@ function onUtterance(texto){
   }
 
   var miTurno = turnSeq;
+  var toolRes = toolIntent(cmd);
+  if(toolRes){
+    pushToTalk = false;
+    runToolResult(toolRes, miTurno, cmd);
+    return;
+  }
+
   var pendiente = asyncIntent(cmd);
   if(pendiente){
     log("Intención con ubicación o red: " + cmd);
@@ -2013,7 +4834,7 @@ function onUtterance(texto){
     mantenerEscucha();
     pendiente.then(function(res){
       if(miTurno !== turnSeq) return;   // cancelada mientras consultaba
-      if(res) return decir(res);
+      if(res){ recordAnswer(cmd, res); return decir(res); }
     }).catch(function(e){
       if(miTurno !== turnSeq) return;
       log("Intención falló: " + ((e && e.message) || e));
@@ -2026,6 +4847,7 @@ function onUtterance(texto){
   if(local){
     log("Comando local resuelto sin internet");
     pushToTalk = false;
+    recordAnswer(cmd, local);
     decir(local);
     return;
   }
@@ -2043,7 +4865,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v12 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v13 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -2300,6 +5122,11 @@ function init(){
 
   cargarCfgUI();
   wire();
+  wireTools();
+  renderSkills();
+  renderDataCounts();
+  tickTimers();
+  setInterval(tickTimers, 1000);
   starfield();
 
   // Limpieza de service workers/cachés antiguos que pudieran servir una versión rota.
@@ -2321,7 +5148,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v12 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v13 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
