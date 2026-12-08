@@ -2889,20 +2889,25 @@ function traducirConIA(texto, target){
   ], { temperature:0.2, max_tokens:1200, reasoning_effort:"low" });
 }
 function parseTranslateCommand(t){
+  t = String(t || "").replace(/^[\s¿¡"“”'«»]+/, "").replace(/[\s?!."“”'«»]+$/, "").replace(/\s+/g, " ").trim();
   var m;
-  if((m = t.match(/^(?:traduce(?:me)?|traducir)\s+(.*?)\s*(?:al|a|en)\s+([a-záéíóúüñ]+)\s*[:,]?\s*(.*)$/i))){
+  if((m = t.match(/^(?:me\s+lo\s+)?(?:trad[uú]ce(?:me)?|traduces|traducir)\s+(.*?)\s*(?:al|a|en)\s+([a-záéíóúüñ]+)\s*[:,]?\s*(.*)$/i))){
     var lc = resolveLang(m[2]);
     if(lc){
-      var txt = String(m[1] || "").trim();
+      var txt = String(m[1] || "").replace(/^[:,]\s*/, "").trim();
       if(!txt || /^(esto|eso|esta frase|la ultima respuesta|lo ultimo)$/i.test(txt)) txt = m[3] || lastAnswer;
       if(/^(esto|eso|esta frase|la ultima respuesta|lo ultimo)$/i.test(String(m[3] || "").trim())) txt = lastAnswer;
       txt = referencia(txt);
       if(txt) return { lang:lc, text:txt };
     }
   }
-  if((m = t.match(/^(?:como se dice|como dirias|como digo|como se traduce)\s+(.+?)\s+en\s+([a-záéíóúüñ]+)$/i))){
+  if((m = t.match(/^(?:c[oó]mo se dice|c[oó]mo dir[ií]as|c[oó]mo digo|c[oó]mo se traduce)\s+(.+?)\s+en\s+([a-záéíóúüñ]+)$/i))){
     var lc2 = resolveLang(m[2]);
     if(lc2) return { lang:lc2, text:referencia(m[1]) };
+  }
+  if((m = t.match(/^(?:di(?:me)?|decir)\s+(.+?)\s+(?:en|al)\s+([a-záéíóúüñ]+)$/i))){
+    var lc4 = resolveLang(m[2]);
+    if(lc4) return { lang:lc4, text:referencia(m[1]) };
   }
   if((m = t.match(/^en\s+([a-záéíóúüñ]+)\s+(?:se dice|como se dice)\s+(.+)$/i))){
     var lc3 = resolveLang(m[1]);
@@ -3189,6 +3194,10 @@ function notasComando(t, n){
       return "Listo, borré todas las notas. Di «deshaz eso» si fue un error.";
     });
   }
+  if(/^(?:borra|elimina|quita)\s+(?:la\s+)?nota$/.test(n)){
+    if(!notes.length) return "No tienes notas guardadas.";
+    return "¿Cuál nota quieres que borre? Dime el número, por ejemplo «borra la nota 2».";
+  }
   if((m = n.match(/^(?:borra|elimina|quita)\s+(?:la\s+)?nota\s+(\d+|ultima|primera)$/))) return borrarNota(m[1]);
   if(/^(?:guarda|guardar)\s+(?:eso|esto|la ultima respuesta|lo ultimo)\s+(?:como|en)\s+(?:una\s+)?nota$/.test(n)){
     if(!lastAnswer) return "No tengo una respuesta reciente para guardar.";
@@ -3229,6 +3238,10 @@ function tareasComando(t, n){
     });
   }
   if((m = n.match(/^(?:termine|termine de|complete|completa|completar|marca|marcar|hecho|ya hice)\s+(?:la\s+)?tarea\s+(\d+|primera|ultima)$/))) return completarTarea(m[1]);
+  if(/^(?:borra|elimina|quita)\s+(?:la\s+)?tarea$/.test(n)){
+    if(!pendientes().length) return "No tienes tareas pendientes.";
+    return "¿Cuál tarea quieres que borre? Dime el número, por ejemplo «borra la tarea 1».";
+  }
   if((m = n.match(/^(?:borra|elimina|quita)\s+(?:la\s+)?tarea\s+(\d+|primera|ultima)$/))) return borrarTareaPendiente(m[1] === "ultima" ? 1 : m[1] === "primera" ? 1 : m[1]);
   if((m = t.match(/^(?:agrega(?:me)?|agrégame|a(?:ñ|n)ade(?:me)?|a(?:ñ|n)ádeme|crea(?:me)?|créame|nueva|nuevo|pon(?:me)?)\s+(?:una\s+)?tarea(?:\s+(?:de|para|que|con|:))?\s*(.+)$/i))){
     addTask(m[1].trim());
@@ -4245,7 +4258,7 @@ function toolIntent(texto){
   /* Traducción puntual. */
   var tr = parseTranslateCommand(t);
   if(tr) return traducirFlow(tr.text, tr.lang, true);
-  if(/^(?:traduce(?:me)?|traducir|como se dice|como dirias|como digo|como se traduce)\b/.test(n) &&
+  if(/^(?:me lo )?(?:traduce(?:me)?|traduces|traducir|como se dice|como dirias|como digo|como se traduce)\b/.test(n) &&
      /(esto|eso|esta frase|la ultima respuesta|lo ultimo|al |en |a )/.test(n)){
     return "No tengo una respuesta reciente para traducir. Dime qué texto quieres traducir y a qué idioma.";
   }
@@ -4302,6 +4315,9 @@ function toolIntent(texto){
   }
   if((mi = t.match(/^dibuja(?:me)?\s+(.+)$/i))){
     return generarImagen(mi[1]);
+  }
+  if(/^(?:genera(?:me)?|crea(?:me)?|dibuja(?:me)?|haz(?:me)?)\s+(?:una\s+|un\s+)?(?:imagen|dibujo|ilustracion|retrato)$/.test(n)){
+    return "Dime qué imagen quieres que genere, por ejemplo: «genera una imagen de un gato astronauta».";
   }
 
   /* Pantalla, cámara y galería. */
