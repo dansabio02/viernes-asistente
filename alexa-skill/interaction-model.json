@@ -1,0 +1,43 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "viernes asistente",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "PreguntarIntent",
+          "slots": [
+            {
+              "name": "pregunta",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "preguntale {pregunta}",
+            "pregúntale {pregunta}",
+            "dime {pregunta}",
+            "quiero saber {pregunta}",
+            "necesito saber {pregunta}",
+            "explícame {pregunta}"
+          ]
+        }
+      ],
+      "types": []
+    }
+  }
+}

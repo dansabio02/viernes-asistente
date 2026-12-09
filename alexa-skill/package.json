@@ -1,0 +1,12 @@
+{
+  "name": "viernes-alexa-skill",
+  "version": "1.0.0",
+  "description": "Puente de voz entre un Amazon Echo y el cerebro de VIERNES (Cloudflare Worker + Groq).",
+  "main": "index.js",
+  "license": "MIT",
+  "dependencies": {
+    "ask-sdk-core": "^2.14.0",
+    "ask-sdk-model": "^1.86.0",
+    "aws-sdk": "^2.1692.0"
+  }
+}
