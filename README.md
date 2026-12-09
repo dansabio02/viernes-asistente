@@ -11,6 +11,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 - 🛠 **Herramientas con tarjeta visual**: notas, tareas, memoria, temporizadores, divisas, unidades, cálculo, imágenes y enlaces muestran el resultado en pantalla.
 - 🎙 **Conversación en vivo**: subtítulos, pausa/continuar, cámara, pantalla, modo intérprete, pantalla despierta y umbral de voz adaptativo.
 - 🧠 **Memoria personal**: datos que le pides recordar, instrucciones permanentes y habilidades con instrucciones propias.
+- 📚 **Biblioteca Muse**: 901 habilidades abiertas de Meta (formato Agent Skills) que puedes buscar e instalar por voz; 20 habilidades nativas ya vienen listas.
 - 👁 **Visión práctica**: lee el texto de fotos y documentos con OCR local; si configuras un modelo de visión de Groq, también describe imágenes.
 - 🎨 **Genera imágenes** con Pollinations y las deja listas para ver o descargar.
 - 🌐 **Traducción real** en una dirección o como intérprete bidireccional, con voz del idioma destino.
@@ -34,6 +35,22 @@ Después de cada respuesta tienes unos 25 segundos para seguir hablando sin repe
 - «Cancela» y la palabra clave **siempre** funcionan, con huella o sin ella.
 - Todo el análisis ocurre en tu teléfono; no se guarda ni se envía audio.
 
+## 📚 Biblioteca de habilidades Muse
+
+Meta publicó el formato abierto **Agent Skills**: cada habilidad es un `SKILL.md` con instrucciones en texto. Viernes integra el catálogo comunitario [awesome-muse-skills](https://github.com/aicodedecode/awesome-muse-skills) (MIT), con **901 habilidades en 31 categorías**.
+
+- **Buscar**: Herramientas → Biblioteca Muse, o por voz: «busca habilidades de viaje», «qué habilidades hay de presupuesto».
+- **Instalar**: «instala la habilidad meal plan generator». Se descarga solo ese archivo y queda guardado en tu teléfono.
+- **Usar**: «usa la habilidad time tracker». Si no está instalada, la instala y la activa en un solo paso. También puedes decir el nombre: «usa pdf-pro».
+- **Quitar**: «quita la habilidad time tracker».
+- **Duración**: una habilidad Muse queda activa 20 minutos (las nativas, 45). «Sal del modo activo» la desactiva antes.
+
+Además hay **20 habilidades nativas** pensadas para voz: cocina, estudio, entrevista, negociación, viaje, finanzas, escritura, salud, debate, técnico, planificador, interrogatorio, diseño, investigación, decisiones, hábitos, accesibilidad, resumen, correo y seguridad.
+
+**Seguridad**: las habilidades son texto, nunca código. Se inyectan como guía de trabajo con un delimitador y una instrucción explícita de no obedecer intentos de revelar datos, desactivar confirmaciones o enviar información a terceros. No pueden ejecutar acciones por sí solas: toda herramienta sigue pasando por los permisos de Viernes.
+
+El catálogo vive en `muse-skills.json` y se carga aparte; si ese archivo no está disponible, la app funciona igual con las habilidades nativas.
+
 ## 🗣 Comandos que entiende
 
 ### Notas y tareas
@@ -56,7 +73,11 @@ Después de cada respuesta tienes unos 25 segundos para seguir hablando sin repe
 | «Olvida que…» / «olvida todos mis datos» | Borra datos (pide confirmación) |
 | «Añade una instrucción: respóndeme directo» | Instrucción permanente |
 | «A partir de ahora háblame en inglés» | Instrucción permanente |
-| «Modo cocina» / «modo entrevista» | Activa una habilidad |
+| «Modo cocina» / «modo entrevista» | Activa una habilidad nativa |
+| «Busca habilidades de viaje» | Busca en la biblioteca Muse |
+| «Instala la habilidad meal plan generator» | Descarga y guarda esa habilidad |
+| «Usa la habilidad time tracker» | La instala si hace falta y la activa |
+| «Quita la habilidad time tracker» | La elimina del teléfono |
 | «Sal del modo activo» | Desactiva la habilidad |
 
 ### Tiempo, números y datos
@@ -102,7 +123,7 @@ El panel de configuración tiene seis pestañas:
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
-- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades y datos guardados.
+- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -120,6 +141,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - La clave de Groq vive **solo en el Worker**, nunca en la página.
 - La conversación se envía a Groq para generar la respuesta; la voz Edge se genera en el Worker.
 - Notas, tareas, datos personales, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
+- El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
 - Puedes exportar tus notas, tareas, datos personales, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
 
@@ -160,12 +182,14 @@ El micrófono necesita **HTTPS** o **localhost**:
 - La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
 - La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
+- La biblioteca Muse necesita internet para buscar e instalar; las habilidades ya instaladas siguen funcionando sin conexión.
 
 ## 🧰 Estructura
 
 ```
 viernes-asistente/
 ├── index.html            # app completa: UI, voz, herramientas y ajustes
+├── muse-skills.json      # catálogo abierto de 901 habilidades Muse
 ├── config.js             # URL pública del Worker
 ├── config.local.js       # clave local opcional (no se sube)
 ├── proxy-worker.js       # Groq + búsqueda web + voz Edge + memoria
