@@ -12,6 +12,8 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 - 🎙 **Conversación en vivo**: subtítulos, pausa/continuar, cámara, pantalla, modo intérprete, pantalla despierta y umbral de voz adaptativo.
 - 🧠 **Memoria personal**: datos que le pides recordar, instrucciones permanentes y habilidades con instrucciones propias.
 - 📚 **Biblioteca Muse**: 901 habilidades abiertas de Meta (formato Agent Skills) que puedes buscar e instalar por voz; 20 habilidades nativas ya vienen listas.
+- 🕐 **Reloj central**: hora grande con segundos y fecha, centrada sobre el orbe; el orbe queda como fondo y cambia de color según el estado.
+- 📲 **Aplicación de Chrome**: manifiesto, íconos y botón «Instalar app» para abrirla en su propia ventana sin barra del navegador.
 - 👁 **Visión práctica**: lee el texto de fotos y documentos con OCR local; si configuras un modelo de visión de Groq, también describe imágenes.
 - 🎨 **Genera imágenes** con Pollinations y las deja listas para ver o descargar.
 - 🌐 **Traducción real** en una dirección o como intérprete bidireccional, con voz del idioma destino.
@@ -50,6 +52,15 @@ Además hay **20 habilidades nativas** pensadas para voz: cocina, estudio, entre
 **Seguridad**: las habilidades son texto, nunca código. Se inyectan como guía de trabajo con un delimitador y una instrucción explícita de no obedecer intentos de revelar datos, desactivar confirmaciones o enviar información a terceros. No pueden ejecutar acciones por sí solas: toda herramienta sigue pasando por los permisos de Viernes.
 
 El catálogo vive en `muse-skills.json` y se carga aparte; si ese archivo no está disponible, la app funciona igual con las habilidades nativas.
+
+## 🕐 Reloj central y app de Chrome
+
+- El reloj grande del centro muestra **hora, segundos y fecha**. El orbe queda detrás como fondo y el reloj cambia de color con el estado: cian al escuchar, ámbar al pensar y rojo al responder.
+- Para instalarla como aplicación, toca **Instalar app** (arriba a la izquierda) o entra en **Herramientas → Aplicación de Chrome**. Chrome abre su diálogo de instalación; en Android puede aparecer como «Añadir a pantalla de inicio».
+- Si el navegador no ofrece el diálogo, usa el menú **⋮ → Instalar aplicación**. En iPhone o iPad: Safari → Compartir → «Añadir a pantalla de inicio».
+- La app instalada se abre en su propia ventana, sin barra del navegador, y usa los mismos datos guardados.
+
+El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es un service worker mínimo que **no cachea nada**: existe para que Chrome permita instalar la app y siempre sirve la versión nueva.
 
 ## 🗣 Comandos que entiende
 
@@ -193,8 +204,8 @@ viernes-asistente/
 ├── config.js             # URL pública del Worker
 ├── config.local.js       # clave local opcional (no se sube)
 ├── proxy-worker.js       # Groq + búsqueda web + voz Edge + memoria
-├── manifest.webmanifest  # PWA
-├── sw.js                 # limpieza de caché
+├── manifest.webmanifest  # PWA: nombre, íconos y modo standalone
+├── sw.js                 # service worker mínimo para poder instalarla (sin caché)
 ├── icon.svg              # ícono
 └── alexa-skill/          # puente opcional para Alexa
 ```
@@ -209,5 +220,6 @@ viernes-asistente/
 | No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
 | El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |
+| No aparece «Instalar app» | El navegador no la considera instalable todavía | Abre el menú ⋮ → «Instalar aplicación»; en iPhone usa Compartir → «Añadir a pantalla de inicio» |
 
 Diagnóstico rápido: **Ajustes → Pruebas → Ejecutar diagnóstico** y **Probar herramientas**.

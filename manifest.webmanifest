@@ -1,7 +1,9 @@
 {
+  "id": "./",
   "name": "VIERNES · Asistente Personal",
   "short_name": "VIERNES",
   "description": "Tu asistente personal siempre escuchando. Di 'VIERNES' y pregunta lo que necesites.",
+  "lang": "es-MX",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
