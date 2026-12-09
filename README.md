@@ -26,6 +26,14 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 
 Después de cada respuesta tienes unos 25 segundos para seguir hablando sin repetir la palabra mágica. También puedes escribir en la caja inferior.
 
+## 🎧 Que no confunda tu voz con la televisión
+
+- El análisis de voz usa **cancelación de eco, supresión de ruido y ganancia automática**, y exige que la frase venga de **cerca** (nivel claro sobre el ruido de fondo).
+- **Huella de voz** (Ajustes → Herramientas → Escucha del micrófono → «Grabar mi voz»): grabas 6 segundos con tu voz normal y Viernes aprende la forma de tu espectro. La TV y voces parecidas dejan de activar turnos.
+- **Modo estricto**: pide «Viernes» en cada turno. Es la opción más segura si la TV habla mucho.
+- «Cancela» y la palabra clave **siempre** funcionan, con huella o sin ella.
+- Todo el análisis ocurre en tu teléfono; no se guarda ni se envía audio.
+
 ## 🗣 Comandos que entiende
 
 ### Notas y tareas
@@ -94,7 +102,7 @@ El panel de configuración tiene seis pestañas:
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
-- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades y datos guardados.
+- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -150,6 +158,7 @@ El micrófono necesita **HTTPS** o **localhost**:
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
 - El modelo de visión de Groq es opcional y depende de tu cuenta; si no está disponible, Viernes lee el texto con OCR.
 - La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
+- La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
 
 ## 🧰 Estructura

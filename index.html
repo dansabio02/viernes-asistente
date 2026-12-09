@@ -380,7 +380,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         </div>
         <label class="check"><input type="checkbox" id="setHandsFree"><span>Escucha continua (reanudar sola)</span></label>
         <label class="check"><input type="checkbox" id="setPermisivo"><span>Modo permisivo (responde sin decir «Viernes»)</span></label>
-        <small>Con el micrófono activado, tocar y hablar funciona siempre. En manos libres, di «Viernes» para activarme; después de una respuesta tienes 25 s para seguir hablando.</small>
+        <small>Con el micrófono activado, tocar y hablar funciona siempre. En manos libres, di «Viernes» para activarme; después de una respuesta tienes 25 s para seguir hablando. En modo estricto, la palabra clave es obligatoria en cada turno.</small>
         <div class="fg"><label for="setLock">Frase de acceso (opcional)</label><input type="password" id="setLock" placeholder="Déjalo vacío para no bloquear" autocomplete="off"></div>
         <div class="actions">
           <button class="btn" id="btnNotif">Permitir notificaciones</button>
@@ -418,6 +418,17 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <label class="check"><input type="checkbox" id="setAdaptiveVAD"><span>Umbral de voz adaptativo (menos falsos cortes con ruido)</span></label>
         <label class="check"><input type="checkbox" id="setInterruptSpeech"><span>Interrumpirme hablando con una frase (no solo con «cancela»)</span></label>
         <label class="check"><input type="checkbox" id="setSuggestions"><span>Mostrar sugerencias rápidas después de responder</span></label>
+
+        <h3>Escucha del micrófono</h3>
+        <label class="check"><input type="checkbox" id="setStrictWake"><span>Pedirme «Viernes» en cada turno (bloquea la TV)</span></label>
+        <label class="check"><input type="checkbox" id="setVoiceGate"><span>Reconocer solo mi voz (huella de voz)</span></label>
+        <div class="loc-line" id="voiceStatus">Huella de voz: no grabada.</div>
+        <div class="actions">
+          <button class="btn" id="btnVoiceCal">Grabar mi voz (6 s)</button>
+          <button class="btn alt" id="btnVoiceClear">Borrar huella</button>
+        </div>
+        <small>La huella distingue tu voz de las voces del televisor. Si no te reconoce, di «Viernes»: la palabra clave siempre funciona. El audio se analiza en tu teléfono y no se guarda.</small>
+
         <div class="fg"><label for="setTranslateTo">Idioma del modo intérprete</label>
           <select id="setTranslateTo">
             <option value="en">Inglés</option>
@@ -575,6 +586,10 @@ var DEFAULT_CFG = {
   translateTo: "en",
   visionModel: "",
   ocrLang: "spa",
+  voiceGate: false,
+  strictWake: false,
+  voiceProfile: null,
+  voiceThreshold: 0.82,
   instructions: "",
   permissions: { camera:true, screen:true, clipboard:true, share:true, open:true, files:true, imagegen:true, ocr:true }
 };
@@ -828,6 +843,7 @@ function speak(texto, voz){
   stopSpeaking(true);
   var token = ++speakToken;
   speaking = true;
+  if(typeof resetVadUtt === "function") resetVadUtt();
   speechStartedAt = Date.now();
   ultimaVozTexto = texto.slice(-900);
   setCaption(texto);
@@ -866,6 +882,7 @@ function streamSpeechStart(voz){
   stopSpeaking(true);
   var token = ++speakToken;
   speaking = true;
+  if(typeof resetVadUtt === "function") resetVadUtt();
   speechStartedAt = Date.now();
   ultimaVozTexto = "";
   setState("speaking", "Respondiendo…");
@@ -1034,6 +1051,7 @@ var heardInterimAt = 0;
 var lastCommitAt = 0;
 var turnSeq = 0;
 var lastCancelAt = 0;
+var voicePassUntil = 0;   // frase ya validada por VAD/huella (barge-in)
 var lastBusyAt = 0;
 var micArmed = false;
 
@@ -1160,6 +1178,9 @@ function esInterrupcionValida(texto, esFinal){
   if(esEco(texto)) return false;
   if(Date.now() - lastBargeAt < 1000) return false;
   if(!esFinal && vad.active && vad.level < (cfg.adaptiveVAD ? Math.max(0.08, vad.thr * 0.85) : 0.1)) return false;
+  if(!vozCercaDeMi()) return false;
+  if(vozEsMia() === false) return false;
+  voicePassUntil = Date.now() + 6000;
   return true;
 }
 var bargeTimer = null;
@@ -1199,6 +1220,7 @@ function cancelarVoz(){
   onHold = false;
   pendingConfirm = null;
   lastInterrupted = null;
+  voicePassUntil = 0;
   var estaba = speaking || !!brainCtrl || document.body.getAttribute("data-state") === "thinking" ||
                (Date.now() - lastBusyAt < 6000);
   try{ stopSpeaking(true); }catch(e){}
@@ -1341,7 +1363,11 @@ function commitHeard(text){
     setHeard(t);
     return;
   }
-  if(pendingConfirm){ if(handleConfirm(t)) return; }
+  if(pendingConfirm){
+    if(!vozCercaDeMi()){ setHeard(t); log("Confirmación ignorada: voz lejana o de fondo"); return; }
+    if(vozEsMia() === false){ setHeard(t); log("Confirmación ignorada: la voz no coincide con tu huella"); return; }
+    if(handleConfirm(t)) return;
+  }
   if(esPausa(t)){ holdSession(); return; }
   // La cancelación va antes de los filtros de duplicados y de tiempo.
   if(esCancelacion(t)){ cancelarVoz(); return; }
@@ -1364,11 +1390,18 @@ function commitHeard(text){
    Escucha el nivel real del micrófono: ilumina el núcleo, cierra el turno en
    cuanto hay silencio (más natural que esperar al dictado) y permite que el
    usuario interrumpa a Viernes hablando (barge-in). */
-var vad = { stream:null, analyser:null, data:null, raf:0, active:false, level:0, voiceAt:0, voiceMs:0, thinkMs:0, noise:0.02, thr:0.09 };
+var vad = { stream:null, ctx:null, analyser:null, data:null, freqData:null, raf:0, active:false,
+  level:0, voiceAt:0, voiceMs:0, thinkMs:0, noise:0.02, thr:0.09,
+  utt:{ frames:[], last:0, peak:0 }, lastVoiceAt:0, settings:null,
+  cal:null, calUntil:0 };
+
+function resetVadUtt(){
+  vad.utt = { frames:[], last:0, peak:0 };
+}
 
 function startVAD(){
   if(vad.stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } })
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } })
     .then(function(stream){
       vad.stream = stream;
       var ctx = ensureAudio();
@@ -1377,13 +1410,21 @@ function startVAD(){
       an.fftSize = 1024;
       an.smoothingTimeConstant = 0.55;
       src.connect(an);
+      vad.ctx = ctx;
       vad.analyser = an;
       vad.data = new Uint8Array(an.fftSize);
+      vad.freqData = new Uint8Array(an.frequencyBinCount);
       vad.active = true;
       vad.noise = 0.02;
       vad.thr = 0.09;
+      vad.utt = { frames:[], last:0, peak:0 };
+      try{
+        var tr = stream.getAudioTracks && stream.getAudioTracks()[0];
+        if(tr && tr.getSettings) vad.settings = tr.getSettings();
+      }catch(e){}
       loopVAD();
-      log("VAD activo: umbral " + (cfg.adaptiveVAD ? "adaptativo" : "fijo") + ", fin de turno e interrupción");
+      var eco = vad.settings && vad.settings.echoCancellation !== false ? "sí" : "no confirmada";
+      log("VAD activo · umbral " + (cfg.adaptiveVAD ? "adaptativo" : "fijo") + " · cancelación de eco: " + eco);
     }).catch(function(e){
       log("VAD no disponible: " + ((e && e.message) || e));
     });
@@ -1397,6 +1438,9 @@ function stopVAD(){
     vad.stream = null;
   }
   vad.analyser = null;
+  vad.freqData = null;
+  vad.utt = { frames:[], last:0, peak:0 };
+  vad.cal = null;
   updateLevel(0);
 }
 
@@ -1411,6 +1455,159 @@ function updateLevel(v){
   } else {
     el.style.boxShadow = "";
   }
+}
+
+/* ── HUELLA DE VOZ Y FILTRO ANTI-TV ──────────────────────────────────────
+   La TV emite voces que el dictado puede transcribir. Medimos la forma del
+   espectro de cada frase (18 bandas logarítmicas) y la comparamos con la
+   huella grabada por el usuario. También comprobamos que la voz venga de
+   cerca (nivel sobre el ruido de fondo). Nada de esto se envía a la red. */
+var VOICE_BANDS = 18;
+function espectroFrame(){
+  if(!vad.analyser || !vad.freqData) return null;
+  var n = vad.analyser.frequencyBinCount;
+  if(vad.freqData.length !== n) vad.freqData = new Uint8Array(n);
+  vad.analyser.getByteFrequencyData(vad.freqData);
+  var sr = (vad.ctx && vad.ctx.sampleRate) || 48000;
+  var binHz = sr / (2 * n);
+  var fmin = 120, fmax = 6800;
+  var sums = new Array(VOICE_BANDS), count = new Array(VOICE_BANDS);
+  for(var k=0;k<VOICE_BANDS;k++){ sums[k] = 0; count[k] = 0; }
+  var logRatio = Math.log(fmax / fmin);
+  for(var i=1;i<n;i++){
+    var f = i * binHz;
+    if(f < fmin || f > fmax) continue;
+    var b = Math.floor(VOICE_BANDS * Math.log(f / fmin) / logRatio);
+    if(b < 0) b = 0;
+    if(b >= VOICE_BANDS) b = VOICE_BANDS - 1;
+    sums[b] += vad.freqData[i];
+    count[b]++;
+  }
+  var vec = new Array(VOICE_BANDS);
+  for(var j=0;j<VOICE_BANDS;j++) vec[j] = count[j] ? sums[j] / count[j] : 0;
+  return vec;
+}
+function perfilDeFrames(frames){
+  if(!frames || !frames.length) return null;
+  var dim = VOICE_BANDS, avg = new Array(dim), valid = 0, i, k;
+  for(k=0;k<dim;k++) avg[k] = 0;
+  frames.forEach(function(f){
+    if(!f || f.length !== dim) return;
+    var media = 0;
+    for(i=0;i<dim;i++) media += f[i];
+    media /= dim;
+    var tmp = new Array(dim), norma = 0;
+    for(i=0;i<dim;i++){ tmp[i] = f[i] - media; norma += tmp[i] * tmp[i]; }
+    norma = Math.sqrt(norma);
+    if(norma < 1e-6) return;
+    for(i=0;i<dim;i++) avg[i] += tmp[i] / norma;
+    valid++;
+  });
+  if(!valid) return null;
+  var total = 0;
+  for(i=0;i<dim;i++){ avg[i] /= valid; total += avg[i] * avg[i]; }
+  total = Math.sqrt(total) || 1;
+  for(i=0;i<dim;i++) avg[i] /= total;
+  return avg;
+}
+function similitudPerfil(a, b){
+  if(!a || !b || a.length !== b.length) return -1;
+  var s = 0;
+  for(var i=0;i<a.length;i++) s += a[i] * b[i];
+  return s;
+}
+/* ¿La frase oída viene de cerca? La TV suele llegar más difusa y baja. */
+function vozCercaDeMi(){
+  if(!vad.active) return true;   // sin VAD no bloqueamos nada
+  var now = Date.now();
+  if(!vad.utt || !vad.utt.last || now - vad.utt.last > 6000) return false;
+  var suelo = Math.max(0.02, vad.noise || 0.02);
+  var pico = vad.utt.peak || 0;
+  var margen = pico - suelo;
+  return pico >= 0.06 && margen >= 0.035;
+}
+/* ¿La voz coincide con la huella grabada? true/false, o null si aún no hay
+   muestras suficientes para decidir. Si no hay huella, no filtramos. */
+function vozEsMia(){
+  if(!cfg.voiceGate || !cfg.voiceProfile) return true;
+  if(!vad.active || !vad.utt) return null;
+  var frames = vad.utt.frames || [];
+  if(frames.length < 10) return null;
+  var perfil = perfilDeFrames(frames);
+  if(!perfil) return null;
+  var umbral = Number(cfg.voiceThreshold) || 0.82;
+  return similitudPerfil(perfil, cfg.voiceProfile) >= umbral;
+}
+function actualizarEstadoVoz(){
+  var el = $("voiceStatus");
+  if(!el) return;
+  if(cfg.voiceProfile && cfg.voiceProfile.length){
+    el.textContent = "Huella de voz: grabada" + (cfg.voiceGate ? " · activa" : " · desactivada") +
+      ". Umbral " + (Number(cfg.voiceThreshold) || 0.82).toFixed(2) + ".";
+  } else {
+    el.textContent = "Huella de voz: no grabada. Graba 6 segundos con tu voz normal para distinguirla de la TV.";
+  }
+}
+var calIntentos = 0;
+function iniciarCalibracionVoz(){
+  if(!vad.active){
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      toast("Este navegador no permite grabar con el micrófono.", "warn", 4500);
+      return;
+    }
+    if(calIntentos++ >= 3){
+      calIntentos = 0;
+      toast("No pude abrir el micrófono. Actívalo y vuelve a intentarlo.", "warn", 5000);
+      return;
+    }
+    startVAD();
+    setTimeout(iniciarCalibracionVoz, 800);
+    return;
+  }
+  calIntentos = 0;
+  vad.cal = [];
+  vad.calUntil = Date.now() + 6500;
+  showToolCard({
+    icon:"🎙", title:"HUELLA DE VOZ", sub:"Habla con tu voz normal durante 6 segundos",
+    body:"Cuéntame algo o lee en voz alta, manteniendo el teléfono a la distancia habitual. Evita que la TV hable durante la grabación. Todo se procesa en tu teléfono y no se envía a ningún servidor."
+  });
+  toast("Grabando tu voz… habla con naturalidad.", "ok", 2200);
+}
+function finalizarCalibracionVoz(){
+  var frames = vad.cal || [];
+  vad.cal = null;
+  frames = frames.filter(function(f){ return !!f; });
+  if(frames.length < 40){
+    toast("No alcancé a oírte bien. Acércate al teléfono y repite la grabación.", "warn", 5500);
+    showToolCard({ icon:"🎙", title:"NO PUDE GRABAR", sub:"Muy pocas muestras de voz", body:"Acércate un poco, evita ruido de fondo y toca otra vez «Grabar mi voz»." });
+    return;
+  }
+  var mitad = Math.floor(frames.length / 2);
+  var p1 = perfilDeFrames(frames.slice(0, mitad));
+  var p2 = perfilDeFrames(frames.slice(mitad));
+  var propia = similitudPerfil(p1, p2);
+  var umbral = clamp(isFinite(propia) ? propia - 0.14 : 0.80, 0.68, 0.88);
+  var perfil = perfilDeFrames(frames);
+  if(!perfil){ toast("No pude calcular tu huella. Inténtalo otra vez.", "warn", 5000); return; }
+  cfg.voiceProfile = perfil;
+  cfg.voiceThreshold = Math.round(umbral * 1000) / 1000;
+  cfg.voiceGate = true;
+  saveCfg();
+  if($("setVoiceGate")) $("setVoiceGate").checked = true;
+  actualizarEstadoVoz();
+  showToolCard({
+    icon:"✅", title:"HUELLA LISTA", sub:"Solo tu voz activará los turnos sin palabra clave",
+    body:"Umbral " + cfg.voiceThreshold.toFixed(2) + ". Si alguna vez no te reconoce, di «Viernes»: la palabra clave siempre funciona. La TV o voces parecidas quedarán fuera."
+  });
+  toast("Huella de voz guardada.", "ok", 3500);
+}
+function borrarHuellaVoz(){
+  cfg.voiceProfile = null;
+  cfg.voiceGate = false;
+  saveCfg();
+  if($("setVoiceGate")) $("setVoiceGate").checked = false;
+  actualizarEstadoVoz();
+  toast("Huella de voz borrada.", "ok", 2600);
 }
 
 function loopVAD(){
@@ -1435,6 +1632,23 @@ function loopVAD(){
   }
   var voz = vad.level > vad.thr;
   if(voz) vad.voiceAt = now;
+
+  // Forma del espectro de la frase en curso (huella de voz). Durante la voz
+  // de Viernes solo capturamos si el nivel supera claramente el eco: así la
+  // TV no se cuela como si fuera el usuario.
+  var capturar = voz && (!speaking || vad.level > Math.max(0.18, vad.thr * 1.45));
+  if(capturar){
+    if(now - (vad.utt.last || 0) > 700) vad.utt = { frames:[], last:now, peak:0 };
+    vad.utt.last = now;
+    if(vad.level > vad.utt.peak) vad.utt.peak = vad.level;
+    var forma = null;
+    if(vad.utt.frames.length < 240 || (vad.cal && now < vad.calUntil)){
+      forma = espectroFrame();
+    }
+    if(forma && vad.utt.frames.length < 240) vad.utt.frames.push(forma);
+    if(forma && vad.cal && now < vad.calUntil && vad.cal.length < 600) vad.cal.push(forma);
+  }
+  if(vad.cal && now >= vad.calUntil) finalizarCalibracionVoz();
 
   var umbralInterrupcion = Math.max(0.15, vad.thr * 1.25);
 
@@ -2604,6 +2818,7 @@ function endSession(){
   onHold = false;
   trMode = null;
   pendingConfirm = null;
+  voicePassUntil = 0;
   hideChips();
   clearCaption();
   disableMic();
@@ -4495,6 +4710,25 @@ function wireTools(){
   bindCheck("setAdaptiveVAD", "adaptiveVAD");
   bindCheck("setInterruptSpeech", "interruptSpeech");
   bindCheck("setSuggestions", "suggestions", function(on){ if(!on) hideChips(); });
+  bindCheck("setStrictWake", "strictWake", function(on){
+    if(on) toast("Modo estricto: tendrás que decir «Viernes» en cada turno. La TV no podrá activarme.", "ok", 4500);
+  });
+  bindCheck("setVoiceGate", "voiceGate", function(on){
+    if(on && !cfg.voiceProfile){
+      cfg.voiceGate = false;
+      saveCfg();
+      if($("setVoiceGate")) $("setVoiceGate").checked = false;
+      toast("Primero graba tu voz: toca «Grabar mi voz».", "warn", 4500);
+      cerrarConfig();
+      setTimeout(iniciarCalibracionVoz, 180);
+    }
+    actualizarEstadoVoz();
+  });
+  if($("btnVoiceCal")) $("btnVoiceCal").addEventListener("click", function(){
+    cerrarConfig();
+    iniciarCalibracionVoz();
+  });
+  if($("btnVoiceClear")) $("btnVoiceClear").addEventListener("click", borrarHuellaVoz);
 
   if($("setTranslateTo")){
     $("setTranslateTo").value = cfg.translateTo || "en";
@@ -4901,11 +5135,30 @@ function onUtterance(texto){
     }
   }
 
-  var permitido = pushToTalk || cfg.permisivo || Date.now() < convUntil || w.tiene;
+  var implicito = !w.tiene && !pushToTalk && Date.now() >= voicePassUntil;
+  var permitido = pushToTalk || w.tiene || Date.now() < voicePassUntil ||
+                  (!cfg.strictWake && (cfg.permisivo || Date.now() < convUntil));
   if(!permitido){
-    log("Sin activación; ignoro el audio");
+    log(cfg.strictWake ? "Sin palabra clave (modo estricto); ignoro el audio" : "Sin activación; ignoro el audio");
     setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
     return;
+  }
+  // Turnos sin palabra clave: exijo evidencia de voz cercana y, si hay
+  // huella grabada, que la voz sea la del usuario. Esto frena a la TV.
+  if(implicito){
+    if(!vozCercaDeMi()){
+      log("Ignorado: voz lejana o de fondo (posible TV)");
+      setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
+      return;
+    }
+    if(cfg.voiceGate && cfg.voiceProfile && vad.active){
+      var coincide = vozEsMia();
+      if(coincide === false || coincide === null){
+        log("Ignorado: la voz no coincide con tu huella");
+        setState(micOn ? "listening" : "idle", "No reconocí tu voz; di «Viernes»");
+        return;
+      }
+    }
   }
 
   // Una sola frase por toque cuando la escucha continua está desactivada.
@@ -4971,6 +5224,12 @@ function selfTest(){
   add("MediaDevices: " + (navigator.mediaDevices ? "sí" : "no"));
   add("Geolocalización: " + (navigator.geolocation ? "soportada" : "NO soportada"));
   add("VAD / interrupción: " + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? (cfg.bargeIn ? "activo" : "desactivado") : "NO disponible"));
+  var micEco = vad.settings ? (vad.settings.echoCancellation !== false ? "cancelado" : "sin confirmar") : "se activa con el micrófono";
+  var micRuido = vad.settings ? (vad.settings.noiseSuppression !== false ? "suprimido" : "sin confirmar") : "se activa con el micrófono";
+  add("Micrófono: eco " + micEco + " · ruido " + micRuido);
+  add("Huella de voz: " + (cfg.voiceProfile && cfg.voiceProfile.length ? ("grabada · umbral " + (Number(cfg.voiceThreshold) || 0.82).toFixed(2)) : "no grabada") +
+      " · " + (cfg.voiceGate ? "activa" : "inactiva"));
+  add("Modo estricto (TV): " + (cfg.strictWake ? "sí · «Viernes» en cada turno" : "no · ventana de seguimiento"));
   add("Streaming de respuesta: " + (cfg.streaming ? "activo" : "desactivado"));
   add("Razonamiento: " + (cfg.reasoning || "auto") + " · cancelación por voz activa");
   add("Ubicación guardada: " + (loc && loc.lat != null ? (lugarTexto(loc.place) || (loc.lat.toFixed(3) + ", " + loc.lon.toFixed(3))) : "ninguna"));
@@ -5027,7 +5286,10 @@ function cargarCfgUI(){
   if($("setStream")) $("setStream").checked = !!cfg.streaming;
   if($("setBargeIn")) $("setBargeIn").checked = !!cfg.bargeIn;
   if($("setLocation")) $("setLocation").checked = !!cfg.useLocation;
+  if($("setStrictWake")) $("setStrictWake").checked = !!cfg.strictWake;
+  if($("setVoiceGate")) $("setVoiceGate").checked = !!cfg.voiceGate;
   if($("setLock")) $("setLock").value = cfg.lock || "";
+  actualizarEstadoVoz();
   updateLocStatus();
 }
 
