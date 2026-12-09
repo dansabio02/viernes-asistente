@@ -6099,6 +6099,7 @@ function instalarApp(){
     return;
   }
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  try{ cerrarConfig(); }catch(e){}
   showToolCard({
     icon:"📲", title:"INSTALAR VIERNES", sub:"Aplicación de Chrome",
     body: ios
