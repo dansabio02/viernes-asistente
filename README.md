@@ -57,7 +57,8 @@ Después de cada respuesta tienes unos 25 segundos para seguir hablando sin repe
 |---|---|
 | «Pon un temporizador de 10 minutos para el arroz» | Temporizador con etiqueta |
 | «¿Cuánto falta?» / «cancela los temporizadores» | Consulta o cancela |
-| «¿Cuánto es 100 dólares en pesos?» | Cambio de divisa en vivo |
+| «¿Cuánto es 100 dólares en pesos?» / «100 dólares a pesos» | Cambio de divisa en vivo |
+| «¿A cuánto está el dólar?» / «precio del euro» | Cotización frente al peso |
 | «5 millas a kilómetros» / «20 grados a Fahrenheit» | Conversión de unidades |
 | «¿Cuánto es 12 por 8?» / «15% de 240» / «raíz cuadrada de 144» | Cálculo local |
 

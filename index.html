@@ -3381,6 +3381,29 @@ function fmtNum(x, dec){
   try{ return new Intl.NumberFormat("es-MX", { maximumFractionDigits:d }).format(x); }
   catch(e){ return String(Math.round(x * 100) / 100); }
 }
+var NUM_WORDS = {
+  cero:0, un:1, uno:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9,
+  diez:10, once:11, doce:12, trece:13, catorce:14, quince:15,
+  dieciseis:16, diecisiete:17, dieciocho:18, diecinueve:19,
+  veinte:20, veintiuno:21, veintidos:22, veintitres:23, veinticuatro:24, veinticinco:25,
+  veintiseis:26, veintisiete:27, veintiocho:28, veintinueve:29,
+  treinta:30, cuarenta:40, cincuenta:50, sesenta:60, setenta:70, ochenta:80, noventa:90,
+  cien:100, ciento:100, doscientos:200, trescientos:300, cuatrocientos:400, quinientos:500,
+  seiscientos:600, setecientos:700, ochocientos:800, novecientos:900,
+  mil:1000, millon:1000000, millones:1000000
+};
+/* Convierte números dictados con palabras («cien», «mil quinientos»). */
+function numeroEnTexto(str){
+  var words = norm(str).split(/\s+/).filter(Boolean);
+  var total = 0, cur = 0, found = false;
+  for(var i=0;i<words.length;i++){
+    var w = words[i];
+    if(w === "mil"){ cur = (cur || 1) * 1000; total += cur; cur = 0; found = true; continue; }
+    if(w === "millon" || w === "millones"){ cur = (cur || 1) * 1000000; total += cur; cur = 0; found = true; continue; }
+    if(NUM_WORDS[w] != null){ cur += NUM_WORDS[w]; found = true; }
+  }
+  return found ? (total + cur) : null;
+}
 function matchAliasList(text, list){
   var found = [];
   list.forEach(function(item){
@@ -3466,23 +3489,79 @@ function parseCurrency(text){
   }
   if(!from || !to){ from = from || ms[0]; to = to || ms[1]; }
   if(!from || !to || from.item.code === to.item.code) return null;
-  var num = n.slice(0, from.index).match(/(\d+(?:[.,]\d+)?)\s*$/) || n.match(/(\d+(?:[.,]\d+)?)/);
+  var prefix = n.slice(0, from.index);
+  var num = prefix.match(/(\d+(?:[.,]\d+)?)\s*$/) || n.match(/(\d+(?:[.,]\d+)?)/);
   var amount = num ? parseFloat(num[1].replace(",", ".")) : 1;
+  if(!num){
+    var escrito = numeroEnTexto(prefix);
+    if(escrito) amount = escrito;
+  }
   if(!isFinite(amount) || amount <= 0) amount = 1;
   return { amount:amount, from:from.item.code, to:to.item.code };
+}
+/* Intención de divisas, con o sin moneda destino explícita. */
+function monedaIntent(texto){
+  var n = norm(texto);
+  var ms = matchAliasList(n, CUR_KEYS);
+  if(!ms.length) return null;
+  var p = parseCurrency(texto);
+  if(p){
+    var hayVerbo = /(cuanto|cuanta|convierte|convertir|conversion|cambia|cambio|tipo de cambio|vale|equivale|a cuanto|a como|precio|cotiza|cotizacion|como esta|valor del)/.test(n);
+    var haySep = /\s(?:a|al|en)\s/.test(n);
+    var esRelato = /(subio|sube|bajo|baja|aumento|cayo|cerro|ayer|manana)\b/.test(n);
+    if(hayVerbo || (haySep && !esRelato)) return p;
+  }
+  if(ms.length === 1 && !/\b(mi|tu|su)\s+peso\b|\bpeso\s+(de|del|corporal)\b/.test(n) &&
+     /(cuanto (esta|cuesta|vale|es|son)|a cuanto|a como|como esta|precio|cotiza|cotizacion|tipo de cambio|valor|cambia|cambiar|convierte|convertir)/.test(n)){
+    var from = ms[0].item.code;
+    var to = from === "MXN" ? "USD" : "MXN";
+    var pre = n.slice(0, ms[0].index);
+    var mn = pre.match(/(\d+(?:[.,]\d+)?)\s*$/);
+    var cant = mn ? parseFloat(mn[1].replace(",", ".")) : (numeroEnTexto(pre) || 1);
+    if(!isFinite(cant) || cant <= 0) cant = 1;
+    return { amount:cant, from:from, to:to, single:true };
+  }
+  return null;
 }
 function getRates(base){
   var now = Date.now();
   if(ratesCache && ratesCache.base === base && (now - ratesCache.at) < 30 * 60 * 1000){
     return Promise.resolve(ratesCache.rates);
   }
+  function guardar(rates, fuente, actualizado){
+    ratesCache = { base:base, rates:rates, at:Date.now(), updated:actualizado || "", fuente:fuente || "" };
+    saveJSON(RATES_KEY, ratesCache);
+    return rates;
+  }
   return fetch("https://open.er-api.com/v6/latest/" + encodeURIComponent(base), { cache:"no-store" })
     .then(function(r){ return r.json(); })
     .then(function(j){
       if(!j || j.result !== "success" || !j.rates) throw new Error("sin tasas de cambio");
-      ratesCache = { base:base, rates:j.rates, at:now, updated:j.time_last_update_utc || "" };
-      saveJSON(RATES_KEY, ratesCache);
-      return j.rates;
+      return guardar(j.rates, "er-api", j.time_last_update_utc || "");
+    })
+    .catch(function(){
+      // Respaldo: otro proveedor, vía CDN de jsDelivr, sin clave.
+      var b = String(base).toLowerCase();
+      return fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/" + b + ".json", { cache:"no-store" })
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          var tabla = j && j[b];
+          if(!tabla) throw new Error("sin tasas de respaldo");
+          var rates = {};
+          Object.keys(tabla).forEach(function(k){
+            var v = Number(tabla[k]);
+            if(isFinite(v) && v > 0) rates[String(k).toUpperCase()] = v;
+          });
+          rates[base] = 1;
+          return guardar(rates, "jsdelivr", (j && j.date) || "");
+        });
+    })
+    .catch(function(e){
+      // Si la red falla pero hay una tabla anterior, úsala antes que rendirse.
+      if(ratesCache && ratesCache.base === base && ratesCache.rates && Object.keys(ratesCache.rates).length){
+        return ratesCache.rates;
+      }
+      throw e;
     });
 }
 function convertirMoneda(p){
@@ -3581,6 +3660,10 @@ function parseUnit(text){
   if(!from || !to || from.item.cat !== to.item.cat || from.item.id === to.item.id) return null;
   var nums = n.slice(0, from.index).match(/-?\d+(?:[.,]\d+)?/g) || n.match(/-?\d+(?:[.,]\d+)?/g);
   var val = nums && nums.length ? parseFloat(nums[nums.length - 1].replace(",", ".")) : 1;
+  if(!(nums && nums.length)){
+    var valEscrito = numeroEnTexto(n.slice(0, from.index));
+    if(valEscrito) val = valEscrito;
+  }
   if(!isFinite(val)) val = 1;
   return { value:val, from:from.item, to:to.item };
 }
@@ -4298,9 +4381,8 @@ function toolIntent(texto){
   if(/^(comparte(?:lo)?|comparte eso|comparte la ultima respuesta|share)$/.test(n)) return compartirUltimo();
 
   /* Divisas, unidades y matemáticas. */
-  if(/(dolar|dolares|euro|euros|peso|pesos|libra|libras|yen|yenes|real|reales|sol|soles|bolivar|bolivares|quetzal|lempira|colon|cordoba|franco|yuan|rupia|rublo|won|dirham|shekel|lira|rand|zloty|usd|mxn|eur|gbp|jpy|brl|pen|ars|cop|clp)/.test(n) &&
-     /(cuanto|convierte|convertir|cambia|tipo de cambio|vale|equivale|a cuanto|en pesos|en dolares|en euros)/.test(n)){
-    var cur = parseCurrency(t);
+  if(/(dolar|dolares|euro|euros|peso|pesos|libra|libras|yen|yenes|real|reales|sol|soles|bolivar|bolivares|quetzal|lempira|colon|cordoba|franco|yuan|rupia|rublo|won|dirham|shekel|lira|rand|zloty|usd|mxn|eur|gbp|jpy|brl|pen|ars|cop|clp|uyu|dop|ves|gtq|hnl|crc|nio|pab|pyg|chf|cad|aud|cny|inr|rub|krw|aed|ils|try|zar|pln)/.test(n)){
+    var cur = monedaIntent(t);
     if(cur) return convertirMoneda(cur);
   }
   var uni = parseUnit(t);
