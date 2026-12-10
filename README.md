@@ -2,7 +2,7 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=13.5>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=13.6>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
 
@@ -12,8 +12,9 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 - 🎙 **Conversación en vivo**: subtítulos, pausa/continuar, cámara, pantalla, modo intérprete, pantalla despierta y umbral de voz adaptativo.
 - 🧠 **Memoria personal**: datos que le pides recordar, instrucciones permanentes y habilidades con instrucciones propias.
 - 📚 **Biblioteca Muse**: 901 habilidades abiertas de Meta (formato Agent Skills) que puedes buscar e instalar por voz; 20 habilidades nativas ya vienen listas.
-- 🕐 **Reloj central**: hora grande con segundos y fecha, centrada sobre el orbe; el orbe queda como fondo y cambia de color según el estado.
+- 🕐 **Reloj a todo lo ancho**: hora enorme que ocupa el ancho de la pantalla, con segundos, fecha y estado; el orbe queda como fondo y todo cambia de color según el estado.
 - 📲 **Aplicación de Chrome**: manifiesto, íconos y botón «Instalar app» para abrirla en su propia ventana sin barra del navegador.
+- 📶 **Dictado tolerante a cortes**: si el servicio de voz de Chrome falla, reintenta solo con espera creciente y avisa como máximo cada 5 minutos; al volver la conexión se reanuda sin tocar nada.
 - 👁 **Visión práctica**: lee el texto de fotos y documentos con OCR local; si configuras un modelo de visión de Groq, también describe imágenes.
 - 🎨 **Genera imágenes** con Pollinations y las deja listas para ver o descargar.
 - 🌐 **Traducción real** en una dirección o como intérprete bidireccional, con voz del idioma destino.
@@ -53,9 +54,10 @@ Además hay **20 habilidades nativas** pensadas para voz: cocina, estudio, entre
 
 El catálogo vive en `muse-skills.json` y se carga aparte; si ese archivo no está disponible, la app funciona igual con las habilidades nativas.
 
-## 🕐 Reloj central y app de Chrome
+## 🕐 Reloj a todo lo ancho y app de Chrome
 
-- El reloj grande del centro muestra **hora, segundos y fecha**. El orbe queda detrás como fondo y el reloj cambia de color con el estado: cian al escuchar, ámbar al pensar y rojo al responder.
+- El reloj ocupa el **ancho completo de la pantalla**: hora enorme, segundos, fecha y estado debajo. Cada dígito tiene ancho fijo para que el reloj no baile al cambiar de minuto. El orbe queda detrás como fondo y todo cambia de color con el estado: cian al escuchar, ámbar al pensar y rojo al responder.
+- En teléfonos acostados o ventanas muy bajas el reloj se compacta para no tapar los controles.
 - Para instalarla como aplicación, toca **Instalar app** (arriba a la izquierda) o entra en **Herramientas → Aplicación de Chrome**. Chrome abre su diálogo de instalación; en Android puede aparecer como «Añadir a pantalla de inicio».
 - Si el navegador no ofrece el diálogo, usa el menú **⋮ → Instalar aplicación**. En iPhone o iPad: Safari → Compartir → «Añadir a pantalla de inicio».
 - La app instalada se abre en su propia ventana, sin barra del navegador, y usa los mismos datos guardados.
@@ -217,6 +219,7 @@ viernes-asistente/
 | «No pude conectar con mi cerebro» | Worker caído o clave inválida | Revisa el secreto `GROQ_API_KEY` y la URL en Ajustes |
 | `403 Origen no autorizado` | El Worker no permite ese dominio | Añade el origen en `proxy-worker.js` |
 | El micrófono pide permiso cada vez | Abriste `file://` o cambiaste de puerto | Usa `localhost` o HTTPS y el mismo origen |
+| Dice que el dictado se cortó | El servicio de voz de Chrome falló un momento | Sigue reintentando solo; si es constante, escribe con el teclado o revisa la conexión |
 | No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
 | El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |

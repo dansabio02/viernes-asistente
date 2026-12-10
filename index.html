@@ -44,16 +44,21 @@ button,input,select,textarea{font-family:inherit}
 .core-plasma{position:absolute;inset:14%;border-radius:50%;border:1px solid rgba(0,242,255,.55);box-shadow:0 0 40px rgba(0,242,255,.35);animation:plasma 3.5s ease-in-out infinite alternate;transition:box-shadow .3s}
 .core-spark{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;top:48%;left:50%;box-shadow:0 0 12px #fff,0 0 24px #00f2ff;animation:spark 2.2s ease-in-out infinite}
 .scanner{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(0,242,255,.35);animation:spin 7s linear infinite;pointer-events:none}
-.core-label{position:absolute;bottom:24%;left:50%;transform:translateX(-50%);width:100%;text-align:center;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:#00f2ff;text-transform:uppercase;opacity:.95;text-shadow:0 0 14px #00f2ff;transition:color .3s}
-.core-sub{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:100%;text-align:center;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.5px;color:#9fb8ce;text-transform:uppercase;opacity:.7}
+.core-label{font-family:'Orbitron',sans-serif;font-size:clamp(9px,1.05vmin+3px,13px);letter-spacing:2px;color:#00f2ff;text-transform:uppercase;white-space:nowrap;opacity:.95;text-shadow:0 0 14px #00f2ff;transition:color .3s}
+.core-sub{font-family:'Orbitron',sans-serif;font-size:clamp(8px,.85vmin+2px,11px);letter-spacing:1.5px;color:#9fb8ce;text-transform:uppercase;white-space:nowrap;opacity:.7}
 
-/* RELOJ CENTRAL · el orbe queda de fondo */
-.clock-face{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;pointer-events:none;text-align:center}
-.clock-face::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:150%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(2,5,11,.74) 0%,rgba(2,5,11,.46) 36%,rgba(2,5,11,0) 64%);pointer-events:none}
-.clock-time{position:relative;display:flex;align-items:baseline;justify-content:center;gap:5px;font-family:'Orbitron',sans-serif;font-weight:700;font-size:clamp(44px,16.5vmin,86px);line-height:.92;letter-spacing:1px;color:#f2feff;font-variant-numeric:tabular-nums;text-shadow:0 0 16px rgba(0,242,255,.6),0 0 48px rgba(0,242,255,.28);transition:color .3s,text-shadow .3s}
-.clock-date{position:relative;display:flex;align-items:center;justify-content:center;gap:2px;font-family:'Orbitron',sans-serif;font-size:clamp(8px,2.2vmin,10px);letter-spacing:2.6px;text-transform:uppercase;color:#8fb6cf;text-shadow:0 0 10px rgba(0,242,255,.25)}
-.clock-sec{font-size:1em;letter-spacing:1px;color:#7fe9ff;text-shadow:0 0 10px rgba(0,242,255,.55)}
-.clock-sec::before{content:"·";margin-right:7px;color:#4d7e96}
+/* RELOJ A LO ANCHO DE LA PANTALLA · el orbe queda de fondo */
+.clock-face{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2.5vw;pointer-events:none;text-align:center}
+.clock-face::before{content:"";position:absolute;left:50%;top:50%;width:140%;height:180%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(2,5,11,.78) 0%,rgba(2,5,11,.4) 44%,rgba(2,5,11,0) 70%);z-index:-1;pointer-events:none}
+.clock-time{position:relative;display:flex;align-items:baseline;justify-content:center;font-family:'Orbitron',sans-serif;font-weight:700;font-size:min(25vw,47vh,520px);line-height:.9;letter-spacing:0;color:#f2feff;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 18px rgba(0,242,255,.55),0 0 60px rgba(0,242,255,.24);transition:color .3s,text-shadow .3s}
+.clock-time .dgt,.clock-time .cln{display:inline-block;text-align:center}
+.clock-time .dgt{width:.84em}
+.clock-time .cln{width:.4em}
+.clock-date{position:relative;display:flex;align-items:center;justify-content:center;margin-top:.3em;font-family:'Orbitron',sans-serif;font-size:clamp(10px,1.4vmin+6px,22px);letter-spacing:.26em;text-transform:uppercase;color:#8fb6cf;text-shadow:0 0 10px rgba(0,242,255,.25)}
+.clock-sec{font-size:1em;letter-spacing:.08em;color:#7fe9ff;text-shadow:0 0 10px rgba(0,242,255,.55)}
+.clock-sec::before{content:"·";margin-right:.45em;color:#4d7e96}
+.clock-state{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:.55em}
+.clock-state .core-sub::before{content:"·";margin-right:10px;color:#4d7e96}
 body[data-state="speaking"] .clock-time{color:#ffe9e9;text-shadow:0 0 16px rgba(255,82,82,.6),0 0 48px rgba(255,82,82,.28)}
 body[data-state="speaking"] .clock-sec{color:#ff8a8a}
 body[data-state="thinking"] .clock-time{color:#fff2d0;text-shadow:0 0 16px rgba(255,209,102,.6),0 0 48px rgba(255,209,102,.25)}
@@ -100,7 +105,6 @@ body[data-state="thinking"] .status-dot{background:#ffd166;box-shadow:0 0 10px #
 body[data-state="error"] .status-dot{background:#ff5252;box-shadow:0 0 10px #ff5252}
 #heard{margin-top:8px;font-size:14px;color:#7fa6c4;opacity:0;transition:opacity .3s;min-height:18px}
 #heard.show{opacity:1}
-#hint{position:fixed;bottom:200px;left:50%;transform:translateX(-50%);z-index:60;font-size:12px;letter-spacing:.5px;color:#5f7f99;text-align:center;width:90%;max-width:400px;pointer-events:none}
 
 /* TOASTS */
 .toasts{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:400;display:flex;flex-direction:column;gap:9px;pointer-events:none;width:92%;max-width:460px}
@@ -236,10 +240,21 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
   .mic-btn{width:74px;height:74px;bottom:24px}
   .side-btn{width:50px;height:50px;bottom:31px}
   #status{bottom:118px}
-  #hint{bottom:226px}
   .tool-card{bottom:222px;max-height:46vh}
   #timerChip{top:10px;right:8px;font-size:9px;padding:6px 9px}
   .install-chip{top:10px;left:8px;font-size:8px;padding:6px 9px}
+  .clock-date{margin-top:.18em}
+  .clock-state{margin-top:.4em}
+}
+/* Pantallas muy bajas (teléfono acostado): reloj compacto que no tapa el estado. */
+@media (max-height:600px){
+  .clock-face{top:41%}
+}
+@media (max-height:520px){
+  .clock-face{top:30%}
+  .clock-time{font-size:min(22vw,16vh)}
+  .clock-date{display:none}
+  .clock-state{margin-top:.3em;gap:10px}
 }
 </style>
 </head>
@@ -258,14 +273,14 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
     <div class="containment-ring"></div>
     <div class="core"><div class="core-glow"></div><div class="core-plasma"></div><div class="core-spark"></div></div>
     <div class="scanner"></div>
-    <div class="clock-face" id="clockFace" aria-hidden="true">
-      <div class="clock-time"><span id="clockHM">--:--</span></div>
-      <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-    </div>
-    <div class="core-label" id="orbLabel">SISTEMA EN ESPERA</div>
-    <div class="core-sub" id="orbSub">VIERNES · v13.5</div>
   </div>
 </section>
+
+<div class="clock-face" id="clockFace" aria-hidden="true">
+  <div class="clock-time"><span id="clockHM">--:--</span></div>
+  <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v13.6</span></div>
+</div>
 
 <div id="status" aria-live="polite">
   <div class="status-main"><span class="status-dot"></span><span id="statusText">Toca el micrófono para empezar</span></div>
@@ -280,7 +295,6 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
     <button class="live-btn" id="btnEnd" title="Terminar la sesión de voz">■ Fin</button>
   </div>
 </div>
-<div id="hint">Toca el micrófono y habla. Di «Viernes» para activarme sin tocar nada.</div>
 <div id="timerChip" title="Toca para cancelar el temporizador"></div>
 <button class="install-chip" id="btnInstall" type="button" title="Instalar Viernes como aplicación">
   <svg viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
@@ -1096,6 +1110,9 @@ var rec = null;
 var recRunning = false;
 var recWant = false;
 var recRestartTimer = null;
+var recNetFails = 0;        // fallos de red seguidos del servicio de dictado
+var recNetWarnAt = 0;       // último aviso mostrado al usuario
+var recBackoffUntil = 0;    // no reintentar antes de este instante
 var micOn = false;
 var pushToTalk = false;
 var convUntil = 0;
@@ -1176,6 +1193,7 @@ function mantenerEscucha(){
 
 function scheduleRestart(ms){
   clearTimeout(recRestartTimer);
+  var espera = Math.max(ms || 300, recBackoffUntil - Date.now());
   recRestartTimer = setTimeout(function(){
     if(!recWant || recRunning) return;
     if(!micOn && !estaOcupada()) return;
@@ -1183,7 +1201,7 @@ function scheduleRestart(ms){
     catch(e){
       if(String(e && e.name).indexOf("InvalidState") < 0) scheduleRestart(900);
     }
-  }, ms || 300);
+  }, espera);
 }
 
 /* ─────────────────────────── CANCELAR POR VOZ ───────────────────────────
@@ -1308,6 +1326,9 @@ function enableMic(){
   micArmed = true;
   pushToTalk = true;
   convUntil = Date.now() + 15000;
+  recNetFails = 0;
+  recBackoffUntil = 0;
+  recNetWarnAt = 0;
   recStart();
   setTimeout(function(){ if(micOn) startVAD(); }, 350);
   $("btnMic").classList.add("active");
@@ -1347,7 +1368,21 @@ function onRecError(e){
     setState("error", "Micrófono bloqueado");
     toast("Permiso de micrófono denegado. Actívalo en los ajustes del navegador.", "error", 8000);
   } else if(err === "network"){
-    toast("El dictado necesita internet. Puedes usar el teclado.", "warn", 6000);
+    // El servicio de dictado de Chrome falla a menudo aunque haya internet.
+    // Reintento en silencio con espera creciente y aviso como máximo cada 5 min.
+    recNetFails++;
+    var espera = Math.min(30000, 1500 * Math.pow(1.8, Math.min(recNetFails, 6)));
+    recBackoffUntil = Date.now() + espera;
+    if(!recNetWarnAt || Date.now() - recNetWarnAt > 300000){
+      recNetWarnAt = Date.now();
+      toast(navigator.onLine === false
+        ? "Sin conexión: el dictado volverá solo cuando regrese internet. Mientras, puedes escribir con el teclado."
+        : "Se cortó el dictado un momento. Sigo reintentando en silencio; también puedes escribir con el teclado.",
+        "warn", 5000);
+    }
+    log("Dictado sin red (" + recNetFails + "); reintento en " + Math.round(espera / 1000) + " s");
+    recWant = true;
+    scheduleRestart(espera);
   } else if(err === "audio-capture"){
     if(typeof vad !== "undefined" && vad.stream){
       // En algunos móviles el micrófono no se puede compartir: libero el VAD
@@ -1363,7 +1398,20 @@ function onRecError(e){
   }
 }
 
+/* Al volver la conexión, reanudo el dictado sin que el usuario haga nada. */
+window.addEventListener("online", function(){
+  if(recNetFails || recBackoffUntil) log("Conexión recuperada; reanudo el dictado");
+  recNetFails = 0;
+  recBackoffUntil = 0;
+  if(recWant && micOn) scheduleRestart(600);
+});
+window.addEventListener("offline", function(){
+  recBackoffUntil = Date.now() + 2000;
+});
+
 function onRecResult(e){
+  recNetFails = 0;
+  recBackoffUntil = 0;
   var finalTxt = "", interTxt = "";
   for(var i = e.resultIndex; i < e.results.length; i++){
     var res = e.results[i];
@@ -1781,11 +1829,29 @@ function fechaReloj(d){
   var meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   return dias[d.getDay()] + " " + d.getDate() + " " + meses[d.getMonth()] + " · " + d.getFullYear();
 }
-/* Reloj grande del centro. El orbe queda como fondo; este texto es la capa de arriba. */
+/* Reloj grande a lo ancho de la pantalla. El orbe queda como fondo.
+   Cada dígito vive en una celda de ancho fijo para que el reloj no baile
+   cuando cambian los números (en Orbitron el «1» es mucho más angosto). */
+var clockCells = null;
+function pintarHora(hm){
+  var box = $("clockHM");
+  if(!box) return;
+  if(!clockCells || clockCells.length !== 5){
+    box.textContent = "";
+    clockCells = [];
+    for(var i = 0; i < 5; i++){
+      var sp = document.createElement("span");
+      sp.className = (i === 2) ? "cln" : "dgt";
+      box.appendChild(sp);
+      clockCells.push(sp);
+    }
+  }
+  for(var j = 0; j < 5; j++) clockCells[j].textContent = hm.charAt(j) || "";
+}
 function tickClock(){
   var d = new Date();
   var hm = $("clockHM"), sec = $("clockSec"), dt = $("clockDate");
-  if(hm) hm.textContent = horaTexto(d);
+  if(hm) pintarHora(horaTexto(d));
   if(sec) sec.textContent = String(d.getSeconds()).padStart(2, "0") + " s";
   if(dt) dt.textContent = fechaReloj(d);
 }
