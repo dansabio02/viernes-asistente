@@ -2,7 +2,7 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=13.6>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=13.7>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
 
@@ -12,6 +12,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 - 🎙 **Conversación en vivo**: subtítulos, pausa/continuar, cámara, pantalla, modo intérprete, pantalla despierta y umbral de voz adaptativo.
 - 🧠 **Memoria personal**: datos que le pides recordar, instrucciones permanentes y habilidades con instrucciones propias.
 - 📚 **Biblioteca Muse**: 901 habilidades abiertas de Meta (formato Agent Skills) que puedes buscar e instalar por voz; 20 habilidades nativas ya vienen listas.
+- 🎧 **Escucha selectiva**: durante una conversación con otras personas solo responde a frases dirigidas a ella; lo demás lo ignora y espera a que digas «Viernes».
 - 🕐 **Reloj a todo lo ancho**: hora enorme que ocupa el ancho de la pantalla, con segundos, fecha y estado; el orbe queda como fondo y todo cambia de color según el estado.
 - 📲 **Aplicación de Chrome**: manifiesto, íconos y botón «Instalar app» para abrirla en su propia ventana sin barra del navegador.
 - 📶 **Dictado tolerante a cortes**: si el servicio de voz de Chrome falla, reintenta solo con espera creciente y avisa como máximo cada 5 minutos; al volver la conexión se reanuda sin tocar nada.
@@ -28,14 +29,16 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 3. Toca el **orbe** para activar la escucha.
 4. Di **«VIERNES, ¿qué hora es?»** y escucha la respuesta.
 
-Después de cada respuesta tienes unos 25 segundos para seguir hablando sin repetir la palabra mágica. También puedes escribir en la caja inferior.
+Después de cada respuesta tienes unos segundos para seguir hablando sin repetir la palabra mágica, pero solo si la frase va dirigida a ella («¿y mañana?», «dime otra cosa»). Si detecta una conversación entre otras personas, se aparta y solo vuelve a activarse cuando dices «Viernes». También puedes escribir en la caja inferior.
 
 ## 🎧 Que no confunda tu voz con la televisión
 
+- **Escucha selectiva** (activada por defecto): tras una respuesta solo acepta preguntas u órdenes dirigidas a ella. Las frases sueltas de una conversación ajena («sí», «espera», «¿qué te dijo?») se ignoran, cierran la ventana de seguimiento y dejan a Viernes en espera de su nombre.
+- **Cambio de voz**: compara la voz que dijo «Viernes» con la que sigue hablando; si la frase es ambigua y parece otra persona, no responde.
 - El análisis de voz usa **cancelación de eco, supresión de ruido y ganancia automática**, y exige que la frase venga de **cerca** (nivel claro sobre el ruido de fondo).
 - **Huella de voz** (Ajustes → Herramientas → Escucha del micrófono → «Grabar mi voz»): grabas 6 segundos con tu voz normal y Viernes aprende la forma de tu espectro. La TV y voces parecidas dejan de activar turnos.
 - **Modo estricto**: pide «Viernes» en cada turno. Es la opción más segura si la TV habla mucho.
-- «Cancela» y la palabra clave **siempre** funcionan, con huella o sin ella.
+- «Cancela» y la palabra clave **siempre** funcionan, con huella o sin ella; «cancela» corta incluso mientras habla o piensa.
 - Todo el análisis ocurre en tu teléfono; no se guarda ni se envía audio.
 
 ## 📚 Biblioteca de habilidades Muse
@@ -136,7 +139,7 @@ El panel de configuración tiene seis pestañas:
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
-- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
+- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.

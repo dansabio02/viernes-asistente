@@ -280,7 +280,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v13.6</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v13.7</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -431,7 +431,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         </div>
         <label class="check"><input type="checkbox" id="setHandsFree"><span>Escucha continua (reanudar sola)</span></label>
         <label class="check"><input type="checkbox" id="setPermisivo"><span>Modo permisivo (responde sin decir «Viernes»)</span></label>
-        <small>Con el micrófono activado, tocar y hablar funciona siempre. En manos libres, di «Viernes» para activarme; después de una respuesta tienes 25 s para seguir hablando. En modo estricto, la palabra clave es obligatoria en cada turno.</small>
+        <small>Con el micrófono activado, tocar y hablar funciona siempre. En manos libres, di «Viernes» para activarme; después de una respuesta tienes unos segundos para seguir hablando, pero solo si la frase va dirigida a mí. En modo estricto, la palabra clave es obligatoria en cada turno.</small>
         <div class="fg"><label for="setLock">Frase de acceso (opcional)</label><input type="password" id="setLock" placeholder="Déjalo vacío para no bloquear" autocomplete="off"></div>
         <div class="actions">
           <button class="btn" id="btnNotif">Permitir notificaciones</button>
@@ -471,14 +471,15 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <label class="check"><input type="checkbox" id="setSuggestions"><span>Mostrar sugerencias rápidas después de responder</span></label>
 
         <h3>Escucha del micrófono</h3>
-        <label class="check"><input type="checkbox" id="setStrictWake"><span>Pedirme «Viernes» en cada turno (bloquea la TV)</span></label>
+        <label class="check"><input type="checkbox" id="setAddressedOnly"><span>Responder solo si me hablan a mí (ignora la charla de otras personas)</span></label>
+        <label class="check"><input type="checkbox" id="setStrictWake"><span>Pedirme «Viernes» en cada turno (máxima seguridad)</span></label>
         <label class="check"><input type="checkbox" id="setVoiceGate"><span>Reconocer solo mi voz (huella de voz)</span></label>
         <div class="loc-line" id="voiceStatus">Huella de voz: no grabada.</div>
         <div class="actions">
           <button class="btn" id="btnVoiceCal">Grabar mi voz (6 s)</button>
           <button class="btn alt" id="btnVoiceClear">Borrar huella</button>
         </div>
-        <small>La huella distingue tu voz de las voces del televisor. Si no te reconoce, di «Viernes»: la palabra clave siempre funciona. El audio se analiza en tu teléfono y no se guarda.</small>
+        <small>La escucha selectiva solo acepta frases dirigidas a Viernes durante unos segundos después de una respuesta; si oye una conversación ajena, se aparta y espera a que digas «Viernes». La huella distingue tu voz de las voces del televisor. Si no te reconoce, di «Viernes»: la palabra clave siempre funciona.</small>
 
         <div class="fg"><label for="setTranslateTo">Idioma del modo intérprete</label>
           <select id="setTranslateTo">
@@ -661,6 +662,7 @@ var DEFAULT_CFG = {
   ocrLang: "spa",
   voiceGate: false,
   strictWake: false,
+  addressedOnly: true,
   voiceProfile: null,
   voiceThreshold: 0.82,
   instructions: "",
@@ -1130,6 +1132,11 @@ var lastCancelAt = 0;
 var voicePassUntil = 0;   // frase ya validada por VAD/huella (barge-in)
 var lastBusyAt = 0;
 var micArmed = false;
+var ignoreRestUntil = 0;  // tras oír charla ajena, solo «Viernes» reactiva
+var turnProfile = null;   // voz que dijo «Viernes» en el turno actual
+var turnProfileAt = 0;
+var FOLLOWUP_MS = 8000;   // ventana corta para seguir sin repetir «Viernes»
+var REST_MS = 25000;      // descanso tras oír una conversación ajena
 
 function recInit(){
   if(rec || !SR) return;
@@ -1218,14 +1225,14 @@ function esCancelacion(texto){
   // «cancela el recordatorio» es un comando de agenda, no una interrupción.
   if(/\b(recordatorio|recordatorios|alarma|alarmas|temporizador|timers?|nota|notas|tarea|tareas|evento|eventos|agenda|habilidad|habilidades|instruccion|instrucciones|dato|datos|traduccion|modo)\b/.test(n)) return false;
   var palabras = n.split(" ").length;
-  var orden = /^(cancela|cancelalo|cancelala|cancelame|cancelar|detente|deten|parate|parale|silencio|callate|callese|basta|aborta|abortalo|alto|stop)\b/.test(n) && palabras <= 6;
-  if(!orden){
-    orden = /^(deja de (hablar|responder|decir|explicar|narrar|leer)|no sigas|no continues|ya no sigas|para ya|para un momento|un momento|espera|esperate|oye espera)\b/.test(n) && palabras <= 7;
-  }
-  if(!orden) return n === "para";
-  // Si no hay nada activo, solo acepto la orden escueta: «cancela mi
-  // suscripción» es una petición normal y debe ir al cerebro.
-  return esCancelacionSola(n) || estaOcupada() || (Date.now() - lastBusyAt < 6000);
+  var activo = estaOcupada() || (Date.now() - lastBusyAt < 6000);
+  // Órdenes directas: funcionan siempre, incluso sin palabra clave.
+  var directa = /^(cancela|cancelalo|cancelala|cancelame|cancelar|detente|deten|parate|parale|silencio|callate|callese|aborta|abortalo|stop)\b/.test(n) && palabras <= 6;
+  if(directa) return esCancelacionSola(n) || activo;
+  // Palabras suaves: solo cuentan si de verdad hay algo que detener. Así una
+  // conversación ajena («espera», «para», «basta») no corta a Viernes en reposo.
+  var suave = /^(basta|ya basta|para|alto|espera|esperate|un momento|oye espera|deja de (hablar|responder|decir|explicar|narrar|leer)|no sigas|no continues|ya no sigas|para ya|para un momento)\b/.test(n) && palabras <= 7;
+  return suave && activo;
 }
 
 /* Pausa/reanudación estilo Gemini Live: «pausa» no borra el contexto. */
@@ -1246,9 +1253,61 @@ function esEco(texto){
   if(n.split(" ").length <= 2 && hablado.indexOf(n) >= 0) return true;
   return false;
 }
+/* ¿La frase parece dirigida a Viernes? 0 = charla de otras personas,
+   1 = podría ser para ella, 2 = pregunta u orden clara. Sin la palabra
+   clave, esto evita que se cuele en una conversación ajena. */
+function pareceParaMi(texto){
+  var n = norm(texto);
+  if(!n) return 0;
+  var palabras = n.split(" ").filter(Boolean);
+  var np = palabras.length;
+
+  // Muletillas, respuestas cortas y frases típicas entre dos personas.
+  if(np <= 4 && /^(si|no|ok|okay|vale|ya|bueno|pues|entonces|o sea|este|esto|eso|mira|mire|oye|oiga|claro|exacto|correcto|perfecto|gracias|muchas gracias|mil gracias|de acuerdo|aja|mjm|mmm|verdad|cierto|entiendo|ya se|no se|que bueno|que tal|hola|adios|buenas|buenos dias|buenas tardes|buenas noches|disculpa|perdon|salud|chao|hasta luego|nos vemos|con permiso|permiso|ahorita|espera|esperate|aguanta|calmate|tranquilo|tranquila|no manches|que loco|increible|imaginate|fijate|te digo|te decia|te cuento|me conto|le dije|me dijo|dijo que)$/.test(n)) return 0;
+
+  // La palabra clave manda siempre.
+  if(/\b(viernes|vienes|biernes|birnes|virnes|vierne|viernez)\b/.test(n)) return 2;
+
+  // Un monólogo largo casi nunca va dirigido al asistente.
+  if(np > 35) return 0;
+
+  // Frases que claramente hablan de (o con) otra persona de la casa.
+  if(/\b(tu (mama|papa|hermano|hermana|novio|novia|esposo|esposa|amigo|amiga|hijo|hija|jefe|companero|companera)|le (dije|dijo|conteste|conto)|me (dijo|conto|pregunto)|nos (dijo|conto)|ella (me|te) dijo|el (me|te) dijo)\b/.test(n)) return 0;
+
+  // Preguntas y órdenes que se le hacen a un asistente.
+  if(/^(que|como|cuanto|cuanta|cuantos|cuantas|cuando|donde|quien|quienes|cual|cuales|por que|porque|para que|a que hora|dime|digame|me dices|me dice|sabes|sabe|sabrias|podrias|puedes|puede|me puedes|me podrias|me ayudas|me ayuda|ayudame|necesito|quiero|quisiera|me gustaria|tienes|hay|vamos a|explicame|cuentame|resumeme|traduce|traducir|calcula|calcular|busca|buscar|abre|abrir|cierra|cerrar|pon|ponme|poner|agrega|anade|anota|apunta|recuerda|recordar|olvida|borra|elimina|programa|agenda|llama|llamar|envia|manda|escribe|crea|haz|hazme|prepara|reproduce|sube|baja|enciende|apaga|silencia|activa|desactiva|guarda|guardame|cambia|corrige|revisa|compara|analiza|resuelve|responde|repiteme|otra vez|de nuevo)\b/.test(n)) return 2;
+
+  // Continuación natural de la charla con ella: «y mañana», «ahora pon música».
+  if(/^y\b/.test(n) && np <= 10) return 1;
+  if(/^(ahora|entonces)\s+(pon|ponme|agrega|anade|anota|apunta|busca|abre|cierra|dime|digame|cuentame|explicame|traduce|calcula|reproduce|sube|baja|enciende|apaga|recuerda|programa)\b/.test(n)) return 2;
+
+  // Segunda persona claramente dirigida a un asistente.
+  if(/\b(me (dices|puedes|podrias|ayudas|explicas|cuentas|recomiendas|sugieres|pasas|aconsejas|escuchas)|puedes (decirme|ayudarme|explicarme|darme|pasarme|poner|abrir|buscar|anotar|apuntar|recordar)|sabes (donde|como|cuando|quien|que)|tu (puedes|sabes|crees|opinas))\b/.test(n) && np <= 18) return 2;
+
+  // «por favor» suele indicar que le hablan a un asistente.
+  if(/\bpor favor\b/.test(n)) return 1;
+
+  return 0;
+}
+
+/* Abre una ventana corta para seguir hablando sin repetir «Viernes».
+   En modo selectivo es breve y no se abre si acaba de oír charla ajena. */
+function abrirSeguimiento(){
+  if(Date.now() < ignoreRestUntil) return;
+  var ms = (cfg.addressedOnly === false) ? 25000 : FOLLOWUP_MS;
+  convUntil = Math.max(convUntil, Date.now() + ms);
+}
+
 function esInterrupcionValida(texto, esFinal){
   var n = norm(texto);
   if(!n) return false;
+  // Solo «Viernes» o una frase claramente dirigida a ella puede cortar.
+  // La charla entre otras personas nunca interrumpe.
+  var w = detectarWake(texto);
+  if(!w.tiene){
+    if(Date.now() < ignoreRestUntil) return false;
+    if(pareceParaMi(texto) < 2) return false;
+  }
   if(/^(si|sí|no|ok|vale|mhm|aja|ajá|claro|ya|bien|exacto|correcto|entiendo|de acuerdo|perfecto|gracias|hola)$/.test(n)) return false;
   var palabras = n.split(" ").filter(Boolean).length;
   if(palabras < 2 && n.length < 8) return false;
@@ -1257,7 +1316,7 @@ function esInterrupcionValida(texto, esFinal){
   if(!esFinal && vad.active && vad.level < (cfg.adaptiveVAD ? Math.max(0.08, vad.thr * 0.85) : 0.1)) return false;
   if(!vozCercaDeMi()) return false;
   if(vozEsMia() === false) return false;
-  voicePassUntil = Date.now() + 6000;
+  voicePassUntil = Date.now() + 2500;
   return true;
 }
 var bargeTimer = null;
@@ -1327,6 +1386,9 @@ function enableMic(){
   micArmed = true;
   pushToTalk = true;
   convUntil = Date.now() + 15000;
+  ignoreRestUntil = 0;
+  turnProfile = null;
+  turnProfileAt = 0;
   recNetFails = 0;
   recBackoffUntil = 0;
   recNetWarnAt = 0;
@@ -1349,6 +1411,11 @@ function disableMic(){
   micArmed = false;
   pushToTalk = false;
   onHold = false;
+  convUntil = 0;
+  ignoreRestUntil = 0;
+  voicePassUntil = 0;
+  turnProfile = null;
+  turnProfileAt = 0;
   recPause();
   stopVAD();
   releaseWakeLock();
@@ -1445,6 +1512,14 @@ function onRecResult(e){
         return;
       }
     }
+    // Si mientras pienso oigo una conversación que no va conmigo, cierro el
+    // seguimiento: al terminar no aceptaré sus frases sin decir «Viernes».
+    var ajeno = (finalTxt.trim() || interTxt.trim());
+    if(!speaking && ajeno && ajeno.length >= 3 && cfg.addressedOnly !== false &&
+       pareceParaMi(ajeno) === 0 && !esEco(ajeno)){
+      convUntil = 0;
+      ignoreRestUntil = Date.now() + REST_MS;
+    }
     return;
   }
   if(finalTxt.trim()){
@@ -1475,7 +1550,9 @@ function commitHeard(text){
     if(vozEsMia() === false){ setHeard(t); log("Confirmación ignorada: la voz no coincide con tu huella"); return; }
     if(handleConfirm(t)) return;
   }
-  if(esPausa(t)){ holdSession(); return; }
+  // «pausa» solo tiene sentido si hay algo en marcha; una conversación ajena
+  // que diga «espera un segundo» no debe dejar a Viernes en pausa.
+  if(esPausa(t) && (estaOcupada() || Date.now() - lastBusyAt < 6000)){ holdSession(); return; }
   // La cancelación va antes de los filtros de duplicados y de tiempo.
   if(esCancelacion(t)){ cancelarVoz(); return; }
   if(t.length < 2) return;
@@ -1644,6 +1721,18 @@ function vozEsMia(){
   if(!perfil) return null;
   var umbral = Number(cfg.voiceThreshold) || 0.82;
   return similitudPerfil(perfil, cfg.voiceProfile) >= umbral;
+}
+/* Perfil rápido de la voz que está hablando en este turno. Sirve para notar
+   cuando otra persona toma la palabra dentro de la ventana de seguimiento. */
+function perfilDeTurno(){
+  if(!vad.active || !vad.utt) return null;
+  var frames = vad.utt.frames || [];
+  if(frames.length < 12) return null;
+  return perfilDeFrames(frames);
+}
+function recordarVozDelTurno(){
+  var p = perfilDeTurno();
+  if(p){ turnProfile = p; turnProfileAt = Date.now(); }
 }
 function actualizarEstadoVoz(){
   var el = $("voiceStatus");
@@ -3559,7 +3648,7 @@ function decirEn(texto, voz){
   return speak(texto, voz).then(function(){
     lastSpeakEnd = Date.now();
     lastSpokenKey = norm(limpio).slice(0, 140);
-    convUntil = Math.max(convUntil, Date.now() + 25000);
+    abrirSeguimiento();
   });
 }
 
@@ -5334,6 +5423,12 @@ function wireTools(){
   bindCheck("setAdaptiveVAD", "adaptiveVAD");
   bindCheck("setInterruptSpeech", "interruptSpeech");
   bindCheck("setSuggestions", "suggestions", function(on){ if(!on) hideChips(); });
+  bindCheck("setAddressedOnly", "addressedOnly", function(on){
+    if(on){
+      ignoreRestUntil = 0;
+      toast("Escucha selectiva: solo responderé cuando me hablen a mí.", "ok", 4000);
+    }
+  });
   bindCheck("setStrictWake", "strictWake", function(on){
     if(on) toast("Modo estricto: tendrás que decir «Viernes» en cada turno. La TV no podrá activarme.", "ok", 4500);
   });
@@ -5591,7 +5686,7 @@ function decir(texto){
   return speak(texto).then(function(){
     lastSpeakEnd = Date.now();
     lastSpokenKey = norm(limpio).slice(0, 140);
-    convUntil = Math.max(convUntil, Date.now() + 25000);
+    abrirSeguimiento();
   });
 }
 
@@ -5652,7 +5747,7 @@ function askBrainStream(texto){
     showChips(texto, full.trim());
     lastSpeakEnd = Date.now();
     lastSpokenKey = norm(limpiarVoz(full)).slice(0, 140);
-    convUntil = Math.max(convUntil, Date.now() + 25000);
+    abrirSeguimiento();
   }
 
   return fetch(proxyBase() + "/", {
@@ -5790,26 +5885,62 @@ function onUtterance(texto){
     } else {
       // Dijo solo «Viernes»
       pushToTalk = true;
-      convUntil = Date.now() + 12000;
+      convUntil = Date.now() + 10000;
+      ignoreRestUntil = 0;
+      recordarVozDelTurno();
       setState("listening", "Te escucho…");
       decir("Dime.");
       return;
     }
   }
 
-  var implicito = !w.tiene && !pushToTalk && Date.now() >= voicePassUntil;
-  var permitido = pushToTalk || w.tiene || Date.now() < voicePassUntil ||
-                  (!cfg.strictWake && (cfg.permisivo || Date.now() < convUntil));
+  var ahora = Date.now();
+  var dirigida = pareceParaMi(t);
+  var explicito = pushToTalk || w.tiene || ahora < voicePassUntil;
+  var enSeguimiento = ahora < convUntil;
+  var enDescanso = ahora < ignoreRestUntil;
+  var selectivo = cfg.addressedOnly !== false;
+
+  var permitido;
+  if(explicito){
+    permitido = true;
+  } else if(cfg.strictWake){
+    permitido = false;
+  } else if(cfg.permisivo){
+    permitido = true;
+  } else if(selectivo){
+    // Seguimiento: ventana corta y la frase debe sonar dirigida a ella.
+    permitido = enSeguimiento && !enDescanso && dirigida >= 1;
+  } else {
+    permitido = enSeguimiento;
+  }
+
   if(!permitido){
-    log(cfg.strictWake ? "Sin palabra clave (modo estricto); ignoro el audio" : "Sin activación; ignoro el audio");
+    if(!explicito && (dirigida === 0 || enDescanso)){
+      // Era charla entre otras personas: cierro la ventana y solo «Viernes»
+      // vuelve a activarme. Esto evita que se meta en la conversación.
+      convUntil = 0;
+      ignoreRestUntil = ahora + REST_MS;
+      log("Ignorado: hablan entre ellos, no conmigo");
+    } else {
+      log(cfg.strictWake ? "Sin palabra clave (modo estricto); ignoro el audio" : "Sin activación; ignoro el audio");
+    }
     setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
     return;
   }
-  // Turnos sin palabra clave: exijo evidencia de voz cercana y, si hay
-  // huella grabada, que la voz sea la del usuario. Esto frena a la TV.
-  if(implicito){
+
+  if(explicito){
+    ignoreRestUntil = 0;
+    recordarVozDelTurno();
+  }
+
+  // Turnos sin palabra clave: exijo voz cercana y, si hay huella grabada,
+  // que la voz sea la del usuario. Esto frena a la TV y a otras personas.
+  if(!explicito){
     if(!vozCercaDeMi()){
       log("Ignorado: voz lejana o de fondo (posible TV)");
+      convUntil = 0;
+      ignoreRestUntil = ahora + REST_MS;
       setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
       return;
     }
@@ -5817,7 +5948,20 @@ function onUtterance(texto){
       var coincide = vozEsMia();
       if(coincide === false || coincide === null){
         log("Ignorado: la voz no coincide con tu huella");
+        convUntil = 0;
         setState(micOn ? "listening" : "idle", "No reconocí tu voz; di «Viernes»");
+        return;
+      }
+    }
+    // Cambio de voz: si la frase es ambigua y no se parece a quien dijo
+    // «Viernes», la tomo como otra persona y cierro el seguimiento.
+    if(selectivo && dirigida < 2 && turnProfile && ahora - turnProfileAt < 90000 && vad.active){
+      var perfilAhora = perfilDeTurno();
+      if(perfilAhora && similitudPerfil(perfilAhora, turnProfile) < 0.6){
+        log("Ignorado: otra voz distinta a la que me habló");
+        convUntil = 0;
+        ignoreRestUntil = ahora + REST_MS;
+        setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
         return;
       }
     }
@@ -5891,7 +6035,8 @@ function selfTest(){
   add("Micrófono: eco " + micEco + " · ruido " + micRuido);
   add("Huella de voz: " + (cfg.voiceProfile && cfg.voiceProfile.length ? ("grabada · umbral " + (Number(cfg.voiceThreshold) || 0.82).toFixed(2)) : "no grabada") +
       " · " + (cfg.voiceGate ? "activa" : "inactiva"));
-  add("Modo estricto (TV): " + (cfg.strictWake ? "sí · «Viernes» en cada turno" : "no · ventana de seguimiento"));
+  add("Modo estricto (TV): " + (cfg.strictWake ? "sí · «Viernes» en cada turno" : "no · ventana de seguimiento de " + Math.round(FOLLOWUP_MS / 1000) + " s"));
+  add("Escucha selectiva: " + (cfg.addressedOnly !== false ? "sí · solo frases dirigidas a mí" : "no · sigue la conversación"));
   add("Biblioteca Muse: " + (museCatalog ? museCatalog.length + " habilidades en catálogo" : "catálogo sin cargar") +
       " · " + museSkills.length + " instaladas");
   add("Streaming de respuesta: " + (cfg.streaming ? "activo" : "desactivado"));
@@ -5951,6 +6096,7 @@ function cargarCfgUI(){
   if($("setBargeIn")) $("setBargeIn").checked = !!cfg.bargeIn;
   if($("setLocation")) $("setLocation").checked = !!cfg.useLocation;
   if($("setStrictWake")) $("setStrictWake").checked = !!cfg.strictWake;
+  if($("setAddressedOnly")) $("setAddressedOnly").checked = cfg.addressedOnly !== false;
   if($("setVoiceGate")) $("setVoiceGate").checked = !!cfg.voiceGate;
   if($("setLock")) $("setLock").value = cfg.lock || "";
   actualizarEstadoVoz();
