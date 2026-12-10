@@ -288,7 +288,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.0</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.1</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -523,6 +523,18 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <button class="btn danger" id="btnClearProfile">Borrar perfil</button>
         </div>
         <small id="profileHint">Viernes detecta sola datos duraderos que cuentas de forma natural: quién eres, tu trabajo, tu familia, gustos, rutinas, metas y fechas. Se guardan en tu teléfono y puedes borrarlos cuando quieras. Nunca guarda contraseñas, teléfonos ni direcciones.</small>
+
+        <h3>Resumen programado</h3>
+        <label class="check"><input type="checkbox" id="setBriefing"><span>Darme cada día el resumen con noticias, clima y tareas</span></label>
+        <div class="fg"><label for="setBriefingTime">Hora del resumen</label>
+          <input type="time" id="setBriefingTime" value="07:30">
+        </div>
+        <div class="data-line" id="briefStatus">Resumen diario desactivado.</div>
+        <div class="actions">
+          <button class="btn" id="btnBriefSave">Guardar hora</button>
+          <button class="btn alt" id="btnBriefNow">Probar ahora</button>
+        </div>
+        <small>Incluye las noticias más importantes del día, el clima de tu última ubicación y tus tareas pendientes. Se entrega una vez al día cuando Viernes esté abierta a esa hora o poco después; los navegadores no permiten avisar con la aplicación cerrada.</small>
 
         <h3>Permisos de herramientas</h3>
         <label class="check"><input type="checkbox" id="permCamera"><span>Cámara</span></label>
@@ -3336,6 +3348,7 @@ var CONTACTOS_KEY = "viernes_contactos_v14";
 var GASTOS_KEY = "viernes_gastos_v14";
 var HABITOS_KEY = "viernes_habitos_v14";
 var DIARIO_KEY = "viernes_diario_v14";
+var BRIEF_KEY = "viernes_resumen_v14";
 
 var agenda = loadJSON(AGENDA_KEY, []);
 if(!Array.isArray(agenda)) agenda = [];
@@ -3383,12 +3396,20 @@ diario = diario.filter(function(d){ return d && (d.text || d.mood); }).map(funct
   return { id:d.id || uid(), t:Number(d.t) || Date.now(), mood:String(d.mood || "").slice(0,30), text:String(d.text || "").slice(0,600) };
 }).slice(-500);
 
+/* Resumen programado: hora local, una entrega al día. */
+var brief = loadJSON(BRIEF_KEY, null);
+if(!brief || typeof brief !== "object") brief = {};
+brief.enabled = !!brief.enabled;
+if(!/^\d{2}:\d{2}$/.test(String(brief.time || ""))) brief.time = "07:30";
+if(typeof brief.lastDate !== "string") brief.lastDate = "";
+
 function saveAgenda(){ saveJSON(AGENDA_KEY, agenda); }
 function saveListas(){ saveJSON(LISTAS_KEY, listas); }
 function saveContactos(){ saveJSON(CONTACTOS_KEY, contactos); }
 function saveGastos(){ saveJSON(GASTOS_KEY, gastos); }
 function saveHabitos(){ saveJSON(HABITOS_KEY, habitos); }
 function saveDiario(){ saveJSON(DIARIO_KEY, diario); }
+function saveBrief(){ saveJSON(BRIEF_KEY, brief); }
 
 /* ── FECHAS Y HORAS EN ESPAÑOL ────────────────────────────────────────── */
 var MESES_ES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
@@ -4115,6 +4136,266 @@ function briefingComando(t, n){
     list:partes
   });
   return texto;
+}
+
+/* ── RESUMEN PROGRAMADO (NOTICIAS + CLIMA + TAREAS) ───────────────────── */
+function briefHoraBonita(hhmm){
+  var p = String(hhmm || "07:30").split(":");
+  var h = Number(p[0]) || 0, m = Number(p[1]) || 0;
+  var suf = h < 12 ? "de la mañana" : h < 19 ? "de la tarde" : "de la noche";
+  var h12 = h % 12; if(!h12) h12 = 12;
+  return h12 + (m ? ":" + pad2(m) : "") + " " + suf;
+}
+
+function briefParseHora(texto){
+  var raw = String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  var n = norm(texto);
+  if(/\bmedianoche\b|\bmedia\s+noche\b/.test(n)) return "00:00";
+  if(/\bmediodia\b|\bmedio\s+dia\b/.test(n)) return "12:00";
+  var m = raw.match(/(?:a\s+las?|para\s+las?|sobre\s+las?)\s*(\d{1,2})(?:\s*[:.,]\s*(\d{1,2}))?(?:\s*(am|pm|de la manana|de la tarde|de la noche|de la madrugada))?/);
+  if(!m) m = raw.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?/);
+  if(!m) return null;
+  var h = Number(m[1]), min = m[2] ? Number(m[2]) : 0;
+  if(!isFinite(h) || h > 23 || min > 59) return null;
+  if(!m[2]){
+    if(/\by\s+media\b/.test(n)) min = 30;
+    else if(/\by\s+cuarto\b/.test(n)) min = 15;
+  }
+  var marca = m[3] || "";
+  if(/tarde|noche|pm/.test(marca) && h < 12) h += 12;
+  if(/manana|madrugada|am/.test(marca) && h === 12) h = 0;
+  /* En un resumen, las horas 1-11 sin marca son de la mañana. */
+  return pad2(h) + ":" + pad2(min);
+}
+
+function renderBriefStatus(){
+  var el = $("briefStatus");
+  if($("setBriefing")) $("setBriefing").checked = !!brief.enabled;
+  if($("setBriefingTime") && /^\d{2}:\d{2}$/.test(brief.time)) $("setBriefingTime").value = brief.time;
+  if(!el) return;
+  if(!brief.enabled){ el.textContent = "Resumen diario desactivado."; return; }
+  el.textContent = "Resumen a las " + briefHoraBonita(brief.time) +
+    (brief.lastDate === hoyISO() ? " · entregado hoy" : "") +
+    ". Se entrega con Viernes abierta.";
+}
+
+function briefActivar(hora){
+  brief.enabled = true;
+  brief.time = hora;
+  brief.lastDate = "";
+  saveBrief(); renderBriefStatus();
+  return "Listo. Te daré el resumen cada día a las " + briefHoraBonita(hora) +
+    ", con noticias, clima y tus tareas pendientes. Se entrega cuando Viernes esté abierta.";
+}
+
+function briefCancelar(){
+  brief.enabled = false;
+  brief.lastDate = "";
+  saveBrief(); renderBriefStatus();
+  return "Desactivé el resumen diario. Puedes pedirlo cuando quieras con «dame el resumen del día».";
+}
+
+/* Clima con la última ubicación conocida (no pide permiso al despertar). */
+function briefClima(){
+  if(!cfg.useLocation || !loc || loc.lat == null) return Promise.resolve("");
+  return getWeather(loc.lat, loc.lon).then(function(w){
+    var ciudad = (loc.place && lugarTexto(loc.place)) || "tu zona";
+    var txt = "Clima en " + ciudad + ": " + weatherLabel(w.code) + ", " + Math.round(w.temp) + " grados";
+    if(w.min != null && w.max != null) txt += ", entre " + Math.round(w.min) + " y " + Math.round(w.max);
+    if(w.rain != null){
+      txt += ". Probabilidad de lluvia " + Math.round(w.rain) + " por ciento";
+      if(w.rain >= 60) txt += "; te conviene llevar paraguas";
+    }
+    return txt + ".";
+  }).catch(function(e){
+    log("Resumen: clima no disponible (" + ((e && e.message) || e) + ")");
+    return "";
+  });
+}
+
+/* Titulares reales de Google News (RSS convertido a JSON con CORS).
+   Es la vía principal porque la búsqueda web genérica trae resultados
+   poco útiles para noticias. Si falla, se cae al cerebro con búsqueda. */
+function briefLimpiarTitular(t){
+  var s = String(t || "").replace(/\s+/g, " ").trim();
+  var corte = s.lastIndexOf(" - ");
+  if(corte > 12 && s.length - corte < 44) s = s.slice(0, corte);
+  return s.replace(/\s*[|·]\s*[^|·]{2,30}$/, "").trim().slice(0, 180);
+}
+function briefNoticiasRSS(){
+  var feeds = [
+    "https://news.google.com/rss?hl=es-419&gl=MX&ceid=MX:es-419",
+    "https://news.google.com/rss/headlines/section/topic/WORLD?hl=es-419&gl=MX&ceid=MX:es-419"
+  ];
+  function uno(url){
+    var u = "https://api.rss2json.com/v1/api.json?count=6&rss_url=" + encodeURIComponent(url);
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 12000);
+    return fetch(u, { cache:"no-store", signal: ctrl ? ctrl.signal : undefined }).then(function(r){
+      clearTimeout(timer);
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function(j){
+      return (j && j.items ? j.items : []).map(function(x){ return briefLimpiarTitular(x.title); }).filter(function(x){ return x.length > 12; });
+    }).catch(function(e){
+      clearTimeout(timer);
+      throw e;
+    });
+  }
+  return Promise.all(feeds.map(function(f){ return uno(f).catch(function(){ return []; }); })).then(function(lists){
+    var mx = lists[0] || [], mundo = lists[1] || [];
+    var elegidos = [];
+    if(mx[0]) elegidos.push(mx[0]);
+    if(mundo[0]) elegidos.push(mundo[0]);
+    if(mx[1]) elegidos.push(mx[1]);
+    if(mundo[1]) elegidos.push(mundo[1]);
+    if(!elegidos.length) throw new Error("sin titulares");
+    return elegidos.join("; ") + ".";
+  });
+}
+function briefNoticiasWorker(){
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 25000);
+  var fecha = fechaLarga(hoyISO());
+  return fetch(proxyBase() + "/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: cfg.model,
+      messages: [
+        { role:"system", content:"Eres VIERNES. Entrega solo el resumen de noticias del día, en español neutro, en tres o cuatro frases claras. Sin saludos, sin despedidas y sin markdown." },
+        { role:"user", content:"Dame las noticias más importantes de hoy, " + fecha + ", en México y el mundo. Resumen breve y concreto." }
+      ],
+      temperature: 0.4,
+      max_tokens: 360
+    }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(j){
+    clearTimeout(timer);
+    var c = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    return c ? String(c).replace(/[*_#`]+/g, "").replace(/\s+/g, " ").trim() : "";
+  }).catch(function(e){
+    clearTimeout(timer);
+    throw e;
+  });
+}
+function briefNoticias(){
+  return briefNoticiasRSS().catch(function(e){
+    log("Resumen: RSS de noticias falló (" + ((e && e.message) || e) + ") · probando el cerebro");
+    return briefNoticiasWorker().then(function(txt){
+      if(!txt || /no dispongo|no tengo acceso|no puedo (?:ofrecer|consultar|acceder)|no cuento con/i.test(txt)) return "";
+      return txt;
+    }).catch(function(e2){
+      log("Resumen: noticias no disponibles (" + ((e2 && e2.message) || e2) + ")");
+      return "";
+    });
+  });
+}
+
+function briefEjecutar(manual){
+  var hoy = hoyISO();
+  setState("thinking", "Preparando tu resumen…");
+  mantenerEscucha();
+  return Promise.all([briefClima(), briefNoticias()]).then(function(res){
+    var clima = res[0] || "", noticias = res[1] || "";
+    var hora = new Date().getHours();
+    var saludo = hora < 6 ? "Buenas noches" : hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+    var dicho = [saludo + ". Hoy es " + fechaLarga(hoy) + "."];
+    var partes = ["🗓 " + fechaLarga(hoy)];
+
+    if(clima){ dicho.push(clima); partes.push("🌤 " + clima); }
+    else if(cfg.useLocation){
+      dicho.push("No pude consultar el clima ahora mismo.");
+      partes.push("🌤 Sin datos de clima (la ubicación no respondió).");
+    } else {
+      dicho.push("Para incluir el clima, activa tu ubicación.");
+      partes.push("🌤 Activa tu ubicación para incluir el clima.");
+    }
+
+    if(noticias){ dicho.push("Noticias: " + noticias); partes.push("📰 " + noticias); }
+    else { dicho.push("No pude consultar las noticias en este momento."); partes.push("📰 Noticias no disponibles ahora."); }
+
+    var evs = eventosDelDia(hoy);
+    if(evs.length){
+      var evTxt = evs.slice(0, 5).map(function(e){ return (e.time ? e.time + " " : "") + e.text; }).join("; ");
+      dicho.push("En tu agenda de hoy: " + evTxt + ".");
+      partes.push("📅 " + evTxt);
+    }
+
+    var pend = pendientes();
+    if(pend.length){
+      var pTxt = pend.slice(0, 5).map(function(x){ return x.text; }).join("; ");
+      dicho.push("Tienes " + pend.length + " tarea" + (pend.length === 1 ? "" : "s") + " pendiente" + (pend.length === 1 ? "" : "s") + ": " + pTxt + ".");
+      partes.push("✅ " + pend.length + " tarea" + (pend.length === 1 ? "" : "s") + ": " + pTxt);
+    } else {
+      dicho.push("No tienes tareas pendientes.");
+      partes.push("✅ Sin tareas pendientes.");
+    }
+
+    var texto = dicho.join(" ");
+    showToolCard({ icon:"🌅", title: manual ? "RESUMEN · PRUEBA" : "RESUMEN MATUTINO", sub: fechaBonita(hoy, true), list: partes });
+    try{
+      if(window.Notification && Notification.permission === "granted"){
+        new Notification("VIERNES · Resumen del día", { body: texto.slice(0, 240), tag:"viernes-resumen-programado" });
+      }
+    }catch(e){}
+    if(typeof decir === "function") decir(texto); else if(typeof speak === "function") speak(texto);
+    if(!manual){ brief.lastDate = hoy; saveBrief(); renderBriefStatus(); }
+    return texto;
+  }).catch(function(e){
+    log("Resumen programado falló: " + ((e && e.message) || e));
+    hideToolCard();
+    if(!manual){ brief.lastDate = hoy; saveBrief(); renderBriefStatus(); }
+    return "No pude preparar el resumen ahora mismo.";
+  });
+}
+
+function briefTick(){
+  if(!brief.enabled) return;
+  var ahora = new Date();
+  var hoy = isoDe(ahora);
+  if(brief.lastDate === hoy) return;
+  var minutos = ahora.getHours() * 60 + ahora.getMinutes();
+  var p = brief.time.split(":");
+  var objetivo = Number(p[0]) * 60 + Number(p[1]);
+  if(minutos < objetivo) return;
+  /* Si Viernes se abrió muchas horas después, no suena un resumen viejo. */
+  if(minutos - objetivo > 360){
+    brief.lastDate = hoy; saveBrief(); renderBriefStatus();
+    return;
+  }
+  if(typeof speaking !== "undefined" && speaking) return;
+  if(typeof brainCtrl !== "undefined" && brainCtrl) return;
+  brief.lastDate = hoy; saveBrief(); renderBriefStatus();
+  briefEjecutar(false);
+}
+
+function resumenProgramadoComando(t, n){
+  if(!/\bresumen(?:es)?\b|\bbriefing\b|\binforme\b/.test(n)) return null;
+
+  /* Consultar la hora programada. */
+  if(/^(?:a\s+que\s+hora|cuando|que\s+hora)\b/.test(n)){
+    if(!brief.enabled) return "No tienes programado el resumen diario. Di «programa el resumen a las 7 de la mañana».";
+    return "El resumen diario está activado a las " + briefHoraBonita(brief.time) + ". " +
+      (brief.lastDate === hoyISO() ? "Hoy ya te lo entregué." : "Te lo daré en cuanto llegue la hora, con Viernes abierta.");
+  }
+
+  /* Cancelar. */
+  if(/^(?:cancela|cancelar|desactiva|desactivar|quita|quitar|apaga|apagar|deten|detener|para)\b.*\b(?:resumen|briefing|informe)\b/.test(n) ||
+     /^(?:el\s+)?(?:resumen|briefing|informe)\b.*\b(?:off|desactivado|cancelado)\b/.test(n)){
+    return briefCancelar();
+  }
+
+  /* Programar: hace falta una hora o una orden explícita. */
+  var orden = /^(?:programa|programar|agenda|agendar|activa|activar|pon|poner|configura|configurar|quiero|necesito)\b/.test(n) ||
+              /\b(?:todos\s+los\s+dias|cada\s+dia|cada\s+manana|diario|diariamente|matutino)\b/.test(n);
+  var hora = briefParseHora(t);
+  if(hora && (orden || /\bresumen(?:es)?\b/.test(n))) return briefActivar(hora);
+  if(orden) return "¿A qué hora quieres el resumen? Por ejemplo: «programa el resumen a las 7 de la mañana».";
+  return null;
 }
 
 /* ── UTILIDADES RÁPIDAS ───────────────────────────────────────────────── */
@@ -6794,11 +7075,11 @@ function transformarUltima(instruccion){
 
 /* ── AYUDA Y CAPACIDADES ───────────────────────────────────────────────── */
 function ayudaResumen(){
-  return "Puedo aprender de nuestra conversación y llevar tu agenda, listas, cumpleaños, gastos, hábitos y diario. También tomo notas y tareas, pongo temporizadores, traduzco, leo imágenes, genero imágenes, convierto divisas, calculo, abro enlaces y uso habilidades como cocina, estudio, entrevista o negociación. Toca la tarjeta para ver ejemplos.";
+  return "Puedo aprender de nuestra conversación y llevar tu agenda, listas, cumpleaños, gastos, hábitos y diario. También preparo un resumen programado con noticias, clima y tareas, tomo notas, pongo temporizadores, traduzco, leo imágenes, genero imágenes, convierto divisas, calculo, abro enlaces y uso habilidades como cocina, estudio, entrevista o negociación. Toca la tarjeta para ver ejemplos.";
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.0",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.1",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -6808,6 +7089,7 @@ function showAyudaCard(){
       "«Crear hábito leer 10 minutos» · «marcar hábito leer» · «mis hábitos»",
       "«Hoy me siento cansado» · «cómo me he sentido» · «mi diario»",
       "«Dame el resumen del día» · «lanza una moneda» · «elige entre A, B y C»",
+      "«Programa el resumen a las 7 de la mañana» · «desactiva el resumen diario»",
       "«Cuántos días faltan para el 25 de diciembre» · «qué hora es en Tokio»",
       "«Toma nota de…» · «agrega una tarea…» · «pon un temporizador de 10 minutos»",
       "«Cuánto es 100 dólares en pesos» · «5 millas a kilómetros»",
@@ -6905,6 +7187,7 @@ function toolIntent(texto){
      hábitos, diario y utilidades rápidas. Todo local. */
   var cmd;
   if((cmd = briefingComando(t, n))) return cmd;
+  if((cmd = resumenProgramadoComando(t, n))) return cmd;
   if((cmd = agendaComando(t, n))) return cmd;
   if((cmd = listasComando(t, n))) return cmd;
   if((cmd = contactosComando(t, n))) return cmd;
@@ -7007,8 +7290,9 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v13 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.1 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
+  add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
   add("Almacenamiento local: " + (window.localStorage ? "sí" : "NO"));
   add("OCR: " + (window.Tesseract ? "cargado" : "se carga al usarlo"));
@@ -7061,6 +7345,43 @@ function wireTools(){
     toast(on ? "Aprendizaje automático activado: iré recordando lo que me cuentes." : "Aprendizaje automático desactivado. Solo recordaré lo que me pidas.", on ? "ok" : "warn", 4200);
     renderDataCounts();
   });
+  if($("setBriefing")){
+    renderBriefStatus();
+    $("setBriefing").addEventListener("change", function(){
+      brief.enabled = this.checked;
+      if(this.checked){
+        var h = $("setBriefingTime") && $("setBriefingTime").value;
+        if(/^\d{2}:\d{2}$/.test(h || "")) brief.time = h;
+        brief.lastDate = "";
+        toast("Resumen diario activado a las " + briefHoraBonita(brief.time) + ".", "ok", 4200);
+      } else {
+        brief.lastDate = "";
+        toast("Resumen diario desactivado.", "warn", 3800);
+      }
+      saveBrief(); renderBriefStatus();
+    });
+    if($("setBriefingTime")) $("setBriefingTime").addEventListener("change", function(){
+      if(!/^\d{2}:\d{2}$/.test(this.value || "")) return;
+      brief.time = this.value;
+      brief.lastDate = "";
+      saveBrief(); renderBriefStatus();
+      toast("Hora del resumen: " + briefHoraBonita(brief.time) + ".", "ok", 3600);
+    });
+    if($("btnBriefSave")) $("btnBriefSave").addEventListener("click", function(){
+      var h = $("setBriefingTime") && $("setBriefingTime").value;
+      if(!/^\d{2}:\d{2}$/.test(h || "")){ toast("Elige una hora válida.", "warn"); return; }
+      brief.enabled = true;
+      brief.time = h;
+      brief.lastDate = "";
+      if($("setBriefing")) $("setBriefing").checked = true;
+      saveBrief(); renderBriefStatus();
+      toast("Resumen programado a las " + briefHoraBonita(h) + ".", "ok", 4200);
+    });
+    if($("btnBriefNow")) $("btnBriefNow").addEventListener("click", function(){
+      cerrarConfig();
+      briefEjecutar(true);
+    });
+  }
   bindCheck("setAddressedOnly", "addressedOnly", function(on){
     if(on){
       ignoreRestUntil = 0;
@@ -7680,7 +8001,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v13 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.1 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -7698,6 +8019,7 @@ function selfTest(){
   add("Biblioteca Muse: " + (museCatalog ? museCatalog.length + " habilidades en catálogo" : "catálogo sin cargar") +
       " · " + museSkills.length + " instaladas");
   add("Streaming de respuesta: " + (cfg.streaming ? "activo" : "desactivado"));
+  add("Resumen programado: " + (brief.enabled ? "sí · " + briefHoraBonita(brief.time) + (brief.lastDate === hoyISO() ? " · entregado hoy" : "") : "no"));
   add("Razonamiento: " + (cfg.reasoning || "auto") + " · cancelación por voz activa");
   add("Ubicación guardada: " + (loc && loc.lat != null ? (lugarTexto(loc.place) || (loc.lat.toFixed(3) + ", " + loc.lon.toFixed(3))) : "ninguna"));
   add("Proxy: " + proxyBase());
@@ -8047,11 +8369,14 @@ function init(){
   initLock();
   checkReminders();
   setInterval(checkReminders, 20000);
+  renderBriefStatus();
+  briefTick();
+  setInterval(briefTick, 30000);
 
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v13 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v14.1 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

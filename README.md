@@ -2,9 +2,18 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.0>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.1>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14.1
+
+- 🌅 **Resumen programado a tu hora**: elige una hora (por defecto 7:30) y Viernes te entrega cada día un resumen con **noticias, clima y tareas pendientes**. También incluye la agenda del día.
+- 🗣 **Por voz o en Herramientas**: «programa el resumen a las 7 de la mañana», «quiero el resumen todos los días a las 6:30», «a qué hora es el resumen» o «desactiva el resumen diario». En **Herramientas → Resumen programado** hay casilla, selector de hora y «Probar ahora».
+- 📰 **Noticias reales**: titulares de Google News (México e internacional) con respaldo del buscador del cerebro si el feed falla.
+- ☔ **Clima y tareas**: usa la última ubicación conocida (sin pedir permiso al despertar) y remarca paraguas si hay más de 60 % de lluvia; enumera tus tareas pendientes y la agenda de hoy.
+- 🔔 **Aviso y voz**: muestra la tarjeta, lanza una notificación si están permitidas y lo dice en voz alta.
+- ⏱ **Sin repetir**: se entrega una sola vez al día. Si no abriste Viernes a esa hora, no suena un resumen viejo más de 6 horas después. Como es una app web, necesita estar abierta para avisar.
 
 ## ✨ Lo nuevo en v14
 
@@ -134,6 +143,9 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 | «Hoy me siento cansado» / «anota en mi diario…» | Registra ánimo o nota |
 | «Cómo me he sentido» / «mi diario» | Resumen de los últimos días |
 | «Dame el resumen del día» | Agenda, tareas, cumpleaños, hábitos y gastos |
+| «Programa el resumen a las 7 de la mañana» | Activa el resumen diario con noticias, clima y tareas |
+| «Quiero el resumen todos los días a las 6:30» | Cambia la hora del resumen |
+| «A qué hora es el resumen» / «desactiva el resumen diario» | Consulta o cancela la programación |
 | «Lanza una moneda» / «lanza dos dados de 6» / «elige entre A, B y C» | Utilidades rápidas |
 | «Cuántos días faltan para Navidad» / «qué hora es en Tokio» | Cuenta regresiva y zonas horarias |
 
@@ -180,7 +192,7 @@ El panel de configuración tiene seis pestañas:
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
-- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -200,6 +212,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
 - Puedes ver, editar o borrar cualquier dato del perfil desde **Herramientas → Memoria profunda**.
+- El resumen programado consulta titulares públicos de Google News a través de `api.rss2json.com` y el clima de Open-Meteo. Solo se envía la dirección del feed y las coordenadas; no se envía tu perfil ni tu audio.
 - El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
 - Puedes exportar tu perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
@@ -244,6 +257,8 @@ El micrófono necesita **HTTPS** o **localhost**:
 - La biblioteca Muse necesita internet para buscar e instalar; las habilidades ya instaladas siguen funcionando sin conexión.
 - La extracción local del perfil funciona sin conexión; la consolidación con el cerebro (cada pocos turnos o al pedir «aprende ahora») necesita el Worker y puede fallar sin red sin perder lo ya aprendido localmente.
 - La agenda, las listas y los hábitos son locales a ese navegador: no se sincronizan entre dispositivos salvo con la exportación/importación JSON.
+- El resumen programado **solo se entrega con Viernes abierta** (pestaña o app instalada). Los navegadores no permiten ejecutar tareas con la aplicación cerrada; si se abre más de 6 horas tarde, el resumen de ese día se omite para no sonar fuera de contexto.
+- Las noticias dependen del feed público de Google News y de `rss2json.com`; si ambos fallan, el resumen omite las noticias y sigue con clima y tareas.
 
 ## 🧰 Estructura
 
