@@ -44,8 +44,8 @@ button,input,select,textarea{font-family:inherit}
 .core-plasma{position:absolute;inset:14%;border-radius:50%;border:1px solid rgba(0,242,255,.55);box-shadow:0 0 40px rgba(0,242,255,.35);animation:plasma 3.5s ease-in-out infinite alternate;transition:box-shadow .3s}
 .core-spark{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;top:48%;left:50%;box-shadow:0 0 12px #fff,0 0 24px #00f2ff;animation:spark 2.2s ease-in-out infinite}
 .scanner{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(0,242,255,.35);animation:spin 7s linear infinite;pointer-events:none}
-.core-label{font-family:'Orbitron',sans-serif;font-size:clamp(9px,1.05vmin+3px,13px);letter-spacing:2px;color:#00f2ff;text-transform:uppercase;white-space:nowrap;opacity:.95;text-shadow:0 0 14px #00f2ff;transition:color .3s}
-.core-sub{font-family:'Orbitron',sans-serif;font-size:clamp(8px,.85vmin+2px,11px);letter-spacing:1.5px;color:#9fb8ce;text-transform:uppercase;white-space:nowrap;opacity:.7}
+.core-label{font-family:'Orbitron',sans-serif;font-size:clamp(9px, 1.05vmin + 3px, 13px);letter-spacing:2px;color:#00f2ff;text-transform:uppercase;white-space:nowrap;opacity:.95;text-shadow:0 0 14px #00f2ff;transition:color .3s}
+.core-sub{font-family:'Orbitron',sans-serif;font-size:clamp(8px, .85vmin + 2px, 11px);letter-spacing:1.5px;color:#9fb8ce;text-transform:uppercase;white-space:nowrap;opacity:.7}
 
 /* RELOJ A LO ANCHO DE LA PANTALLA · el orbe queda de fondo */
 .clock-face{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2.5vw;pointer-events:none;text-align:center}
@@ -54,9 +54,10 @@ button,input,select,textarea{font-family:inherit}
 .clock-time .dgt,.clock-time .cln{display:inline-block;text-align:center}
 .clock-time .dgt{width:.84em}
 .clock-time .cln{width:.4em}
-.clock-date{position:relative;display:flex;align-items:center;justify-content:center;margin-top:.3em;font-family:'Orbitron',sans-serif;font-size:clamp(10px,1.4vmin+6px,22px);letter-spacing:.26em;text-transform:uppercase;color:#8fb6cf;text-shadow:0 0 10px rgba(0,242,255,.25)}
-.clock-sec{font-size:1em;letter-spacing:.08em;color:#7fe9ff;text-shadow:0 0 10px rgba(0,242,255,.55)}
-.clock-sec::before{content:"·";margin-right:.45em;color:#4d7e96}
+.clock-date{position:relative;display:flex;align-items:center;justify-content:center;margin-top:.3em;font-family:'Orbitron',sans-serif;font-size:clamp(10px, 1.4vmin + 6px, 22px);letter-spacing:.26em;text-transform:uppercase;color:#8fb6cf;text-shadow:0 0 10px rgba(0,242,255,.25)}
+.clock-sec{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.1em;letter-spacing:.06em;color:#7fe9ff;text-shadow:0 0 10px rgba(0,242,255,.55)}
+.clock-sec .sdt{display:inline-block;width:.74em;text-align:center}
+.clock-sec::before{content:"·";margin:0 .45em;color:#4d7e96}
 .clock-state{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:.55em}
 .clock-state .core-sub::before{content:"·";margin-right:10px;color:#4d7e96}
 body[data-state="speaking"] .clock-time{color:#ffe9e9;text-shadow:0 0 16px rgba(255,82,82,.6),0 0 48px rgba(255,82,82,.28)}
@@ -1848,11 +1849,31 @@ function pintarHora(hm){
   }
   for(var j = 0; j < 5; j++) clockCells[j].textContent = hm.charAt(j) || "";
 }
+var secCells = null;
+function pintarSegundos(ss){
+  var box = $("clockSec");
+  if(!box) return;
+  if(!secCells || secCells.length !== 2){
+    box.textContent = "";
+    secCells = [];
+    for(var i = 0; i < 2; i++){
+      var sp = document.createElement("span");
+      sp.className = "sdt";
+      box.appendChild(sp);
+      secCells.push(sp);
+    }
+    var u = document.createElement("span");
+    u.textContent = "\u00A0s";
+    box.appendChild(u);
+  }
+  secCells[0].textContent = ss.charAt(0);
+  secCells[1].textContent = ss.charAt(1);
+}
 function tickClock(){
   var d = new Date();
   var hm = $("clockHM"), sec = $("clockSec"), dt = $("clockDate");
   if(hm) pintarHora(horaTexto(d));
-  if(sec) sec.textContent = String(d.getSeconds()).padStart(2, "0") + " s";
+  if(sec) pintarSegundos(String(d.getSeconds()).padStart(2, "0"));
   if(dt) dt.textContent = fechaReloj(d);
 }
 function describeWhen(d){
