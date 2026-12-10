@@ -233,6 +233,14 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 .mini-btn{background:rgba(0,242,255,.08);border:1px solid rgba(0,242,255,.3);color:#00f2ff;border-radius:8px;padding:4px 8px;font-size:11px;cursor:pointer;flex:0 0 auto}
 .mini-btn.danger{border-color:rgba(255,82,82,.4);color:#ff8a8a;background:rgba(255,82,82,.07)}
 .data-line{font-size:12px;color:#7fa6c4;line-height:1.5;background:rgba(5,12,20,.5);border:1px solid rgba(0,242,255,.16);border-radius:10px;padding:9px 11px}
+.profile-box{display:flex;flex-direction:column;gap:8px;margin:8px 0 2px}
+.profile-group{background:rgba(5,12,20,.5);border:1px solid rgba(0,242,255,.14);border-radius:10px;padding:8px 10px}
+.profile-group-title{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:1px;color:#00f2ff;margin-bottom:5px;text-transform:uppercase}
+.profile-item{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:#bfe6f5;line-height:1.45;padding:3px 0;border-top:1px solid rgba(0,242,255,.07)}
+.profile-item:first-of-type{border-top:0}
+.profile-item span{flex:1;min-width:0;overflow-wrap:anywhere}
+.profile-item .mini-btn{padding:2px 6px;font-size:10px}
+.profile-more{font-size:10px;color:#6d8ea6;display:block;margin-top:3px}
 .kbd{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.2);border-radius:5px;padding:1px 5px;color:#9fd8e8}
 
 /* SEGURO PARA MOVIL */
@@ -280,7 +288,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v13.7</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.0</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -505,6 +513,17 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <small>Se añaden a mi personalidad en cada respuesta. También puedes decir «añade una instrucción: …».</small>
         </div>
 
+        <h3>Memoria profunda</h3>
+        <label class="check"><input type="checkbox" id="setAutoLearn"><span>Aprender automáticamente de nuestras conversaciones</span></label>
+        <div class="data-line" id="profileCount">Perfil sin datos todavía.</div>
+        <div id="profileBox" class="profile-box"></div>
+        <div class="actions">
+          <button class="btn" id="btnLearnNow">Aprender ahora</button>
+          <button class="btn alt" id="btnSeeProfile">Ver perfil</button>
+          <button class="btn danger" id="btnClearProfile">Borrar perfil</button>
+        </div>
+        <small id="profileHint">Viernes detecta sola datos duraderos que cuentas de forma natural: quién eres, tu trabajo, tu familia, gustos, rutinas, metas y fechas. Se guardan en tu teléfono y puedes borrarlos cuando quieras. Nunca guarda contraseñas, teléfonos ni direcciones.</small>
+
         <h3>Permisos de herramientas</h3>
         <label class="check"><input type="checkbox" id="permCamera"><span>Cámara</span></label>
         <label class="check"><input type="checkbox" id="permClipboard"><span>Portapapeles</span></label>
@@ -570,6 +589,9 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <button class="btn alt" id="btnSeeNotes">Ver notas</button>
           <button class="btn alt" id="btnSeeTasks">Ver tareas</button>
           <button class="btn alt" id="btnSeeFacts">Ver datos personales</button>
+          <button class="btn alt" id="btnSeeAgenda">Ver agenda</button>
+          <button class="btn alt" id="btnSeeLists">Ver listas</button>
+          <button class="btn alt" id="btnSeeProfile2">Ver perfil</button>
           <button class="btn danger" id="btnClearNotesTasks">Borrar notas y tareas</button>
         </div>
         <small>Todo se guarda en este navegador. Exportar crea un archivo JSON que puedes importar en otro dispositivo.</small>
@@ -663,6 +685,7 @@ var DEFAULT_CFG = {
   voiceGate: false,
   strictWake: false,
   addressedOnly: true,
+  autoLearn: true,
   voiceProfile: null,
   voiceThreshold: 0.82,
   instructions: "",
@@ -2653,16 +2676,32 @@ function addFact(texto){
   var key = norm(t);
   var existente = null;
   for(var i=0;i<facts.length;i++){ if(norm(facts[i].text) === key){ existente = facts[i]; break; } }
-  if(existente){ existente.t = Date.now(); saveFacts(); renderDataCounts(); return existente; }
+  if(existente){
+    existente.t = Date.now(); saveFacts();
+    if(typeof perfilAgregar === "function"){
+      perfilAgregar(t, { source:"manual", manual:true });
+      renderPerfil();
+    }
+    renderDataCounts();
+    return existente;
+  }
   var f = { id:uid(), t:Date.now(), text:t.slice(0,320) };
   facts.push(f);
   if(facts.length > 60) facts = facts.slice(-60);
   saveFacts();
+  // El perfil es la memoria principal: guarda también lo que el usuario pide
+  // recordar de forma explícita.
+  if(typeof perfilAgregar === "function"){
+    perfilAgregar(t, { source:"manual", manual:true });
+    renderPerfil();
+  }
   renderDataCounts();
   return f;
 }
 
 function factsContext(){
+  // Si el perfil ya contiene los datos, no los inyecto dos veces.
+  if(typeof perfilCount === "function" && perfilCount() > 0) return "";
   if(!facts.length) return "";
   var lista = facts.slice(-40).map(function(f){ return "- " + f.text; }).join("\n");
   return "\n\nDATOS PERSONALES QUE EL USUARIO TE PIDIÓ RECORDAR (úsalos cuando vengan al caso; no los recites todos):\n" + lista.slice(0, 2800);
@@ -2676,8 +2715,10 @@ function forgetFacts(query){
     var b = norm(f.text) + " " + norm(f.id);
     return !words.every(function(w){ return b.indexOf(w) >= 0; });
   });
-  saveFacts(); renderDataCounts();
-  return antes - facts.length;
+  saveFacts();
+  var enPerfil = (typeof olvidarDelPerfil === "function") ? olvidarDelPerfil(query) : 0;
+  renderDataCounts();
+  return (antes - facts.length) + enPerfil;
 }
 
 /* ── NOTAS ─────────────────────────────────────────────────────────────── */
@@ -2737,6 +2778,1439 @@ function deleteTaskAt(num){
   saveTasks(); renderDataCounts();
   return true;
 }
+
+/* ── MEMORIA PROFUNDA: PERFIL APRENDIDO ─────────────────────────────────
+   Un perfil por categorías que se alimenta solo de lo que el usuario cuenta.
+   La extracción local es inmediata y funciona sin red; cada pocos turnos una
+   consolidación con el cerebro ordena y completa el perfil. Todo local-first. */
+var PROFILE_KEY = "viernes_profile_v14";
+var LEARN_KEY = "viernes_learn_v14";
+var PROFILE_CATS = [
+  { id:"identidad", label:"Identidad", icon:"🪪" },
+  { id:"trabajo", label:"Trabajo y estudios", icon:"💼" },
+  { id:"familia", label:"Familia y personas", icon:"👨‍👩‍👧" },
+  { id:"gustos", label:"Gustos y aficiones", icon:"🎧" },
+  { id:"rutinas", label:"Rutinas", icon:"🔁" },
+  { id:"salud", label:"Salud y bienestar", icon:"🩺" },
+  { id:"metas", label:"Metas y proyectos", icon:"🎯" },
+  { id:"lugares", label:"Lugares", icon:"📍" },
+  { id:"fechas", label:"Fechas importantes", icon:"🎂" },
+  { id:"preferencias", label:"Preferencias", icon:"⚙️" },
+  { id:"otros", label:"Otros", icon:"🧠" }
+];
+var PROFILE_MAX = 45;
+var PROFILE_STOP = { de:1,la:1,el:1,los:1,las:1,un:1,una:1,unos:1,unas:1,y:1,o:1,en:1,con:1,sin:1,por:1,para:1,que:1,del:1,al:1,
+  es:1,son:1,mi:1,mis:1,me:1,se:1,lo:1,su:1,sus:1,como:1,muy:1,mas:1,mucho:1,poco:1,soy:1,estoy:1,tengo:1,hace:1,
+  pero:1,porque:1,cuando:1,donde:1,este:1,esta:1,estos:1,estas:1,sobre:1,cada:1,todos:1,todas:1 };
+
+function perfilInit(){
+  var raw = loadJSON(PROFILE_KEY, null);
+  if(!raw || typeof raw !== "object" || Array.isArray(raw)) raw = {};
+  var limpio = {};
+  PROFILE_CATS.forEach(function(c){
+    var arr = Array.isArray(raw[c.id]) ? raw[c.id] : [];
+    limpio[c.id] = arr.filter(function(e){ return e && typeof e.text === "string" && e.text.trim(); })
+      .map(function(e){
+        return {
+          id:e.id || uid(), t:e.t || Date.now(), text:String(e.text).slice(0,220),
+          key:e.key || "", slot:e.slot || "", hits:Number(e.hits) || 1, source:e.source || "auto"
+        };
+      }).slice(-PROFILE_MAX);
+  });
+  return limpio;
+}
+var perfil = perfilInit();
+var learnState = loadJSON(LEARN_KEY, {});
+if(!learnState || typeof learnState !== "object") learnState = {};
+
+function savePerfil(){ saveJSON(PROFILE_KEY, perfil); }
+function saveLearnState(){ saveJSON(LEARN_KEY, learnState); }
+function perfilCatInfo(id){
+  for(var i=0;i<PROFILE_CATS.length;i++){ if(PROFILE_CATS[i].id === id) return PROFILE_CATS[i]; }
+  return PROFILE_CATS[PROFILE_CATS.length-1];
+}
+function perfilEntries(){
+  var out = [];
+  PROFILE_CATS.forEach(function(c){
+    (perfil[c.id] || []).forEach(function(e){ out.push({ cat:c.id, e:e }); });
+  });
+  return out;
+}
+function perfilCount(){ return perfilEntries().length; }
+
+function perfilLimpio(s){
+  return String(s || "").replace(/\s+/g," ").trim()
+    .replace(/^(?:que|pues|bueno|mira|oye|sabes que|te cuento que|te cuento|te digo que)\s+/i,"")
+    .replace(/^(?:yo\s+)?(?:te\s+)?(?:quiero\s+(?:decir|contar)\s+que\s+)/i,"")
+    .replace(/[.!,;:]+$/,"").trim();
+}
+function perfilClave(text){
+  return norm(text)
+    .replace(/\b(?:mucho|muchisimo|bastante|realmente|super|muy|tambien|un poco|la verdad|en realidad)\b/g," ")
+    .replace(/\s+/g," ").trim();
+}
+function perfilSensible(text){
+  return /\b(contrasena|password|clave de acceso|pin|nip|tarjeta|credito|debito|cvv|codigo de seguridad|cuenta bancaria|clabe|rfc|curp|seguro social|pasaporte|telefono|celular|whatsapp|direccion|domicilio|calle|avenida|colonia|codigo postal)\b/.test(norm(text));
+}
+function perfilCategoria(text){
+  var n = norm(text);
+  if(/\b(cumpleanos|cumple anos|aniversario|nacimiento|naci el)\b/.test(n)) return "fechas";
+  if(/\b(mi esposa|mi esposo|mi marido|mi pareja|mi novia|mi novio|mi mama|mi papa|mi madre|mi padre|mi hijo|mi hija|mi hermano|mi hermana|mi abuelo|mi abuela|mi suegra|mi suegro|tengo \d+ (hijos|hijas|hermanos|hermanas))\b/.test(n)) return "familia";
+  if(/\b(alergi|medic|doctor|doctora|asma|diabetes|hipertension|ansiedad|depresion|migrana|tiroides|colesterol|artritis|epilepsia|dieta|embarazada)\b/.test(n)) return "salud";
+  if(/\b(trabajo|trabajando|estudio|estudiando|empresa|oficina|jefe|puesto|carrera|universidad|colegio|profesion|negocio|emprendimiento|soy (ingeniero|ingeniera|doctor|doctora|licenciado|licenciada|maestro|maestra|abogado|abogada|contador|contadora|arquitecto|arquitecta|enfermero|enfermera|profesor|profesora|programador|programadora|disenador|disenadora))\b/.test(n)) return "trabajo";
+  if(/\b(me gusta|me gustan|me encanta|me encantan|me fascina|me fascinan|favorit|odio|detesto|no me gusta|fan de|aficion)\b/.test(n)) return "gustos";
+  if(/\b(todos los|todas las|cada manana|cada noche|cada dia|cada semana|suelo|acostumbro|normalmente|por lo general|mi rutina)\b/.test(n)) return "rutinas";
+  if(/\b(mi meta|mis metas|mi proyecto|mi objetivo|sueno con|quiero aprender|estoy aprendiendo|planeo|pienso estudiar)\b/.test(n)) return "metas";
+  if(/\b(vivo en|vivia en|me mude|me mudé|naci en|viajo a|lugar favorito|mi ciudad|mi pais)\b/.test(n)) return "lugares";
+  if(/\b(me llamo|mi nombre|tengo \d+ anos|mi edad|soy de)\b/.test(n)) return "identidad";
+  if(/\b(prefiero|me viene mejor|no soporto|evito|siempre compro|acostumbro a usar)\b/.test(n)) return "preferencias";
+  return "otros";
+}
+function perfilSlot(text){
+  var n = norm(text);
+  if(/\b(me llamo|mi nombre)\b/.test(n)) return "nombre";
+  if(/\btengo \d+ anos\b/.test(n)) return "edad";
+  if(/\b(vivo en|me mude a|vivia en)\b/.test(n)) return "ciudad";
+  if(/\bsoy de\b/.test(n)) return "origen";
+  if(/\b(trabajo en|trabajo como|mi trabajo es)\b/.test(n)) return "trabajo";
+  if(/\b(estudio|mi carrera es)\b/.test(n)) return "estudios";
+  var fam = n.match(/\bmi (esposa|esposo|marido|mujer|pareja|novia|novio|mama|papa|madre|padre|hijo|hija|hermano|hermana|abuelo|abuela|suegra|suegro|tia|tio|primo|prima)\b/);
+  if(fam) return "familia-" + fam[1];
+  if(/\bcumpleanos\b/.test(n)) return "cumple";
+  if(/\baniversario\b/.test(n)) return "aniversario";
+  return "";
+}
+
+function perfilAgregar(texto, opts){
+  opts = opts || {};
+  var text = perfilLimpio(texto);
+  if(text.length < 4 || text.length > 220) return null;
+  if(!opts.manual && perfilSensible(text)){ log("Perfil: dato sensible ignorado"); return null; }
+  if(!opts.manual && /^https?:/i.test(text)) return null;
+  var cat = opts.cat || perfilCategoria(text);
+  if(!perfil[cat]) cat = "otros";
+  var key = perfilClave(text);
+  var slot = opts.slot || perfilSlot(text);
+  var arr = perfil[cat];
+  for(var i=0;i<arr.length;i++){
+    var e = arr[i];
+    if((slot && e.slot === slot) || (key && (e.key === key || norm(e.text) === norm(text)))){
+      e.t = Date.now();
+      e.hits = (Number(e.hits) || 1) + 1;
+      if(!slot || norm(e.text) !== norm(text)) e.text = text;
+      e.key = key; e.slot = slot || e.slot; e.source = opts.source || e.source || "auto";
+      savePerfil();
+      return { entry:e, dup:true, cat:cat };
+    }
+  }
+  var nuevo = { id:uid(), t:Date.now(), text:text, key:key, slot:slot, hits:1, source:opts.source || "auto" };
+  arr.push(nuevo);
+  if(arr.length > PROFILE_MAX) arr.splice(0, arr.length - PROFILE_MAX);
+  savePerfil();
+  return { entry:nuevo, dup:false, cat:cat };
+}
+
+function migrarHechosAlPerfil(){
+  if(perfilCount() > 0 || !facts.length) return 0;
+  var n = 0;
+  facts.forEach(function(f){
+    if(perfilAgregar(f.text, { source:"migrado" })) n++;
+  });
+  if(n) log("Perfil: " + n + " recuerdos migrados");
+  return n;
+}
+migrarHechosAlPerfil();
+
+function perfilContexto(){
+  if(!perfilCount()) return "";
+  var lines = [], chars = 0;
+  PROFILE_CATS.forEach(function(c){
+    var arr = (perfil[c.id] || []).slice().sort(function(a,b){
+      return (Number(b.t)||0) - (Number(a.t)||0) || (Number(b.hits)||0) - (Number(a.hits)||0);
+    });
+    if(!arr.length) return;
+    var take = [];
+    for(var i=0;i<arr.length && take.length<7;i++) take.push(arr[i].text);
+    var block = "- " + c.label + ": " + take.join("; ");
+    if(chars + block.length > 2600) return;
+    chars += block.length + 1;
+    lines.push(block);
+  });
+  if(!lines.length) return "";
+  return "\n\nPERFIL PROFUNDO DEL USUARIO (lo has aprendido de vuestras conversaciones; úsalo con naturalidad cuando venga al caso, sin recitarlo ni presumir de memoria):\n" + lines.join("\n");
+}
+
+function renderPerfil(){
+  var box = $("profileBox");
+  var total = perfilCount();
+  var cnt = $("profileCount");
+  if(cnt){
+    cnt.textContent = total
+      ? total + " datos aprendidos en " + PROFILE_CATS.filter(function(c){ return (perfil[c.id]||[]).length; }).length + " categorías. Toca ✎ para editar o × para borrar."
+      : "Perfil sin datos todavía. Cuéntame cosas de ti o pulsa «Aprender ahora».";
+  }
+  if(!box) return;
+  box.innerHTML = "";
+  if(!total) return;
+  PROFILE_CATS.forEach(function(c){
+    var arr = perfil[c.id] || [];
+    if(!arr.length) return;
+    var group = document.createElement("div");
+    group.className = "profile-group";
+    var title = document.createElement("div");
+    title.className = "profile-group-title";
+    title.textContent = c.icon + " " + c.label + " · " + arr.length;
+    group.appendChild(title);
+    var orden = arr.slice().sort(function(a,b){ return (Number(b.t)||0) - (Number(a.t)||0); }).slice(0, 5);
+    orden.forEach(function(e){
+      var row = document.createElement("div");
+      row.className = "profile-item";
+      var txt = document.createElement("span");
+      txt.textContent = e.text;
+      row.appendChild(txt);
+      var ed = document.createElement("button");
+      ed.type = "button"; ed.className = "mini-btn"; ed.textContent = "✎";
+      ed.title = "Editar este dato";
+      ed.addEventListener("click", function(){ editarPerfilDato(e.id); });
+      row.appendChild(ed);
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "mini-btn danger"; del.textContent = "×";
+      del.title = "Borrar este dato";
+      del.addEventListener("click", function(){ borrarPerfilDato(e.id); });
+      row.appendChild(del);
+      group.appendChild(row);
+    });
+    if(arr.length > 5){
+      var more = document.createElement("small");
+      more.className = "profile-more";
+      more.textContent = "+" + (arr.length - 5) + " más en esta categoría";
+      group.appendChild(more);
+    }
+    box.appendChild(group);
+  });
+}
+
+function buscarPerfilDato(id){
+  for(var i=0;i<PROFILE_CATS.length;i++){
+    var arr = perfil[PROFILE_CATS[i].id] || [];
+    for(var j=0;j<arr.length;j++){ if(arr[j].id === id) return { cat:PROFILE_CATS[i].id, index:j, entry:arr[j] }; }
+  }
+  return null;
+}
+function editarPerfilDato(id){
+  var f = buscarPerfilDato(id);
+  if(!f) return;
+  var nuevo = window.prompt("Editar este dato de tu perfil:", f.entry.text);
+  if(nuevo == null) return;
+  nuevo = perfilLimpio(nuevo);
+  if(nuevo.length < 4){ toast("El dato es demasiado corto.", "warn"); return; }
+  f.entry.text = nuevo.slice(0,220);
+  f.entry.key = perfilClave(nuevo);
+  f.entry.t = Date.now();
+  savePerfil(); renderPerfil(); renderDataCounts();
+  toast("Perfil actualizado.", "ok");
+}
+function borrarPerfilDato(id){
+  var f = buscarPerfilDato(id);
+  if(!f) return;
+  perfil[f.cat].splice(f.index, 1);
+  savePerfil(); renderPerfil(); renderDataCounts();
+  toast("Dato borrado del perfil.", "ok");
+}
+function borrarPerfilSilencioso(){
+  PROFILE_CATS.forEach(function(c){ perfil[c.id] = []; });
+  savePerfil();
+}
+function borrarPerfil(){
+  var total = perfilCount();
+  if(!total) return "Tu perfil ya está vacío.";
+  return pedirConfirmacion("¿Borrar los " + total + " datos de tu perfil profundo?", function(){
+    borrarPerfilSilencioso();
+    savePerfil(); renderPerfil(); renderDataCounts();
+    return "Listo, borré todo lo que había aprendido de ti.";
+  });
+}
+function olvidarDelPerfil(query){
+  var words = norm(query).split(" ").filter(function(w){ return w.length > 2 && !PROFILE_STOP[w]; });
+  var antes = perfilCount();
+  if(!words.length) return 0;
+  PROFILE_CATS.forEach(function(c){
+    perfil[c.id] = (perfil[c.id] || []).filter(function(e){
+      var b = norm(e.text) + " " + norm(e.key);
+      return !words.every(function(w){ return b.indexOf(w) >= 0; });
+    });
+  });
+  savePerfil(); renderPerfil(); renderDataCounts();
+  return antes - perfilCount();
+}
+
+function perfilResumen(){
+  var total = perfilCount();
+  if(!total) return "Todavía no tengo un perfil tuyo. Cuéntame cosas de ti con naturalidad y las iré recordando.";
+  var partes = [];
+  PROFILE_CATS.forEach(function(c){
+    var arr = perfil[c.id] || [];
+    if(arr.length) partes.push(arr.length + " de " + c.label.toLowerCase());
+  });
+  return "He aprendido " + total + " datos de ti: " + partes.join(", ") + ". Di «ver mi perfil» para revisarlos.";
+}
+function showPerfilCard(){
+  var total = perfilCount();
+  if(!total){ hideToolCard(); return "Tu perfil está vacío. Cuéntame algo de ti y lo aprenderé."; }
+  var lista = [];
+  PROFILE_CATS.forEach(function(c){
+    var arr = perfil[c.id] || [];
+    if(!arr.length) return;
+    lista.push(c.icon + " " + c.label + ":");
+    arr.slice(0, 5).forEach(function(e){ lista.push("· " + e.text); });
+  });
+  showToolCard({
+    icon:"🧠", title:"PERFIL PROFUNDO", sub:total + " datos aprendidos",
+    list:lista.slice(0, 28),
+    actions:[
+      { label:"Aprender ahora", onClick:function(){
+        toast("Analizando la conversación…", "ok", 2600);
+        consolidarPerfil(true).then(function(n){
+          if(n) toast("Aprendí " + n + " datos nuevos.", "ok");
+          else toast("No encontré datos nuevos que valga la pena guardar.", "warn", 3500);
+        });
+      }},
+      { label:"Borrar perfil", alt:true, onClick:function(){
+        if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
+        borrarPerfilSilencioso(); savePerfil(); renderPerfil(); renderDataCounts();
+        hideToolCard(); toast("Perfil borrado.", "ok", 3000);
+      } }
+    ]
+  });
+  return perfilResumen();
+}
+
+/* ── EXTRACCIÓN LOCAL DE DATOS DURADEROS ─────────────────────────────── */
+function perfilCaptura(x){
+  return String(x || "").replace(/\s+/g," ").trim()
+    .replace(/^(?:el|la|los|las|un|una)\s+/i,"")
+    .replace(/[.,;:!?]+$/,"").trim();
+}
+function perfilCapturaLibre(x){
+  return String(x || "").replace(/\s+/g," ").trim().replace(/[.,;:!?]+$/,"").trim();
+}
+function limpiarNombreCapturado(raw){
+  var partes = String(raw || "").trim().split(/\s+/);
+  var out = [];
+  var stop = { y:1, e:1, tengo:1, vivo:1, trabajo:1, soy:1, mi:1, mis:1, estoy:1, pero:1, que:1,
+    con:1, en:1, de:1, del:1, la:1, el:1, los:1, las:1, un:1, una:1, actualmente:1, ademas:1,
+    tambien:1, aunque:1, ahora:1 };
+  for(var i=0;i<partes.length && out.length<3;i++){
+    var p = partes[i].replace(/^[-.,;:!?]+|[.,;:!?]+$/g, "");
+    if(!p) continue;
+    if(stop[norm(p)]) break;
+    out.push(p);
+  }
+  return out.join(" ").trim();
+}
+function extraerDeClausula(clausula){
+  var s = String(clausula || "").trim();
+  var lo = s.toLowerCase();
+  var out = [], m;
+  function add(text, cat, slot){
+    text = perfilLimpio(text);
+    if(text.length < 4 || text.length > 220) return;
+    for(var i=0;i<out.length;i++){ if(norm(out[i].text) === norm(text)) return; }
+    out.push({ text:text, cat:cat || perfilCategoria(text), slot:slot || "" });
+  }
+
+  if((m = s.match(/\b(?:me llamo|mi nombre es)\s+([^,.;!?]{1,40})/i))){
+    var nom = limpiarNombreCapturado(m[1]);
+    if(nom) add("Me llamo " + nom, "identidad", "nombre");
+  }
+  if((m = lo.match(/\btengo\s+(\d{1,3})\s*a[nñ]os\b/))){
+    add("Tengo " + m[1] + " años", "identidad", "edad");
+  }
+  if((m = s.match(/\b(?:vivo|resido|me mud[eé]|me mude)\s+en\s+([^,.;!?]{2,70})/i))){
+    var ciudad = perfilCapturaLibre(m[1]).replace(/\s+(?:desde|hace)\s+.+$/i,"").trim();
+    if(ciudad.length > 1) add("Vivo en " + ciudad, "lugares", "ciudad");
+  }
+  if((m = s.match(/\bsoy\s+de\s+([a-záéíóúüñ][^,.;!?]{1,50})/i))){
+    var origen = perfilCapturaLibre(m[1]);
+    if(origen && !/^(?:la|el|los|las|que|acuerdo|opini|idea)\b/i.test(origen)) add("Soy de " + origen, "identidad", "origen");
+  }
+  if((m = s.match(/\btrabajo\s+(?:en|para)\s+([^,.;!?]{2,60})/i))){
+    add("Trabajo en " + perfilCapturaLibre(m[1]), "trabajo", "trabajo");
+  }
+  if((m = s.match(/\btrabajo\s+como\s+([^,.;!?]{2,60})/i))){
+    add("Trabajo como " + perfilCapturaLibre(m[1]), "trabajo", "trabajo");
+  }
+  if((m = s.match(/\bmi trabajo es\s+([^,.;!?]{2,60})/i))){
+    add("Mi trabajo es " + perfilCapturaLibre(m[1]), "trabajo", "trabajo");
+  }
+  if((m = s.match(/\bestudio\s+([^,.;!?]{2,60})/i))){
+    add("Estudio " + perfilCapturaLibre(m[1]), "trabajo", "estudios");
+  }
+  if((m = s.match(/\bmi carrera es\s+([^,.;!?]{2,60})/i))){
+    add("Mi carrera es " + perfilCapturaLibre(m[1]), "trabajo", "estudios");
+  }
+  if((m = lo.match(/\bsoy\s+(ingeniero|ingeniera|doctor|doctora|licenciado|licenciada|maestro|maestra|abogado|abogada|contador|contadora|arquitecto|arquitecta|enfermero|enfermera|profesor|profesora|programador|programadora|diseñador|diseñadora|vendedor|vendedora)\b/))){
+    add("Soy " + m[1], "trabajo");
+  }
+  if((m = s.match(/\bmi\s+(esposa|esposo|marido|mujer|pareja|novia|novio|mam[aá]|pap[aá]|madre|padre|hijo|hija|hermano|hermana|abuelo|abuela|suegra|suegro|t[ií]a|t[ií]o|primo|prima)\s+se llama\s+([^,.;!?]{2,50})/i))){
+    add("Mi " + m[1] + " se llama " + perfilCapturaLibre(m[2]), "familia", "familia-" + norm(m[1]));
+  }
+  if((m = s.match(/\bmi\s+(esposa|esposo|marido|mujer|pareja|novia|novio|mam[aá]|pap[aá]|madre|padre|hijo|hija|hermano|hermana|abuelo|abuela|suegra|suegro|t[ií]a|t[ií]o|primo|prima)\s+es\s+([^,.;!?]{2,50})/i))){
+    add("Mi " + m[1] + " es " + perfilCapturaLibre(m[2]), "familia", "familia-" + norm(m[1]));
+  }
+  if((m = lo.match(/\btengo\s+(\d{1,2})\s+(hijos|hijas|hermanos|hermanas)\b/))){
+    add("Tengo " + m[1] + " " + m[2], "familia");
+  }
+  if((m = lo.match(/\bme\s+(gusta|gustan|encanta|encantan|fascina|fascinan|apasiona|apasionan)\s+([^,.;!?]{2,80})/))){
+    var gusto = perfilCapturaLibre(m[2]);
+    if(gusto && !/^que\b/i.test(gusto)) add("Me " + m[1] + " " + gusto, "gustos");
+  }
+  if((m = lo.match(/\bno\s+me\s+(gusta|gustan)\s+([^,.;!?]{2,80})/))){
+    add("No me " + m[1] + " " + perfilCapturaLibre(m[2]), "gustos");
+  }
+  if((m = lo.match(/\b(?:odio|detesto)\s+([^,.;!?]{2,80})/))){
+    add("Odio " + perfilCapturaLibre(m[1]), "gustos");
+  }
+  if((m = lo.match(/\bmi\s+(comida|bebida|color|m[uú]sica|pel[ií]cula|serie|libro|equipo|deporte|ciudad|animal|juego|restaurante)\s+favorit[oa]\s+es\s+([^,.;!?]{1,60})/))){
+    add("Mi " + m[1] + " favorito es " + perfilCapturaLibre(m[2]), "gustos");
+  }
+  if((m = lo.match(/\b(todos los d[ií]as|cada d[ií]a|cada ma[nñ]ana|cada noche|cada semana|los (?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))\s+([^,.;!?]{3,90})/))){
+    add(perfilCaptura(m[1]) + " " + perfilCaptura(m[2]), "rutinas");
+  }
+  if((m = lo.match(/\b(?:suelo|acostumbro|normalmente|por lo general)\s+([^,.;!?]{3,90})/))){
+    add("Normalmente " + perfilCaptura(m[1]), "rutinas");
+  }
+  if((m = lo.match(/\b(?:soy al[eé]rgic[oa] a|tengo alergia a)\s+([^,.;!?]{2,60})/))){
+    add("Soy alérgico a " + perfilCaptura(m[1]), "salud");
+  }
+  if((m = lo.match(/\bmi\s+(m[eé]dico|doctor|doctora)\s+es\s+([^,.;!?]{2,50})/))){
+    add("Mi " + m[1] + " es " + perfilCaptura(m[2]), "salud");
+  }
+  if((m = lo.match(/\btengo\s+(asma|diabetes|hipertensi[oó]n|ansiedad|depresi[oó]n|migra[nñ]a|tiroides|colesterol|artritis|epilepsia)\b/))){
+    add("Tengo " + m[1], "salud");
+  }
+  if((m = lo.match(/\bmi meta es\s+([^,.;!?]{2,100})/))){
+    add("Mi meta es " + perfilCaptura(m[1]), "metas");
+  }
+  if((m = lo.match(/\bmi proyecto es\s+([^,.;!?]{2,100})/))){
+    add("Mi proyecto es " + perfilCaptura(m[1]), "metas");
+  }
+  if((m = lo.match(/\bsue[nñ]o con\s+([^,.;!?]{2,100})/))){
+    add("Sueño con " + perfilCaptura(m[1]), "metas");
+  }
+  if((m = lo.match(/\bestoy aprendiendo\s+(?:a\s+)?([^,.;!?]{2,80})/))){
+    add("Estoy aprendiendo " + perfilCaptura(m[1]), "metas");
+  }
+  if((m = lo.match(/\bquiero aprender\s+(?:a\s+)?([^,.;!?]{2,80})/))){
+    add("Quiero aprender " + perfilCaptura(m[1]), "metas");
+  }
+  if((m = lo.match(/\bprefiero\s+([^,.;!?]{2,90})/))){
+    add("Prefiero " + perfilCaptura(m[1]), "preferencias");
+  }
+  if((m = lo.match(/\bno soporto\s+([^,.;!?]{2,70})/))){
+    add("No soporto " + perfilCaptura(m[1]), "preferencias");
+  }
+  if((m = lo.match(/\bmi lugar favorito es\s+([^,.;!?]{2,60})/))){
+    add("Mi lugar favorito es " + perfilCapturaLibre(m[1]), "lugares");
+  }
+  if((m = lo.match(/\bnac[ií]\s+en\s+([^,.;!?]{2,60})/))){
+    add("Nací en " + perfilCaptura(m[1]), "lugares", "origen");
+  }
+  if((m = lo.match(/\bmi cumplea[nñ]os es\s+(?:el\s+)?([^,.;!?]{3,45})/))){
+    add("Mi cumpleaños es el " + perfilCaptura(m[1]), "fechas", "fecha");
+  }
+  if((m = lo.match(/\bcumplo a[nñ]os\s+(?:el\s+)?([^,.;!?]{3,45})/))){
+    add("Cumplo años el " + perfilCaptura(m[1]), "fechas", "fecha");
+  }
+  if((m = lo.match(/\bmi aniversario es\s+(?:el\s+)?([^,.;!?]{3,45})/))){
+    add("Mi aniversario es el " + perfilCaptura(m[1]), "fechas", "fecha");
+  }
+  return out;
+}
+
+function compartePalabra(dato, texto, minimo){
+  var a = norm(dato).split(" ").filter(function(w){ return w.length > 4 && !PROFILE_STOP[w]; });
+  if(!a.length) return true;
+  var b = norm(texto), hits = 0;
+  a.forEach(function(w){ if(b.indexOf(w) >= 0) hits++; });
+  return hits >= (minimo || 1);
+}
+
+function aprenderDeTexto(texto){
+  if(cfg.autoLearn === false) return 0;
+  var raw = String(texto || "").trim();
+  if(raw.length < 5 || raw.length > 700) return 0;
+  var n = norm(raw);
+  if(/^(recuerda|aprende|olvida|borra|elimina|agrega|anade|anota|apunta|pon|crea|quita|muestra|dime|busca|abre|activa|desactiva|traduce|genera|haz|lista|cuentame|explicame)\b/.test(n)) return 0;
+  if(/^(que|como|cual|cuando|donde|quien|cuanto|por que)\b/.test(n)) return 0;
+  var limpio = raw.replace(/^(?:oye|mira|bueno|pues|sabes que|te cuento que|te cuento|te digo que)\s+/i, "");
+  var clausulas = limpio.split(/[.;!?\n]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+  var added = 0;
+  clausulas.forEach(function(c){
+    if(/[?¿]/.test(c)) return;
+    var nc = norm(c);
+    if(nc.length < 6 || nc.length > 240) return;
+    if(!/\b(yo|mi|mis|me|tengo|soy|estoy|vivo|trabajo|estudio|prefiero|suelo|acostumbro|normalmente|naci|quiero|sueno|odio|detesto|amo|encanta|gusta|aprendiendo|meta|proyecto|alergi)\b/.test(nc)) return;
+    if(/\b(creo que|tal vez|quizas|puede que|no se si|si alguien|cuando tu|cuando te|te gustaria|te parece)\b/.test(nc)) return;
+    extraerDeClausula(c).forEach(function(d){
+      if(added >= 6) return;
+      var r = perfilAgregar(d.text, { cat:d.cat, slot:d.slot, source:"auto" });
+      if(r && !r.dup) added++;
+    });
+  });
+  if(added){
+    savePerfil(); renderPerfil(); renderDataCounts();
+    log("Perfil: " + added + " dato(s) nuevos");
+  }
+  programarConsolidacion();
+  return added;
+}
+
+function programarConsolidacion(){
+  if(cfg.autoLearn === false) return;
+  learnState.turns = (Number(learnState.turns) || 0) + 1;
+  saveLearnState();
+  var now = Date.now();
+  if(learnState.turns < 5) return;
+  if(now - (Number(learnState.last) || 0) < 6 * 60 * 1000) return;
+  if(mem.length < 4) return;
+  learnState.turns = 0;
+  learnState.last = now;
+  saveLearnState();
+  setTimeout(function(){ consolidarPerfil(false); }, 1800);
+}
+
+function consolidarPerfil(manual){
+  if(mem.length < 2) return Promise.resolve(0);
+  var hilo = mem.slice(-12).map(function(m){
+    return (m.role === "user" ? "Usuario: " : "Viernes: ") + String(m.content || "").slice(0, 700);
+  }).join("\n");
+  var hiloUsuario = mem.slice(-12).filter(function(m){ return m.role === "user"; })
+    .map(function(m){ return String(m.content || ""); }).join("\n");
+  var base = perfilEntries().slice(-40).map(function(x){ return "- " + x.e.text; }).join("\n");
+  var sistema = "Eres un extractor de memoria duradera. Lee la conversación y devuelve SOLO líneas con el formato exacto categoria|dato. " +
+    "Categorías válidas: identidad, trabajo, familia, gustos, rutinas, salud, metas, lugares, fechas, preferencias, otros. " +
+    "Reglas: solo hechos explícitos y estables que el USUARIO dijo sobre sí mismo; nunca inferencias, opiniones de Viernes, emociones pasajeras, " +
+    "ni contraseñas, teléfonos, direcciones, tarjetas o datos sensibles. Redacta el dato en primera persona, breve y natural. " +
+    "No repitas lo que ya está en el perfil. Si no hay nada nuevo y duradero, escribe exactamente: NADA";
+  var pregunta = "Perfil actual:\n" + (base || "(vacío)") + "\n\nConversación:\n" + hilo;
+  return apiChat([
+    { role:"system", content:sistema },
+    { role:"user", content:pregunta }
+  ], { temperature:0.1, max_tokens:450, reasoning_effort:"low", timeout:25000 }).then(function(txt){
+    var lines = String(txt || "").split(/\n+/);
+    var added = 0;
+    lines.forEach(function(line){
+      if(added >= 6) return;
+      var m = line.match(/^\s*(identidad|trabajo|familia|gustos|rutinas|salud|metas|lugares|fechas|preferencias|otros)\s*[|:]\s*(.+)$/i);
+      if(!m) return;
+      var cat = norm(m[1]);
+      var dato = perfilLimpio(m[2]);
+      if(dato.length < 4 || dato.length > 200) return;
+      if(/^nada$/i.test(dato)) return;
+      if(perfilSensible(dato)) return;
+      if(!compartePalabra(dato, hiloUsuario)) return;
+      var r = perfilAgregar(dato, { cat:cat, source:"ia" });
+      if(r && !r.dup) added++;
+    });
+    if(added){
+      savePerfil(); renderPerfil(); renderDataCounts();
+      log("Perfil: consolidación +" + added + " dato(s)");
+    }
+    if(manual && !added) log("Perfil: consolidación sin datos nuevos");
+    return added;
+  }).catch(function(e){
+    log("Consolidación de perfil: " + ((e && e.message) || e));
+    return 0;
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   HABILIDADES DE VIDA: AGENDA, LISTAS, CUMPLEAÑOS, GASTOS, HÁBITOS, DIARIO
+   Todo vive en localStorage y se resuelve sin red. Inspirado en las skills
+   de OpenClaw, pero adaptado a una app de una sola página.
+   ══════════════════════════════════════════════════════════════════════════ */
+var AGENDA_KEY = "viernes_agenda_v14";
+var LISTAS_KEY = "viernes_listas_v14";
+var CONTACTOS_KEY = "viernes_contactos_v14";
+var GASTOS_KEY = "viernes_gastos_v14";
+var HABITOS_KEY = "viernes_habitos_v14";
+var DIARIO_KEY = "viernes_diario_v14";
+
+var agenda = loadJSON(AGENDA_KEY, []);
+if(!Array.isArray(agenda)) agenda = [];
+agenda = agenda.filter(function(e){
+  return e && typeof e.text === "string" && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date || ""));
+}).map(function(e){
+  return { id:e.id || uid(), t:e.t || Date.now(), date:e.date, time:/^\d{2}:\d{2}$/.test(e.time || "") ? e.time : "", text:String(e.text).slice(0,160) };
+}).slice(-300);
+
+var listas = loadJSON(LISTAS_KEY, {});
+if(!listas || typeof listas !== "object" || Array.isArray(listas)) listas = {};
+Object.keys(listas).forEach(function(k){
+  if(!Array.isArray(listas[k])){ delete listas[k]; return; }
+  listas[k] = listas[k].filter(function(i){ return i && typeof i.text === "string"; }).map(function(i){
+    return { id:i.id || uid(), text:String(i.text).slice(0,120), done:!!i.done, t:i.t || Date.now() };
+  }).slice(0,200);
+});
+if(Object.keys(listas).length > 30){
+  Object.keys(listas).slice(0, Object.keys(listas).length - 30).forEach(function(k){ delete listas[k]; });
+}
+
+var contactos = loadJSON(CONTACTOS_KEY, []);
+if(!Array.isArray(contactos)) contactos = [];
+contactos = contactos.filter(function(c){ return c && typeof c.name === "string" && /^\d{2}-\d{2}$/.test(String(c.birthday || "")); })
+  .map(function(c){ return { id:c.id || uid(), name:String(c.name).slice(0,60), birthday:c.birthday, t:c.t || Date.now() }; }).slice(-200);
+
+var gastos = loadJSON(GASTOS_KEY, []);
+if(!Array.isArray(gastos)) gastos = [];
+gastos = gastos.filter(function(g){ return g && isFinite(Number(g.amount)) && Number(g.amount) > 0; })
+  .map(function(g){
+    return { id:g.id || uid(), t:Number(g.t) || Date.now(), amount:Math.round(Number(g.amount)*100)/100,
+      currency:String(g.currency || "MXN").slice(0,4), cat:String(g.cat || "Otros").slice(0,20), note:String(g.note || "").slice(0,120) };
+  }).slice(-1000);
+
+var habitos = loadJSON(HABITOS_KEY, []);
+if(!Array.isArray(habitos)) habitos = [];
+habitos = habitos.filter(function(h){ return h && typeof h.name === "string"; }).map(function(h){
+  var logs = Array.isArray(h.logs) ? h.logs.filter(function(d){ return /^\d{4}-\d{2}-\d{2}$/.test(String(d)); }) : [];
+  return { id:h.id || uid(), name:String(h.name).slice(0,80), created:h.created || Date.now(), logs:logs.slice(-400) };
+}).slice(-60);
+
+var diario = loadJSON(DIARIO_KEY, []);
+if(!Array.isArray(diario)) diario = [];
+diario = diario.filter(function(d){ return d && (d.text || d.mood); }).map(function(d){
+  return { id:d.id || uid(), t:Number(d.t) || Date.now(), mood:String(d.mood || "").slice(0,30), text:String(d.text || "").slice(0,600) };
+}).slice(-500);
+
+function saveAgenda(){ saveJSON(AGENDA_KEY, agenda); }
+function saveListas(){ saveJSON(LISTAS_KEY, listas); }
+function saveContactos(){ saveJSON(CONTACTOS_KEY, contactos); }
+function saveGastos(){ saveJSON(GASTOS_KEY, gastos); }
+function saveHabitos(){ saveJSON(HABITOS_KEY, habitos); }
+function saveDiario(){ saveJSON(DIARIO_KEY, diario); }
+
+/* ── FECHAS Y HORAS EN ESPAÑOL ────────────────────────────────────────── */
+var MESES_ES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+var DIAS_ES = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+var DIAS_NORM = { domingo:0, lunes:1, martes:2, miercoles:3, jueves:4, viernes:5, sabado:6 };
+function pad2(n){ return (Number(n) < 10 ? "0" : "") + Number(n); }
+function isoDe(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+function dateDeISO(iso){
+  var p = String(iso || "").split("-");
+  if(p.length !== 3) return null;
+  var d = new Date(Number(p[0]), Number(p[1])-1, Number(p[2]));
+  return isNaN(d.getTime()) ? null : d;
+}
+function hoyISO(){ return isoDe(new Date()); }
+function sumarDias(d, n){
+  var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() + n);
+  return x;
+}
+function fechaBonita(iso, conAnio){
+  var d = dateDeISO(iso);
+  if(!d) return String(iso || "");
+  return DIAS_ES[d.getDay()].slice(0,3) + " " + d.getDate() + " " + MESES_ES[d.getMonth()].slice(0,3) + (conAnio ? " " + d.getFullYear() : "");
+}
+function fechaLarga(iso){
+  var d = dateDeISO(iso);
+  if(!d) return String(iso || "");
+  return DIAS_ES[d.getDay()] + " " + d.getDate() + " de " + MESES_ES[d.getMonth()] + " de " + d.getFullYear();
+}
+
+function parseFechaTexto(texto, base){
+  var n = norm(texto);
+  var b = base ? new Date(base.getFullYear(), base.getMonth(), base.getDate()) : new Date();
+  b.setHours(0,0,0,0);
+  var m;
+  var festivos = { "navidad":{ m:11, d:25 }, "nochebuena":{ m:11, d:24 }, "ano nuevo":{ m:0, d:1 },
+    "nochevieja":{ m:11, d:31 }, "dia de muertos":{ m:10, d:2 }, "san valentin":{ m:1, d:14 } };
+  for(var fk in festivos){
+    if(n.indexOf(fk) >= 0){
+      var fv = festivos[fk];
+      var fd = new Date(b.getFullYear(), fv.m, fv.d);
+      if(fd.getTime() < b.getTime()) fd.setFullYear(b.getFullYear() + 1);
+      return fd;
+    }
+  }
+  if(/\bpasado manana\b/.test(n)) return sumarDias(b, 2);
+  if(/\bmanana\b/.test(n)) return sumarDias(b, 1);
+  if(/\bhoy\b/.test(n)) return b;
+  if((m = n.match(/\ben\s+(\d{1,2})\s+(dias?|semanas?|meses?)\b/))){
+    var k = Number(m[1]);
+    if(/semana/.test(m[2])) return sumarDias(b, k*7);
+    if(/mes/.test(m[2])) return new Date(b.getFullYear(), b.getMonth()+k, b.getDate());
+    return sumarDias(b, k);
+  }
+  if((m = n.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))){
+    return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+  }
+  if((m = n.match(/\b(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4}))?/))){
+    var anio = m[3] ? Number(m[3]) : b.getFullYear();
+    var f = new Date(anio, MESES_ES.indexOf(m[2]), Number(m[1]));
+    if(!m[3] && f.getTime() < b.getTime()) f.setFullYear(anio + 1);
+    return f;
+  }
+  if((m = n.match(/\b(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\b/))){
+    var yy = m[3] ? Number(m[3]) : b.getFullYear();
+    if(yy < 100) yy += 2000;
+    var g = new Date(yy, Number(m[2])-1, Number(m[1]));
+    if(!m[3] && g.getTime() < b.getTime()) g.setFullYear(yy + 1);
+    return g;
+  }
+  if((m = n.match(/\b(domingo|lunes|martes|miercoles|jueves|viernes|sabado)\b/))){
+    var objetivo = DIAS_NORM[m[1]];
+    var diff = (objetivo - b.getDay() + 7) % 7;
+    if(diff === 0 && /\b(proximo|proxima|siguiente)\b/.test(n)) diff = 7;
+    return sumarDias(b, diff);
+  }
+  return null;
+}
+
+function parseHoraTexto(texto){
+  var n = norm(texto);
+  if(/\bmediodia\b/.test(n)) return { h:12, m:0 };
+  if(/\bmedianoche\b/.test(n)) return { h:0, m:0 };
+  var m = n.match(/\b(?:a\s+las?|para\s+las?|a\s+la)\s+(\d{1,2})(?:\s*[:.,]\s*(\d{1,2}))?(?:\s*(am|pm|de la manana|de la tarde|de la noche|de la madrugada))?/);
+  if(!m) m = n.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?/);
+  if(!m) return null;
+  var h = Number(m[1]), min = m[2] ? Number(m[2]) : 0;
+  if(!isFinite(h) || h > 23 || min > 59) return null;
+  var marca = m[3] || "";
+  if(/tarde|noche|pm/.test(marca) && h < 12) h += 12;
+  if(/manana|madrugada|am/.test(marca) && h === 12) h = 0;
+  /* «a las 3» en una cita suele ser por la tarde: horas 1-7 sin marca → PM. */
+  if(!marca && h >= 1 && h <= 7) h += 12;
+  return { h:h, m:min };
+}
+
+function limpiarTituloEvento(texto){
+  var s = String(texto || "")
+    .replace(/\b(?:el|para el|para la|este|esta)?\s*(?:pr[oó]ximo|pr[oó]xima|siguiente)?\s*(?:domingo|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado)\b/gi," ")
+    .replace(/\b(?:pasado\s+ma[nñ]ana|ma[nñ]ana|hoy)\b/gi," ")
+    .replace(/\ben\s+\d{1,2}\s+(?:d[ií]as?|semanas?|meses?)\b/gi," ")
+    .replace(/\b\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+\d{4})?\b/gi," ")
+    .replace(/\b\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?\b/g," ")
+    .replace(/\b(?:a\s+las?|para\s+las?)\s+\d{1,2}(?:\s*[:.,]\s*\d{1,2})?(?:\s*(?:am|pm|de la (?:ma[nñ]ana|tarde|noche|madrugada)))?\b/gi," ")
+    .replace(/\b\d{1,2}:\d{2}\b/g," ")
+    .replace(/^\s*(?:de|para|el|la|los|las|que|con)\s+/i,"")
+    .replace(/\s+/g," ")
+    .replace(/\s+(?:el|la|los|las|un|una|de|del|para|por|en|con|a|y|o|que|al)\s*$/i,"")
+    .replace(/^[\s,;.:-]+|[\s,;.:-]+$/g,"").trim();
+  return (s || "Evento").slice(0,160);
+}
+
+/* ── AGENDA ───────────────────────────────────────────────────────────── */
+function agendaOrdenada(){
+  return agenda.slice().sort(function(a,b){
+    var ka = a.date + " " + (a.time || "99:99");
+    var kb = b.date + " " + (b.time || "99:99");
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+}
+function eventosDelDia(iso){ return agendaOrdenada().filter(function(e){ return e.date === iso; }); }
+function eventosProximos(dias){
+  var desde = hoyISO();
+  var hasta = isoDe(sumarDias(new Date(), dias));
+  return agendaOrdenada().filter(function(e){ return e.date >= desde && e.date <= hasta; });
+}
+function agregarEvento(texto){
+  var d = parseFechaTexto(texto, new Date());
+  var h = parseHoraTexto(texto);
+  if(!d && h){
+    d = new Date();
+    d.setHours(h.h, h.m, 0, 0);
+    if(d.getTime() < Date.now() - 60000) d = sumarDias(d, 1);
+  }
+  if(!d) return "¿Para qué día quieres el evento? Por ejemplo: «mañana a las 3».";
+  var ev = {
+    id:uid(), t:Date.now(), date:isoDe(d),
+    time:h ? pad2(h.h) + ":" + pad2(h.m) : "",
+    text:limpiarTituloEvento(texto)
+  };
+  agenda.push(ev);
+  if(agenda.length > 300) agenda = agenda.slice(-300);
+  saveAgenda(); renderDataCounts();
+  return "Agendado para " + fechaBonita(ev.date, true) + (ev.time ? " a las " + ev.time : "") + ": " + ev.text + ".";
+}
+function agendaTextoLista(lista, max){
+  return lista.slice(0, max || 8).map(function(e){
+    return fechaBonita(e.date) + (e.time ? " " + e.time : "") + " · " + e.text;
+  });
+}
+function mostrarAgendaDia(iso){
+  var lista = eventosDelDia(iso);
+  if(!lista.length){
+    hideToolCard();
+    return "No tienes eventos para " + fechaLarga(iso) + ".";
+  }
+  showToolCard({
+    icon:"📅", title:"AGENDA · " + fechaBonita(iso, true).toUpperCase(), sub:lista.length + " evento(s)",
+    list:lista.map(function(e){ return (e.time ? e.time + " · " : "") + e.text; })
+  });
+  return "Para " + fechaBonita(iso, true) + " tienes " + lista.length + " evento" + (lista.length === 1 ? "" : "s") + ": " +
+    lista.slice(0, 6).map(function(e){ return (e.time ? "a las " + e.time + " " : "") + e.text; }).join("; ") + ".";
+}
+function mostrarAgendaProxima(){
+  var lista = eventosProximos(14);
+  if(!lista.length){
+    hideToolCard();
+    return "Tu agenda está libre en los próximos días.";
+  }
+  showToolCard({
+    icon:"📅", title:"PRÓXIMOS EVENTOS", sub:lista.length + " en 14 días",
+    list:agendaTextoLista(lista, 12)
+  });
+  return "Tienes " + lista.length + " evento" + (lista.length === 1 ? " próximo: " : "s próximos: ") +
+    lista.slice(0, 6).map(function(e){ return fechaBonita(e.date) + " " + (e.time ? "a las " + e.time + " " : "") + e.text; }).join("; ") + ".";
+}
+function borrarEvento(num){
+  var lista = agendaOrdenada().filter(function(e){ return e.date >= hoyISO(); });
+  var i = Number(num) - 1;
+  if(!isFinite(i) || i < 0 || i >= lista.length) return "No existe ese evento.";
+  var ev = lista[i];
+  agenda = agenda.filter(function(x){ return x.id !== ev.id; });
+  saveAgenda(); renderDataCounts();
+  return "Borré el evento: " + ev.text + " del " + fechaBonita(ev.date) + ".";
+}
+function agendaComando(t, n){
+  var m;
+  if((m = t.match(/^(?:agenda|agrega(?:me)?|a(?:ñ|n)ade(?:me)?|anota(?:me)?|apunta(?:me)?|pon(?:me)?|crea(?:me)?|programa(?:me)?)\s+(?:un\s+|una\s+)?(?:evento|reuni[oó]n|cita|compromiso)\s+(.+)$/i))){
+    var tipo = /reuni/i.test(m[0]) ? "Reunión" : /cita/i.test(m[0]) ? "Cita" : /compromiso/i.test(m[0]) ? "Compromiso" : "Evento";
+    return agregarEvento(tipo + " " + m[1]);
+  }
+  if((m = t.match(/^(?:agenda|agrega(?:me)?|anota(?:me)?|pon(?:me)?)\s+(?:en\s+)?(?:mi\s+)?agenda\s+(.+)$/i))){
+    return agregarEvento(m[1]);
+  }
+  if((m = t.match(/^(?:tengo|tendr[eé])\s+(?:una\s+|un\s+)?(?:reuni[oó]n|cita|evento|compromiso)\s+(.+)$/i))){
+    if(/\b(?:hoy|ma[nñ]ana|pasado|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|a\s+las|\d{1,2}\s+de)\b/i.test(m[1])){
+      var tipo2 = /reuni/i.test(m[0]) ? "Reunión" : /cita/i.test(m[0]) ? "Cita" : /compromiso/i.test(m[0]) ? "Compromiso" : "Evento";
+      return agregarEvento(tipo2 + " " + m[1]);
+    }
+  }
+  if(/^(?:mi agenda|ver agenda|muestra mi agenda|que eventos tengo|mis eventos|agenda de la semana|agenda semanal)$/.test(n)) return mostrarAgendaProxima();
+  if(/^(?:que tengo hoy|que hay hoy|agenda de hoy|eventos de hoy)$/.test(n)) return mostrarAgendaDia(hoyISO());
+  if(/^(?:que tengo ma[nñ]ana|que hay ma[nñ]ana|agenda de ma[nñ]ana|eventos de ma[nñ]ana)$/.test(n)) return mostrarAgendaDia(isoDe(sumarDias(new Date(), 1)));
+  if((m = n.match(/^(?:que tengo|que hay|agenda|eventos)\s+(?:el|para el|este|esta|del|de)\s+(.+)$/))){
+    var d = parseFechaTexto(m[1], new Date());
+    if(d) return mostrarAgendaDia(isoDe(d));
+  }
+  if((m = n.match(/^(?:borra|elimina|quita)\s+(?:el\s+)?evento\s+(\d+)$/))) return borrarEvento(m[1]);
+  if(/^(?:borra|elimina|quita)\s+(?:todos\s+)?(?:los\s+)?eventos\s+(?:de\s+)?(?:hoy|ma[nñ]ana)$/.test(n)){
+    var dia = /manana/.test(n) ? isoDe(sumarDias(new Date(), 1)) : hoyISO();
+    var antes = agenda.length;
+    agenda = agenda.filter(function(e){ return e.date !== dia; });
+    saveAgenda(); renderDataCounts();
+    return "Borré " + (antes - agenda.length) + " evento(s) de " + fechaBonita(dia, true) + ".";
+  }
+  return null;
+}
+
+/* ── LISTAS PERSONALIZADAS ────────────────────────────────────────────── */
+function listaCanonica(s){
+  var x = norm(s).replace(/^(?:la|el|mi|mis|de|del|para)\s+/g,"").trim();
+  if(!x) return "General";
+  if(/super|compras|mandado|mercado|despensa/.test(x)) return "Súper";
+  if(/viaje|maleta|equipaje|empaque/.test(x)) return "Viaje";
+  if(/pendiente|tarea|quehacer/.test(x)) return "Pendientes";
+  if(/regalo|navidad|cumple/.test(x)) return "Regalos";
+  return titleCase(x).slice(0,40);
+}
+function listaItems(nombre){ return listas[nombre] || []; }
+function agregarAItemLista(nombre, item){
+  item = perfilCaptura(item);
+  if(item.length < 1) return "Dime qué quieres agregar a la lista.";
+  if(!listas[nombre]) listas[nombre] = [];
+  var clave = norm(item);
+  var existe = listas[nombre].filter(function(i){ return norm(i.text) === clave && !i.done; })[0];
+  if(existe) return "Eso ya está en la lista " + nombre + ".";
+  listas[nombre].push({ id:uid(), text:item.slice(0,120), done:false, t:Date.now() });
+  if(listas[nombre].length > 200) listas[nombre] = listas[nombre].slice(-200);
+  saveListas(); renderDataCounts();
+  return "Agregué «" + item + "» a la lista " + nombre + ".";
+}
+function quitarDeLista(nombre, item){
+  var arr = listas[nombre] || [];
+  var key = norm(perfilCaptura(item));
+  var idx = -1;
+  for(var i=0;i<arr.length;i++){ var it = norm(perfilCaptura(arr[i].text)); if(it === key || it.indexOf(key) >= 0){ idx = i; break; } }
+  if(idx < 0) return "No encontré «" + item + "» en la lista " + nombre + ".";
+  var quitado = arr.splice(idx,1)[0];
+  saveListas(); renderDataCounts();
+  return "Quité «" + quitado.text + "» de la lista " + nombre + ".";
+}
+function marcarEnLista(nombre, item, done){
+  var arr = listas[nombre] || [];
+  var key = norm(perfilCaptura(item));
+  var hit = null;
+  for(var i=0;i<arr.length;i++){ var it = norm(perfilCaptura(arr[i].text)); if(it === key || it.indexOf(key) >= 0){ hit = arr[i]; break; } }
+  if(!hit) return "No encontré «" + item + "» en la lista " + nombre + ".";
+  hit.done = done !== false;
+  saveListas(); renderDataCounts();
+  return (hit.done ? "Marqué como listo: " : "Volví a pendientes: ") + hit.text + ".";
+}
+function marcarEnCualquierLista(item){
+  var key = norm(perfilCaptura(item));
+  for(var nombre in listas){
+    var arr = listas[nombre];
+    for(var i=0;i<arr.length;i++){
+      var it = norm(perfilCaptura(arr[i].text));
+      if(it === key || it.indexOf(key) >= 0){
+        arr[i].done = true; saveListas(); renderDataCounts();
+        return "Marqué «" + arr[i].text + "» como listo en la lista " + nombre + ".";
+      }
+    }
+  }
+  return null;
+}
+function mostrarLista(nombre){
+  var arr = listaItems(nombre);
+  if(!arr.length){ hideToolCard(); return "La lista " + nombre + " está vacía."; }
+  var pend = arr.filter(function(i){ return !i.done; });
+  var hechos = arr.length - pend.length;
+  showToolCard({
+    icon:"🛒", title:"LISTA · " + nombre.toUpperCase(), sub:pend.length + " pendientes · " + hechos + " listos",
+    list:arr.slice(-24).map(function(i){ return (i.done ? "✓ " : "• ") + i.text; })
+  });
+  return "La lista " + nombre + " tiene " + pend.length + " pendiente" + (pend.length === 1 ? "" : "s") + ": " +
+    pend.slice(0, 8).map(function(i){ return i.text; }).join(", ") + (pend.length > 8 ? "…" : "") + ".";
+}
+function mostrarListas(){
+  var nombres = Object.keys(listas).filter(function(k){ return listas[k].length; });
+  if(!nombres.length){ hideToolCard(); return "No tienes listas con contenido todavía."; }
+  showToolCard({
+    icon:"🗂", title:"MIS LISTAS", sub:nombres.length + " listas",
+    list:nombres.map(function(k){
+      var pend = listas[k].filter(function(i){ return !i.done; }).length;
+      return k + " · " + pend + " pendiente" + (pend === 1 ? "" : "s");
+    })
+  });
+  return "Tienes " + nombres.length + " listas: " + nombres.join(", ") + ".";
+}
+function listasComando(t, n){
+  var m;
+  if(/^(?:mis listas|ver listas|que listas tengo|lista de listas)$/.test(n)) return mostrarListas();
+  if((m = t.match(/^(?:agrega(?:me)?|a(?:ñ|n)ade(?:me)?|pon(?:me)?|apunta(?:me)?|anota(?:me)?)\s+(.+?)\s+(?:a|en)\s+(?:la\s+)?lista(?:\s+(?:de|del|para))?\s*(.*)$/i))){
+    return agregarAItemLista(listaCanonica(m[2]), m[1]);
+  }
+  if((m = t.match(/^(?:agrega(?:me)?|a(?:ñ|n)ade(?:me)?|pon(?:me)?|apunta(?:me)?|anota(?:me)?)\s+(?:a|en)\s+(?:la\s+)?lista(?:\s+(?:de|del|para))?\s+(.+)$/i))){
+    var resto = m[1].trim();
+    var mm = resto.match(/^(super|s[uú]per|compras|viaje|maleta|regalos|pendientes)\s+(.+)$/i);
+    if(mm) return agregarAItemLista(listaCanonica(mm[1]), mm[2]);
+    return agregarAItemLista("General", resto);
+  }
+  if((m = t.match(/^(?:quita(?:me)?|borra(?:me)?|elimina(?:me)?|saca(?:me)?)\s+(.+?)\s+de\s+(?:la\s+)?lista(?:\s+(?:de|del|para))?\s*(.*)$/i))){
+    return quitarDeLista(listaCanonica(m[2]), m[1]);
+  }
+  if((m = t.match(/^(?:marca(?:r)?|ya\s+compr[eé]|compr[eé]|listo|hecho)\s+(.+?)\s+(?:en|de)\s+(?:la\s+)?lista(?:\s+(?:de|del|para))?\s*(.*)$/i))){
+    return marcarEnLista(listaCanonica(m[2]), m[1], true);
+  }
+  if((m = t.match(/^(?:ya\s+)?(?:compr[eé]|termine|termin[eé])\s+(.+)$/i))){
+    var marcado = marcarEnCualquierLista(m[1]);
+    if(marcado) return marcado;
+  }
+  if((m = n.match(/^(?:vac[ií]a|borra|elimina|quita)\s+(?:la\s+)?lista(?:\s+(?:de|del|para))?\s*(.*)$/))){
+    var nombre = listaCanonica(m[1]);
+    if(!listas[nombre]) return "No existe la lista " + nombre + ".";
+    if(/^vac/i.test(n)){
+      listas[nombre] = []; saveListas(); renderDataCounts();
+      return "Vaciaré la lista " + nombre + ". Ya está vacía.";
+    }
+    delete listas[nombre]; saveListas(); renderDataCounts();
+    return "Borré la lista " + nombre + ".";
+  }
+  if(/^(?:mi|la|ver|muestra|mu[eé]strame|que hay en)\s+(?:la\s+)?lista$/.test(n)) return mostrarLista("General");
+  if((m = n.match(/^(?:mi|la|ver|muestra|mu[eé]strame|que hay en|lista)\s+(?:la\s+)?lista(?:\s+(?:de|del|para))?\s*(.+)$/))){
+    return mostrarLista(listaCanonica(m[1]));
+  }
+  if((m = n.match(/^lista(?:\s+(?:de|del|para))?\s+(.+)$/))){
+    var posible = listaCanonica(m[1]);
+    if(listas[posible]) return mostrarLista(posible);
+  }
+  return null;
+}
+
+/* ── CUMPLEAÑOS Y CONTACTOS ───────────────────────────────────────────── */
+function cumplePartes(bd){
+  var p = String(bd || "").split("-");
+  if(p.length === 3) return { m:Number(p[1]), d:Number(p[2]), y:Number(p[0]) };
+  if(p.length === 2) return { m:Number(p[0]), d:Number(p[1]), y:0 };
+  return null;
+}
+function diasHastaCumple(bd){
+  var p = cumplePartes(bd);
+  if(!p) return null;
+  var hoy = new Date(); hoy.setHours(0,0,0,0);
+  var d = new Date(hoy.getFullYear(), p.m-1, p.d);
+  if(d.getTime() < hoy.getTime()) d.setFullYear(hoy.getFullYear()+1);
+  return Math.round((d.getTime() - hoy.getTime()) / 86400000);
+}
+function cumpleTexto(bd){
+  var p = cumplePartes(bd);
+  if(!p) return String(bd || "");
+  return p.d + " de " + MESES_ES[p.m-1];
+}
+function guardarCumple(nombre, fechaTexto){
+  var d = parseFechaTexto(fechaTexto, new Date());
+  if(!d) return null;
+  var bd = pad2(d.getMonth()+1) + "-" + pad2(d.getDate());
+  var key = norm(nombre);
+  var c = contactos.filter(function(x){ return norm(x.name) === key; })[0];
+  if(c){ c.birthday = bd; c.t = Date.now(); }
+  else contactos.push({ id:uid(), name:perfilCaptura(nombre).slice(0,60), birthday:bd, t:Date.now() });
+  saveContactos(); renderDataCounts();
+  return { name:perfilCaptura(nombre), bd:bd };
+}
+function cumplesProximos(dias){
+  var limite = (dias == null) ? 365 : dias;
+  return contactos.map(function(c){
+    return { name:c.name, birthday:c.birthday, days:diasHastaCumple(c.birthday) };
+  }).filter(function(c){ return c.days != null && c.days <= limite; })
+    .sort(function(a,b){ return a.days - b.days; });
+}
+function mostrarCumples(dias, etiqueta){
+  var lista = cumplesProximos(dias || 365);
+  if(!lista.length){ hideToolCard(); return "No tengo cumpleaños guardados en ese período. Dime «el cumpleaños de Ana es el 5 de mayo»."; }
+  showToolCard({
+    icon:"🎂", title:"CUMPLEAÑOS", sub:etiqueta || "Próximos 365 días",
+    list:lista.slice(0,20).map(function(c){
+      return c.name + " · " + cumpleTexto(c.birthday) + (c.days === 0 ? " · ¡hoy!" : c.days === 1 ? " · mañana" : " · en " + c.days + " días");
+    })
+  });
+  return lista.slice(0,5).map(function(c){
+    return c.name + (c.days === 0 ? " cumple años hoy" : c.days === 1 ? " cumple años mañana" : " cumple años en " + c.days + " días, el " + cumpleTexto(c.birthday));
+  }).join(". ") + ".";
+}
+function contactosComando(t, n){
+  var m;
+  var tc = t.replace(/^(?:recuerda(?:me)?|ten presente|no olvides)\s+que\s+/i, "");
+  var nc = norm(tc);
+
+  /* Consultas primero: nunca deben caer en el parser de alta. */
+  if(/^(?:quien|quienes)\s+cumple\s+a[nñ]os\s+hoy$/.test(n) || /^cumplea[nñ]os\s+de\s+hoy$/.test(n)){
+    var hoy = cumplesProximos(0).filter(function(c){ return c.days === 0; });
+    if(!hoy.length) return "Hoy no tengo cumpleaños guardados.";
+    return "Hoy cumple años: " + hoy.map(function(c){ return c.name; }).join(", ") + ". ¡Felicítalo!";
+  }
+  if(/^(?:quien|quienes)\s+cumple\s+a[nñ]os\s+ma[nñ]ana$/.test(n) || /^cumplea[nñ]os\s+de\s+ma[nñ]ana$/.test(n)){
+    var man = cumplesProximos(1).filter(function(c){ return c.days === 1; });
+    if(!man.length) return "Mañana no tengo cumpleaños guardados.";
+    return "Mañana cumple años: " + man.map(function(c){ return c.name; }).join(", ") + ".";
+  }
+  if(/\b(?:este\s+mes|proximos?\s+cumplea[nñ]os|proximos?\s+dias)\b/.test(n) &&
+     /(?:quien|quienes|cumple|hay|tengo|viene|proximo)/.test(n)){
+    return mostrarCumples(31, "Próximos 31 días");
+  }
+  if(/^(?:mis\s+cumplea[nñ]os|cumplea[nñ]os\s+guardados|ver\s+cumplea[nñ]os|todos\s+los\s+cumplea[nñ]os)$/.test(n)) return mostrarCumples(365, "Todos");
+  if((m = nc.match(/^(?:cu[aá]ndo\s+es|que\s+d[ií]a\s+es|cu[aá]ndo\s+cae)\s+(?:el\s+)?(?:cumplea[nñ]os\s+de\s+)?(.+)$/)) ||
+     (m = nc.match(/^cu[aá]ndo\s+cumple(?:\s+a[nñ]os)?\s+(?:el\s+)?(?:de\s+)?(.+)$/))){
+    var q = norm(m[1]).replace(/^cumpleanos de /,"").replace(/^(?:mi cumpleanos|mi cumple)$/,"yo").trim();
+    var hit = contactos.filter(function(x){ return norm(x.name) === q || norm(x.name).indexOf(q) >= 0 || (q === "yo" && norm(x.name) === "yo"); })[0];
+    if(!hit) return "No tengo guardado el cumpleaños de " + m[1] + ".";
+    if(hit.name === "Yo") return "Tu cumpleaños es el " + cumpleTexto(hit.birthday) + ".";
+    return "El cumpleaños de " + hit.name + " es el " + cumpleTexto(hit.birthday) + ".";
+  }
+
+  /* Altas. */
+  if((m = tc.match(/^mi\s+cumplea[nñ]os\s+es\s+(?:el\s+)?(.+)$/i))){
+    var mio = guardarCumple("Yo", m[1]);
+    if(mio){
+      perfilAgregar("Mi cumpleaños es el " + cumpleTexto(mio.bd), { cat:"fechas", slot:"cumple", source:"manual", manual:true });
+      renderPerfil(); renderDataCounts();
+      return "Guardé tu cumpleaños: " + cumpleTexto(mio.bd) + ".";
+    }
+  }
+  if((m = tc.match(/^(?:el\s+)?cumplea[nñ]os\s+de\s+(.+?)\s+es\s+(?:el\s+)?(.+)$/i))){
+    var nombre1 = m[1].trim();
+    if(/^(?:quien|quienes|alguien|que|el|la)$/i.test(nombre1)) return null;
+    var c = guardarCumple(nombre1, m[2]);
+    if(c) return "Guardé el cumpleaños de " + c.name + ": " + cumpleTexto(c.bd) + ".";
+    return "No entendí la fecha. Dime, por ejemplo: «el cumpleaños de Ana es el 5 de mayo».";
+  }
+  if((m = tc.match(/^(.+?)\s+cumple\s+a[nñ]os\s+(?:el\s+)?(.+)$/i))){
+    var nombre2 = m[1].trim();
+    if(/^(?:quien|quienes|alguien|que)$/i.test(nombre2)) return null;
+    if(/^(?:este\s+mes|hoy|ma[nñ]ana|proximo|proxima)$/i.test(m[2].trim())) return null;
+    var c2 = guardarCumple(nombre2, m[2]);
+    if(c2) return "Guardé el cumpleaños de " + c2.name + ": " + cumpleTexto(c2.bd) + ".";
+    return "No entendí la fecha. Dime, por ejemplo: «el cumpleaños de Ana es el 5 de mayo».";
+  }
+  return null;
+}
+
+/* ── GASTOS ───────────────────────────────────────────────────────────── */
+function categoriaGasto(note){
+  var n = norm(note);
+  if(/\b(comida|restaurante|super|despensa|cafe|pizza|tacos|almuerzo|cena|desayuno|uber eats|rappi)\b/.test(n)) return "Comida";
+  if(/\b(gasolina|uber|taxi|transporte|metro|bus|camion|peaje|estacionamiento|didi)\b/.test(n)) return "Transporte";
+  if(/\b(renta|casa|luz|agua|gas|internet|telefono|servicios|mantenimiento)\b/.test(n)) return "Casa";
+  if(/\b(medicina|doctor|farmacia|salud|dentista|consulta)\b/.test(n)) return "Salud";
+  if(/\b(cine|juego|salida|ocio|bar|concierto|streaming|suscripcion)\b/.test(n)) return "Ocio";
+  if(/\b(ropa|zapatos|tenis|playera|pantalon)\b/.test(n)) return "Ropa";
+  if(/\b(escuela|curso|libro|colegiatura|educacion|clase)\b/.test(n)) return "Educación";
+  return "Otros";
+}
+function monedaDeTexto(t){
+  var n = norm(t);
+  if(/\b(dolar|dolares|usd)\b/.test(n)) return "USD";
+  if(/\b(euro|euros|eur)\b/.test(n)) return "EUR";
+  return "MXN";
+}
+function parseMontoTexto(s){
+  var m = String(s).match(/(?:\$|mxn|usd|eur)?\s*(\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:pesos|mxn|d[oó]lares?|usd|euros?|eur)?\s*(?:(?:en|de|para)\s+(.+))?$/i);
+  if(!m) return null;
+  var raw = m[1];
+  var last = Math.max(raw.lastIndexOf(","), raw.lastIndexOf("."));
+  var amount;
+  if(last >= 0){
+    var cola = raw.length - last - 1;
+    if(cola >= 1 && cola <= 2) amount = Number(raw.slice(0,last).replace(/[.,]/g,"") + "." + raw.slice(last+1));
+    else amount = Number(raw.replace(/[.,]/g,""));
+  } else amount = Number(raw);
+  if(!isFinite(amount) || amount <= 0) return null;
+  return { amount: amount, note: perfilCaptura(m[2] || "General") };
+}
+function registrarGasto(texto){
+  var p = parseMontoTexto(texto);
+  if(!p) return null;
+  var amount = p.amount;
+  var note = p.note;
+  var g = { id:uid(), t:Date.now(), amount:Math.round(amount*100)/100, currency:monedaDeTexto(texto), cat:categoriaGasto(note), note:note.slice(0,120) };
+  gastos.push(g);
+  if(gastos.length > 1000) gastos = gastos.slice(-1000);
+  saveGastos(); renderDataCounts();
+  return "Registré un gasto de " + g.amount.toFixed(2) + " " + g.currency + " en " + g.cat.toLowerCase() + (note !== "General" ? " (" + note + ")" : "") + ".";
+}
+function rangoGasto(tipo){
+  var hoy = new Date(); hoy.setHours(0,0,0,0);
+  if(tipo === "hoy") return { desde:hoy.getTime(), hasta:Date.now(), label:"hoy" };
+  if(tipo === "ayer"){
+    var a = sumarDias(hoy, -1);
+    return { desde:a.getTime(), hasta:hoy.getTime()-1, label:"ayer" };
+  }
+  if(tipo === "semana"){
+    var dow = (hoy.getDay() + 6) % 7;
+    var lunes = sumarDias(hoy, -dow);
+    return { desde:lunes.getTime(), hasta:Date.now(), label:"esta semana" };
+  }
+  if(tipo === "mes"){
+    var primero = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+    return { desde:primero.getTime(), hasta:Date.now(), label:"este mes" };
+  }
+  return { desde:0, hasta:Date.now(), label:"en total" };
+}
+function gastosEnRango(tipo){
+  var r = rangoGasto(tipo);
+  return gastos.filter(function(g){ return g.t >= r.desde && g.t <= r.hasta; });
+}
+function totalGastos(lista){
+  var total = 0;
+  lista.forEach(function(g){ total += Number(g.amount) || 0; });
+  return Math.round(total*100)/100;
+}
+function mostrarGastos(tipo){
+  var lista = gastosEnRango(tipo);
+  var r = rangoGasto(tipo);
+  if(!lista.length){ hideToolCard(); return "No tengo gastos registrados " + r.label + "."; }
+  var total = totalGastos(lista);
+  var porCat = {};
+  lista.forEach(function(g){ porCat[g.cat] = (porCat[g.cat] || 0) + Number(g.amount); });
+  var resumen = Object.keys(porCat).sort(function(a,b){ return porCat[b]-porCat[a]; })
+    .map(function(k){ return k + ": " + porCat[k].toFixed(2); });
+  showToolCard({
+    icon:"💳", title:"GASTOS · " + r.label.toUpperCase(), sub:total.toFixed(2) + " " + (lista[0].currency || "MXN"),
+    list:resumen.slice(0,8)
+  });
+  return "Has gastado " + total.toFixed(2) + " " + (lista[0].currency || "MXN") + " " + r.label + " en " + lista.length + " gasto" + (lista.length === 1 ? "" : "s") + ". " + resumen.slice(0,4).join("; ") + ".";
+}
+function gastosComando(t, n){
+  var m;
+  if((m = t.match(/^(?:gast[eé]|pagu[eé])\s+(.+)$/i)) ||
+     (m = t.match(/^(?:apunta(?:me)?|anota(?:me)?|registra(?:me)?)\s+(?:un\s+)?gasto(?:\s+de)?\s+(.+)$/i)) ||
+     (m = t.match(/^(?:apunta(?:me)?|anota(?:me)?|registra(?:me)?)\s+(\$.*)$/i))){
+    var g = registrarGasto(m[1]);
+    if(g) return g;
+  }
+  if((m = n.match(/^cu[aá]nto\s+(?:he\s+)?gastado\s+(hoy|ayer|esta semana|este mes|en total)?$/))){
+    var tipo = !m[1] ? "mes" : /semana/.test(m[1]) ? "semana" : /mes/.test(m[1]) ? "mes" : /ayer/.test(m[1]) ? "ayer" : /hoy/.test(m[1]) ? "hoy" : "total";
+    return mostrarGastos(tipo);
+  }
+  if(/^(?:mis gastos|ver gastos|gastos de hoy|gastos de ayer|gastos de esta semana|gastos del mes|resumen de gastos)$/.test(n)){
+    var tipo2 = /hoy/.test(n) ? "hoy" : /ayer/.test(n) ? "ayer" : /semana/.test(n) ? "semana" : /mes/.test(n) ? "mes" : "mes";
+    return mostrarGastos(tipo2);
+  }
+  if((m = n.match(/^(?:borra|elimina|quita)\s+(?:el\s+)?gasto\s+(\d+)$/))){
+    var lista = gastos.slice().sort(function(a,b){ return b.t - a.t; });
+    var idx = Number(m[1]) - 1;
+    if(!isFinite(idx) || idx < 0 || idx >= lista.length) return "No existe ese gasto.";
+    var g2 = lista[idx];
+    gastos = gastos.filter(function(x){ return x.id !== g2.id; });
+    saveGastos(); renderDataCounts();
+    return "Borré el gasto de " + g2.amount.toFixed(2) + " " + g2.currency + " en " + g2.note + ".";
+  }
+  return null;
+}
+
+/* ── HÁBITOS Y RACHAS ─────────────────────────────────────────────────── */
+function buscarHabito(nombre){
+  var q = norm(nombre);
+  if(!q) return null;
+  var exacto = habitos.filter(function(h){ return norm(h.name) === q; })[0];
+  if(exacto) return exacto;
+  return habitos.filter(function(h){ return norm(h.name).indexOf(q) >= 0 || q.indexOf(norm(h.name)) >= 0; })[0] || null;
+}
+function crearHabito(nombre){
+  nombre = perfilCaptura(nombre);
+  if(nombre.length < 2) return "Dime qué hábito quieres crear.";
+  if(buscarHabito(nombre)) return "Ese hábito ya existe.";
+  habitos.push({ id:uid(), name:nombre.slice(0,80), created:Date.now(), logs:[] });
+  saveHabitos(); renderDataCounts();
+  return "Creé el hábito: " + nombre + ". Dime «marcar hábito " + nombre + "» cuando lo cumplas.";
+}
+function rachaHabito(h){
+  var set = {};
+  (h.logs || []).forEach(function(d){ set[d] = true; });
+  var d = new Date();
+  if(!set[isoDe(d)]) d = sumarDias(d, -1);
+  var racha = 0;
+  while(set[isoDe(d)] && racha < 4000){ racha++; d = sumarDias(d, -1); }
+  return racha;
+}
+function marcarHabito(nombre, on){
+  var h = buscarHabito(nombre);
+  if(!h) return "No encontré el hábito " + nombre + ". Dime «crear hábito " + nombre + "».";
+  var hoy = hoyISO();
+  var idx = h.logs.indexOf(hoy);
+  if(on === false){
+    if(idx >= 0){ h.logs.splice(idx,1); saveHabitos(); renderDataCounts(); return "Desmarqué «" + h.name + "» de hoy."; }
+    return "«" + h.name + "» no estaba marcado hoy.";
+  }
+  if(idx >= 0) return "«" + h.name + "» ya estaba marcado hoy. Racha: " + rachaHabito(h) + " días.";
+  h.logs.push(hoy); h.logs = h.logs.slice(-400);
+  saveHabitos(); renderDataCounts();
+  return "Hecho: «" + h.name + "». Racha: " + rachaHabito(h) + " día" + (rachaHabito(h) === 1 ? "" : "s") + ".";
+}
+function habitosPendientesHoy(){
+  var hoy = hoyISO();
+  return habitos.filter(function(h){ return h.logs.indexOf(hoy) < 0; });
+}
+function mostrarHabitos(){
+  if(!habitos.length){ hideToolCard(); return "No tienes hábitos creados. Dime «crear hábito leer 10 minutos»."; }
+  showToolCard({
+    icon:"🔁", title:"HÁBITOS", sub:habitos.length + " hábitos · " + habitosPendientesHoy().length + " pendientes hoy",
+    list:habitos.map(function(h){
+      var hoy = h.logs.indexOf(hoyISO()) >= 0;
+      return (hoy ? "✓ " : "○ ") + h.name + " · racha " + rachaHabito(h) + " día" + (rachaHabito(h) === 1 ? "" : "s");
+    })
+  });
+  var pend = habitosPendientesHoy();
+  return "Tienes " + habitos.length + " hábitos. " + (pend.length ? "Pendientes hoy: " + pend.slice(0,6).map(function(h){ return h.name; }).join(", ") + "." : "¡Ya cumpliste todos los de hoy!");
+}
+function habitosComando(t, n){
+  var m;
+  if((m = t.match(/^(?:crea(?:r)?|nuevo|nueva|agrega(?:me)?|a(?:ñ|n)ade(?:me)?|empieza)\s+(?:el\s+|un\s+)?h[aá]bito\s+(?:de\s+)?(.+)$/i))) return crearHabito(m[1]);
+  if((m = t.match(/^(?:marca(?:r)?|cumpl[ií]|hice|complet[eé]|registra(?:r)?)\s+(?:el\s+|del\s+|de\s+)?h[aá]bito\s+(.+)$/i))) return marcarHabito(m[1], true);
+  if((m = t.match(/^(?:desmarca(?:r)?|quita(?:me)?)\s+(?:el\s+|del\s+|de\s+)?h[aá]bito\s+(.+)$/i))) return marcarHabito(m[1], false);
+  if((m = t.match(/^(?:racha|c[oó]mo va)\s+(?:de\s+)?(?:el\s+|del\s+|de\s+)?h[aá]bito\s+(.+)$/i))){
+    var h = buscarHabito(m[1]);
+    if(!h) return "No encontré ese hábito.";
+    return "La racha de «" + h.name + "» es de " + rachaHabito(h) + " día" + (rachaHabito(h) === 1 ? "" : "s") + ".";
+  }
+  if(/^(?:mis h[aá]bitos|que h[aá]bitos|ver h[aá]bitos|lista de h[aá]bitos|h[aá]bitos de hoy)$/.test(n)) return mostrarHabitos();
+  if((m = t.match(/^(?:borra|elimina|quita)\s+(?:el\s+|del\s+|de\s+)?h[aá]bito\s+(.+)$/i))){
+    var h2 = buscarHabito(m[1]);
+    if(!h2) return "No encontré ese hábito.";
+    habitos = habitos.filter(function(x){ return x.id !== h2.id; });
+    saveHabitos(); renderDataCounts();
+    return "Borré el hábito «" + h2.name + "».";
+  }
+  return null;
+}
+
+/* ── DIARIO Y ESTADO DE ÁNIMO ─────────────────────────────────────────── */
+var ANIMOS = ["feliz","triste","cansado","cansada","ansioso","ansiosa","estresado","estresada","bien","mal","motivado","motivada",
+  "agotado","agotada","enojado","enojada","tranquilo","tranquila","contento","contenta","preocupado","preocupada","orgulloso","orgullosa",
+  "melancolico","melancolica","emocionado","emocionada","solo","sola","regular"];
+function normalizarAnimo(a){
+  var n = norm(a);
+  if(/^cansad/.test(n)) return "cansado";
+  if(/^ansios/.test(n)) return "ansioso";
+  if(/^estresad/.test(n)) return "estresado";
+  if(/^agotad/.test(n)) return "agotado";
+  if(/^enojad/.test(n)) return "enojado";
+  if(/^tranquil/.test(n)) return "tranquilo";
+  if(/^content/.test(n)) return "contento";
+  if(/^preocupad/.test(n)) return "preocupado";
+  if(/^orgullos/.test(n)) return "orgulloso";
+  if(/^melancolic/.test(n)) return "melancólico";
+  if(/^emocionad/.test(n)) return "emocionado";
+  if(/^motivad/.test(n)) return "motivado";
+  return n;
+}
+function registrarDiario(animo, texto){
+  var entry = { id:uid(), t:Date.now(), mood:normalizarAnimo(animo || ""), text:perfilCaptura(texto || "").replace(/^que\s+/i,"") };
+  if(!entry.mood && entry.text.length < 3) return "Dime cómo te sientes o qué quieres anotar.";
+  diario.push(entry);
+  if(diario.length > 500) diario = diario.slice(-500);
+  saveDiario(); renderDataCounts();
+  return entry.mood ? "Anotado. Hoy te sientes " + entry.mood + "." : "Anotado en tu diario.";
+}
+function mostrarDiario(){
+  if(!diario.length){ hideToolCard(); return "Tu diario está vacío. Dime «hoy me siento bien» o «anota en mi diario…»."; }
+  var ultimos = diario.slice(-8).reverse();
+  showToolCard({
+    icon:"📓", title:"DIARIO", sub:diario.length + " entradas",
+    list:ultimos.map(function(d){
+      var f = new Date(d.t);
+      return f.getDate() + " " + MESES_ES[f.getMonth()].slice(0,3) + (d.mood ? " · " + d.mood : "") + (d.text ? " · " + d.text : "");
+    })
+  });
+  var hoy = diario.filter(function(d){ return isoDe(new Date(d.t)) === hoyISO(); });
+  return "Tienes " + diario.length + " entradas en tu diario." + (hoy.length ? " Hoy registraste: " + hoy.map(function(d){ return d.mood || d.text; }).join(", ") + "." : "");
+}
+function resumenAnimo(){
+  var desde = sumarDias(new Date(), -7).getTime();
+  var semana = diario.filter(function(d){ return d.t >= desde && d.mood; });
+  if(!semana.length) return "No tengo registros de ánimo en los últimos siete días.";
+  var cuenta = {};
+  semana.forEach(function(d){ cuenta[d.mood] = (cuenta[d.mood] || 0) + 1; });
+  var orden = Object.keys(cuenta).sort(function(a,b){ return cuenta[b]-cuenta[a]; });
+  return "En los últimos siete días te has sentido sobre todo " + orden.slice(0,3).map(function(k){ return k + " (" + cuenta[k] + ")"; }).join(", ") + ".";
+}
+function diarioComando(t, n){
+  var m;
+  if((m = t.match(/^(?:hoy\s+)?(?:me siento|estoy|ando)\s+(feliz|triste|cansad[oa]|ansios[oa]|estresad[oa]|bien|mal|motivad[oa]|agotad[oa]|enojad[oa]|tranquil[oa]|content[oa]|preocupad[oa]|orgullos[oa]|melanc[oó]lic[oa]|emocionad[oa]|solo|sola|regular)\b(.*)$/i))){
+    return registrarDiario(m[1], m[2]);
+  }
+  if((m = t.match(/^(?:anota|apunta|escribe|guarda)\s+(?:en\s+)?(?:mi\s+)?diario\s*[::]?\s*(.+)$/i))) return registrarDiario("", m[1]);
+  if(/^(?:mi diario|ver diario|que he sentido|como me he sentido|mi estado de animo|como estoy|resumen de animo)$/.test(n)){
+    if(/^(?:que he sentido|como me he sentido|mi estado de animo|como estoy|resumen de animo)$/.test(n)) return resumenAnimo();
+    return mostrarDiario();
+  }
+  return null;
+}
+
+/* ── BRIEFING DEL DÍA ─────────────────────────────────────────────────── */
+function briefingComando(t, n){
+  if(!/^(?:dame\s+)?(?:el\s+)?(?:resumen|briefing|informe)\s+(?:del?\s+d[ií]a|de hoy|matutino|completo)$/.test(n) &&
+     !/^(?:que tengo hoy|como viene (?:el|mi) d[ií]a|dame el d[ií]a|panorama de hoy|resumen del d[ií]a)$/.test(n)) return null;
+  var hoy = hoyISO();
+  var evs = eventosDelDia(hoy);
+  var pend = tasks.filter(function(x){ return !x.done; });
+  var cumples = cumplesProximos(7);
+  var habPend = habitosPendientesHoy();
+  var gastoHoy = totalGastos(gastosEnRango("hoy"));
+  var partes = ["Hoy es " + fechaLarga(hoy) + "."];
+  if(evs.length) partes.push("Agenda: " + evs.map(function(e){ return (e.time ? e.time + " " : "") + e.text; }).join("; ") + ".");
+  else partes.push("No tienes eventos agendados para hoy.");
+  if(pend.length) partes.push("Tareas: " + pend.length + " pendientes" + (pend.length ? ", por ejemplo " + pend.slice(0,3).map(function(x){ return x.text; }).join("; ") : "") + ".");
+  if(cumples.length) partes.push("Cumpleaños: " + cumples.slice(0,3).map(function(c){ return c.name + (c.days === 0 ? " hoy" : " en " + c.days + " días"); }).join("; ") + ".");
+  if(habPend.length) partes.push("Hábitos pendientes: " + habPend.slice(0,4).map(function(h){ return h.name; }).join(", ") + ".");
+  if(gastoHoy > 0) partes.push("Gastos de hoy: " + gastoHoy.toFixed(2) + ".");
+  if(!evs.length && !pend.length && !cumples.length && !habPend.length) partes.push("Tienes el día libre; aprovecha para algo que te guste.");
+  var texto = partes.join(" ");
+  showToolCard({
+    icon:"🌅", title:"RESUMEN DEL DÍA", sub:fechaBonita(hoy, true),
+    list:partes
+  });
+  return texto;
+}
+
+/* ── UTILIDADES RÁPIDAS ───────────────────────────────────────────────── */
+var ZONAS = {
+  tokio:"Asia/Tokyo", japon:"Asia/Tokyo", londres:"Europe/London", "nueva york":"America/New_York", ny:"America/New_York",
+  "los angeles":"America/Los_Angeles", madrid:"Europe/Madrid", "ciudad de mexico":"America/Mexico_City", mexico:"America/Mexico_City",
+  bogota:"America/Bogota", "buenos aires":"America/Argentina/Buenos_Aires", "sao paulo":"America/Sao_Paulo", paris:"Europe/Paris",
+  berlin:"Europe/Berlin", roma:"Europe/Rome", dubai:"Asia/Dubai", sidney:"Australia/Sydney", "nueva delhi":"Asia/Kolkata",
+  mumbai:"Asia/Kolkata", pekin:"Asia/Shanghai", shanghai:"Asia/Shanghai", seul:"Asia/Seoul", moscu:"Europe/Moscow",
+  toronto:"America/Toronto", vancouver:"America/Vancouver", miami:"America/New_York", chicago:"America/Chicago",
+  lima:"America/Lima", santiago:"America/Santiago", caracas:"America/Caracas", "la habana":"America/Havana",
+  "punta cana":"America/Santo_Domingo", "santo domingo":"America/Santo_Domingo", guadalajara:"America/Mexico_City",
+  monterrey:"America/Monterrey", tijuana:"America/Tijuana", cancun:"America/Cancun"
+};
+function utilidadesComando(t, n){
+  var m;
+  if(/^(?:lanza|tira|avienta)\s+(?:una\s+)?moneda$/.test(n) || /^(?:cara o cruz|volado|aguila o sol|aguila o cara)$/.test(n)){
+    var cara = Math.random() < 0.5;
+    return "La moneda cayó en " + (cara ? "cara" : "cruz") + ".";
+  }
+  var numPal = { un:1, una:1, dos:2, tres:3, cuatro:4, cinco:5, seis:6, siete:7, ocho:8, nueve:9, diez:10 };
+  var nd = n.replace(/\b(un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\b(?=\s+dados?\b)/g, function(x){ return String(numPal[x] || x); });
+  if((m = nd.match(/^(?:lanza|tira|avienta)\s+(\d{1,2})?\s*dados?(?:\s+de\s+(\d{1,3}))?$/)) || /^(?:lanza|tira|avienta)(?:me)? un dado$/.test(n)){
+    var cuantos = m && m[1] ? Math.min(10, Math.max(1, Number(m[1]))) : 1;
+    var caras = m && m[2] ? Math.min(100, Math.max(2, Number(m[2]))) : 6;
+    var tiros = [];
+    for(var i=0;i<cuantos;i++) tiros.push(1 + Math.floor(Math.random()*caras));
+    return cuantos === 1 ? "Salió " + tiros[0] + " en un dado de " + caras + " caras." : "Salieron: " + tiros.join(", ") + ".";
+  }
+  if((m = t.match(/^(?:elige|escoge|selecciona|al azar|sortea)\s+(?:entre|de)\s+(.+)$/i))){
+    var opciones = m[1].split(/\s*(?:,|\so\s|\sy\s)\s*/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if(opciones.length < 2) return "Dime al menos dos opciones, separadas por comas o por «o».";
+    var elegido = opciones[Math.floor(Math.random()*opciones.length)];
+    return "Elijo: " + elegido + ".";
+  }
+  if((m = n.match(/^(?:cu[aá]ntos\s+d[ií]as(?:\s+faltan)?|cu[aá]nto\s+(?:tiempo\s+)?falta(?:n)?)\s+(?:para|hasta)\s+(.+)$/))){
+    var destino = parseFechaTexto(m[1], new Date());
+    if(!destino) return "No entendí la fecha. Dime, por ejemplo: «cuántos días faltan para el 25 de diciembre».";
+    var hoy = new Date(); hoy.setHours(0,0,0,0); destino.setHours(0,0,0,0);
+    var dias = Math.round((destino.getTime() - hoy.getTime()) / 86400000);
+    if(dias === 0) return "Es hoy.";
+    if(dias < 0) return "Esa fecha ya pasó hace " + Math.abs(dias) + " días.";
+    return "Faltan " + dias + " día" + (dias === 1 ? "" : "s") + " para el " + fechaBonita(isoDe(destino), true) + ".";
+  }
+  if((m = n.match(/^(?:que\s+hora\s+es|hora)\s+en\s+(.+)$/))){
+    var ciudad = m[1].trim();
+    var tz = ZONAS[ciudad];
+    if(!tz){
+      var clave = Object.keys(ZONAS).filter(function(k){ return k.indexOf(ciudad) >= 0 || ciudad.indexOf(k) >= 0; })[0];
+      if(clave) tz = ZONAS[clave];
+    }
+    if(!tz) return "No tengo esa ciudad en mi lista de zonas horarias.";
+    try{
+      var hora = new Intl.DateTimeFormat("es-MX", { timeZone:tz, hour:"2-digit", minute:"2-digit", hour12:false }).format(new Date());
+      return "En " + titleCase(ciudad) + " son las " + hora + ".";
+    }catch(e){ return "No pude calcular la hora de esa ciudad."; }
+  }
+  return null;
+}
+
+/* ── CONTEXTO PARA EL CEREBRO ─────────────────────────────────────────── */
+function agendaContexto(){
+  var lista = eventosProximos(7);
+  if(!lista.length) return "";
+  return "\n\nAGENDA DEL USUARIO (próximos 7 días):\n" + lista.slice(0,10).map(function(e){
+    return "- " + fechaBonita(e.date) + (e.time ? " " + e.time : "") + ": " + e.text;
+  }).join("\n");
+}
+function vidaContexto(){
+  var partes = [];
+  var evs = eventosDelDia(hoyISO());
+  if(evs.length) partes.push("Agenda de hoy: " + evs.map(function(e){ return (e.time ? e.time + " " : "") + e.text; }).join("; ") + ".");
+  var pend = tasks.filter(function(x){ return !x.done; });
+  if(pend.length) partes.push("Tareas pendientes: " + pend.length + ".");
+  var cumples = cumplesProximos(30);
+  if(cumples.length) partes.push("Cumpleaños próximos: " + cumples.slice(0,5).map(function(c){ return c.name + " en " + c.days + " días (" + cumpleTexto(c.birthday) + ")"; }).join("; ") + ".");
+  var hp = habitosPendientesHoy();
+  if(hp.length) partes.push("Hábitos pendientes hoy: " + hp.slice(0,5).map(function(h){ return h.name; }).join(", ") + ".");
+  var gh = totalGastos(gastosEnRango("hoy"));
+  if(gh > 0) partes.push("Gastos de hoy: " + gh.toFixed(2) + " " + ((gastos[gastos.length-1] || {}).currency || "MXN") + ".");
+  var nombresListas = Object.keys(listas).filter(function(k){ return listas[k].some(function(i){ return !i.done; }); });
+  if(nombresListas.length) partes.push("Listas con pendientes: " + nombresListas.join(", ") + ".");
+  if(!partes.length) return "";
+  return "\n\nORGANIZACIÓN ACTUAL DEL USUARIO (datos locales; úsalos si ayudan):\n- " + partes.join("\n- ") + "\n- Hoy es " + fechaLarga(hoyISO()) + " (" + isoDe(new Date()) + ").";
+}
+function mostrarAgendaCard(){
+  var lista = eventosProximos(14);
+  if(!lista.length){ hideToolCard(); return "Tu agenda está libre en los próximos días."; }
+  var acciones = [{ label:"Ver hoy", alt:true, onClick:function(){ showToolCard({ icon:"📅", title:"AGENDA DE HOY", sub:fechaBonita(hoyISO(), true), list:eventosDelDia(hoyISO()).map(function(e){ return (e.time ? e.time + " · " : "") + e.text; }) }); } }];
+  showToolCard({ icon:"📅", title:"AGENDA", sub:lista.length + " próximos", list:agendaTextoLista(lista, 14), actions:acciones });
+  return "Tienes " + lista.length + " evento(s) en los próximos 14 días.";
+}
+function mostrarGastosCard(){ return mostrarGastos("mes"); }
+function mostrarHabitosCard(){ return mostrarHabitos(); }
+function mostrarDiarioCard(){ return mostrarDiario(); }
+function mostrarListasCard(){ return mostrarListas(); }
 
 /* ── HABILIDADES (skills) ──────────────────────────────────────────────── */
 var BUILTIN_SKILLS = [
@@ -3593,8 +5067,24 @@ function renderDataCounts(){
   var el = $("dataCounts");
   if(!el) return;
   var pend = tasks.filter(function(t){ return !t.done; }).length;
-  el.textContent = notes.length + " notas · " + pend + " tareas pendientes · " + facts.length + " datos personales · " +
-    allSkills().length + " habilidades · " + String(cfg.instructions || "").split("\n").filter(Boolean).length + " instrucciones";
+  var prox = (typeof eventosProximos === "function") ? eventosProximos(14).length : 0;
+  var listasPend = 0;
+  if(typeof listas === "object" && listas){
+    Object.keys(listas).forEach(function(k){ listasPend += listas[k].filter(function(i){ return !i.done; }).length; });
+  }
+  var gastoMes = (typeof totalGastos === "function" && typeof gastosEnRango === "function") ? totalGastos(gastosEnRango("mes")) : 0;
+  var partes = [
+    (typeof perfilCount === "function" ? perfilCount() : facts.length) + " datos de perfil",
+    notes.length + " notas",
+    pend + " tareas",
+    prox + " eventos",
+    (typeof habitos === "object" ? habitos.length : 0) + " hábitos",
+    listasPend + " pendientes en listas",
+    gastoMes.toFixed(0) + " gastados este mes",
+    allSkills().length + " habilidades"
+  ];
+  el.textContent = partes.join(" · ");
+  if(typeof renderPerfil === "function") renderPerfil();
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -3641,6 +5131,11 @@ function recordAnswer(user, answer){
   lastUser = String(user || "").slice(0, 1200);
   lastAnswer = String(answer || "").slice(0, 4000);
   saveJSON(LAST_KEY, lastAnswer);
+  // Aprender del turno del usuario, sin bloquear la respuesta. La extracción
+  // local es instantánea; la consolidación con IA se agenda aparte.
+  try{
+    if(typeof aprenderDeTexto === "function") aprenderDeTexto(user);
+  }catch(e){ log("Aprendizaje: " + ((e && e.message) || e)); }
 }
 
 function decirEn(texto, voz){
@@ -4146,12 +5641,33 @@ function tareasComando(t, n){
 /* ── COMANDOS DE MEMORIA PERSONAL ─────────────────────────────────────── */
 function datosComando(t, n){
   var m;
-  if(/^(?:que sabes de mi|que recuerdas de mi|mis datos|mis datos personales|que datos tienes|lista mis datos|ver mis datos)$/.test(n)) return showFactsCard();
+  if(/^(?:ver mi perfil|mi perfil|que has aprendido de mi|que sabes de mi|que recuerdas de mi|mis datos|mis datos personales|que datos tienes|lista mis datos|ver mis datos|resumen de mi perfil)$/.test(n)) return showPerfilCard();
+  if(/^(?:aprende(?: de (?:esta|la|nuestra) conversacion| de lo que te he contado| de todo esto| ahora| mas de mi)?|analiza (?:esta|la|nuestra) conversacion|actualiza mi perfil|consolida mi perfil)$/.test(n)){
+    setState("thinking", "Aprendiendo de la conversación…");
+    return consolidarPerfil(true).then(function(n2){
+      if(n2) return "Aprendí " + n2 + " dato" + (n2 === 1 ? "" : "s") + " nuevo" + (n2 === 1 ? "" : "s") + ". " + perfilResumen();
+      return "Revisé la conversación y no encontré datos nuevos que valga la pena guardar.";
+    });
+  }
+  if(/^(?:activa|enciende|prende)\s+(?:el\s+)?aprendizaje(?:\s+automatico)?$/.test(n)){
+    cfg.autoLearn = true; saveCfg();
+    if($("setAutoLearn")) $("setAutoLearn").checked = true;
+    return "Aprendizaje automático activado. Iré recordando lo que me cuentes.";
+  }
+  if(/^(?:desactiva|apaga|quita)\s+(?:el\s+)?aprendizaje(?:\s+automatico)?$/.test(n)){
+    cfg.autoLearn = false; saveCfg();
+    if($("setAutoLearn")) $("setAutoLearn").checked = false;
+    return "Aprendizaje automático desactivado. Seguiré recordando solo lo que me pidas explícitamente.";
+  }
+  if(/^(?:borra|elimina|olvida)\s+(?:mi\s+)?perfil(?:\s+profundo)?$/.test(n)) return borrarPerfil();
   if(/^(?:olvida|borra|elimina)\s+(?:todo\s+)?(?:lo que sabes de mi|mis datos|todos mis datos|mis datos personales)$/.test(n)){
-    if(!facts.length) return "No tengo datos personales tuyos.";
-    return pedirConfirmacion("¿Borrar los " + facts.length + " datos personales que guardo de ti?", function(){
+    var total = (typeof perfilCount === "function" ? perfilCount() : 0) + facts.length;
+    if(!total) return "No tengo datos personales tuyos.";
+    return pedirConfirmacion("¿Borrar los " + total + " datos que guardo de ti?", function(){
       lastUndo = { type:"facts-all", items:facts.slice() };
-      facts = []; saveFacts(); renderDataCounts();
+      facts = [];
+      if(typeof borrarPerfilSilencioso === "function") borrarPerfilSilencioso();
+      saveFacts(); savePerfil(); renderPerfil(); renderDataCounts();
       return "Listo, olvidé todos tus datos personales.";
     });
   }
@@ -5038,15 +6554,16 @@ function abrirDestino(target){
 function exportarDatos(){
   if(!can("files")) return "Importar y exportar archivos está desactivado en los permisos de Herramientas.";
   var payload = {
-    app:"VIERNES", version:13, exportedAt:new Date().toISOString(),
-    facts:facts, notes:notes, tasks:tasks, skills:customSkills, museSkills:museSkills, reminders:reminders
+    app:"VIERNES", version:14, exportedAt:new Date().toISOString(),
+    facts:facts, notes:notes, tasks:tasks, skills:customSkills, museSkills:museSkills, reminders:reminders,
+    profile:perfil, agenda:agenda, lists:listas, contacts:contactos, expenses:gastos, habits:habitos, journal:diario
   };
   var txt = JSON.stringify(payload, null, 2);
   var blob = new Blob([txt], { type:"application/json" });
   var nombre = "viernes-datos-" + new Date().toISOString().slice(0, 10) + ".json";
   showToolCard({
     icon:"💾", title:"COPIA DE SEGURIDAD", sub:notes.length + " notas · " + tasks.length + " tareas · " + facts.length + " datos",
-    body:"El archivo incluye notas, tareas, datos personales, habilidades y recordatorios.",
+    body:"El archivo incluye perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario, habilidades y recordatorios.",
     actions:[
       { label:"Descargar JSON", onClick:function(){
         if(descargarBlob(nombre, blob)) toast("Descargando copia de seguridad.", "ok");
@@ -5072,7 +6589,7 @@ function importarDatos(raw){
   var data;
   try{ data = JSON.parse(raw); }catch(e){ return "El archivo no es un JSON válido."; }
   if(!data || typeof data !== "object") return "El archivo no tiene el formato de Viernes.";
-  var added = { notes:0, tasks:0, facts:0, skills:0, reminders:0 };
+  var added = { notes:0, tasks:0, facts:0, skills:0, reminders:0, profile:0, agenda:0, lists:0, contacts:0, expenses:0, habits:0, journal:0 };
   var nSet = {};
   notes.forEach(function(x){ nSet[norm(x.text)] = true; });
   (Array.isArray(data.notes) ? data.notes : []).forEach(function(n){
@@ -5135,10 +6652,102 @@ function importarDatos(raw){
     reminders.push({ id:uid(), at:at.toISOString(), text:String(r.text || "Recordatorio").slice(0, 300), alarma:!!r.alarma });
     added.reminders++;
   });
+  // Perfil profundo: se fusiona por categoría y clave.
+  if(data.profile && typeof data.profile === "object" && !Array.isArray(data.profile)){
+    Object.keys(data.profile).forEach(function(cat){
+      (Array.isArray(data.profile[cat]) ? data.profile[cat] : []).forEach(function(e){
+        if(!e || typeof e.text !== "string") return;
+        var r = perfilAgregar(e.text, { cat:cat, source:"importado", manual:true });
+        if(r && !r.dup) added.profile++;
+      });
+    });
+  }
+  // Agenda.
+  var evSet = {};
+  agenda.forEach(function(e){ evSet[e.date + "|" + e.time + "|" + norm(e.text)] = true; });
+  (Array.isArray(data.agenda) ? data.agenda : []).forEach(function(e){
+    if(!e || !/^\d{4}-\d{2}-\d{2}$/.test(String(e.date || ""))) return;
+    var k = e.date + "|" + (e.time || "") + "|" + norm(e.text || "");
+    if(evSet[k]) return;
+    evSet[k] = true;
+    agenda.push({ id:uid(), t:e.t || Date.now(), date:e.date, time:/^\d{2}:\d{2}$/.test(e.time || "") ? e.time : "", text:String(e.text || "Evento").slice(0,160) });
+    added.agenda++;
+  });
+  // Listas.
+  if(data.lists && typeof data.lists === "object" && !Array.isArray(data.lists)){
+    Object.keys(data.lists).forEach(function(nombre){
+      var nk = String(nombre).slice(0,40);
+      if(!listas[nk]) listas[nk] = [];
+      var set = {};
+      listas[nk].forEach(function(i){ set[norm(i.text)] = true; });
+      (Array.isArray(data.lists[nombre]) ? data.lists[nombre] : []).forEach(function(i){
+        if(!i || typeof i.text !== "string") return;
+        var k = norm(i.text);
+        if(!k || set[k]) return;
+        set[k] = true;
+        listas[nk].push({ id:uid(), text:i.text.slice(0,120), done:!!i.done, t:i.t || Date.now() });
+        added.lists++;
+      });
+    });
+  }
+  // Cumpleaños.
+  var cuSet = {};
+  contactos.forEach(function(c){ cuSet[norm(c.name)] = true; });
+  (Array.isArray(data.contacts) ? data.contacts : []).forEach(function(c){
+    if(!c || !c.name || !/^\d{2}-\d{2}$/.test(String(c.birthday || ""))) return;
+    var k = norm(c.name);
+    if(!k || cuSet[k]) return;
+    cuSet[k] = true;
+    contactos.push({ id:uid(), name:String(c.name).slice(0,60), birthday:c.birthday, t:c.t || Date.now() });
+    added.contacts++;
+  });
+  // Gastos.
+  var gaSet = {};
+  gastos.forEach(function(g){ gaSet[g.t + "|" + g.amount + "|" + norm(g.note)] = true; });
+  (Array.isArray(data.expenses) ? data.expenses : []).forEach(function(g){
+    if(!g || !isFinite(Number(g.amount)) || Number(g.amount) <= 0) return;
+    var k = (g.t || 0) + "|" + Number(g.amount) + "|" + norm(g.note || g.cat || "");
+    if(gaSet[k]) return;
+    gaSet[k] = true;
+    gastos.push({ id:uid(), t:Number(g.t) || Date.now(), amount:Math.round(Number(g.amount)*100)/100,
+      currency:String(g.currency || "MXN").slice(0,4), cat:String(g.cat || "Otros").slice(0,20), note:String(g.note || "").slice(0,120) });
+    added.expenses++;
+  });
+  // Hábitos: se combinan los registros por nombre.
+  (Array.isArray(data.habits) ? data.habits : []).forEach(function(h){
+    if(!h || !h.name) return;
+    var actual = buscarHabito(h.name);
+    if(!actual){
+      actual = { id:uid(), name:String(h.name).slice(0,80), created:h.created || Date.now(), logs:[] };
+      habitos.push(actual);
+      added.habits++;
+    }
+    (Array.isArray(h.logs) ? h.logs : []).forEach(function(d){
+      if(/^\d{4}-\d{2}-\d{2}$/.test(String(d)) && actual.logs.indexOf(d) < 0) actual.logs.push(d);
+    });
+    actual.logs = actual.logs.slice(-400);
+  });
+  // Diario.
+  var diSet = {};
+  diario.forEach(function(d){ diSet[d.t + "|" + norm(d.text) + "|" + norm(d.mood)] = true; });
+  (Array.isArray(data.journal) ? data.journal : []).forEach(function(d){
+    if(!d || (!d.text && !d.mood)) return;
+    var k = (d.t || 0) + "|" + norm(d.text || "") + "|" + norm(d.mood || "");
+    if(diSet[k]) return;
+    diSet[k] = true;
+    diario.push({ id:uid(), t:Number(d.t) || Date.now(), mood:String(d.mood || "").slice(0,30), text:String(d.text || "").slice(0,600) });
+    added.journal++;
+  });
+  agenda = agenda.slice(-300);
+  gastos = gastos.slice(-1000);
+  habitos = habitos.slice(-60);
+  diario = diario.slice(-500);
   notes = notes.slice(0, 200);
   tasks = tasks.slice(0, 200);
   facts = facts.slice(-60);
-  saveNotes(); saveTasks(); saveFacts(); saveSkills(); saveMuseSkills(); saveReminders(); renderDataCounts();
+  saveNotes(); saveTasks(); saveFacts(); saveSkills(); saveMuseSkills(); saveReminders();
+  savePerfil(); saveAgenda(); saveListas(); saveContactos(); saveGastos(); saveHabitos(); saveDiario();
+  renderPerfil(); renderDataCounts();
   function plural(n, sing, plur){ return n + (n === 1 ? " " + sing : " " + plur); }
   var partes = [];
   if(added.notes) partes.push(plural(added.notes, "nota", "notas"));
@@ -5146,14 +6755,25 @@ function importarDatos(raw){
   if(added.facts) partes.push(plural(added.facts, "dato", "datos"));
   if(added.skills) partes.push(plural(added.skills, "habilidad", "habilidades"));
   if(added.reminders) partes.push(plural(added.reminders, "recordatorio", "recordatorios"));
+  if(added.profile) partes.push(plural(added.profile, "dato de perfil", "datos de perfil"));
+  if(added.agenda) partes.push(plural(added.agenda, "evento", "eventos"));
+  if(added.lists) partes.push(plural(added.lists, "artículo en listas", "artículos en listas"));
+  if(added.contacts) partes.push(plural(added.contacts, "cumpleaños", "cumpleaños"));
+  if(added.expenses) partes.push(plural(added.expenses, "gasto", "gastos"));
+  if(added.habits) partes.push(plural(added.habits, "hábito", "hábitos"));
+  if(added.journal) partes.push(plural(added.journal, "entrada de diario", "entradas de diario"));
   return partes.length ? "Importé " + partes.join(", ") + "." : "No encontré datos nuevos que importar.";
 }
 function borrarTodosLosDatos(){
-  return pedirConfirmacion("¿Borrar todas tus notas, tareas, datos personales y habilidades personalizadas? Los ajustes y recordatorios se mantienen.", function(){
+  return pedirConfirmacion("¿Borrar tu perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario y habilidades personalizadas? Los ajustes y recordatorios se mantienen.", function(){
     lastUndo = { type:"notes-all", items:notes.slice() };
     notes = []; tasks = []; facts = []; customSkills = [];
+    borrarPerfilSilencioso();
+    agenda = []; listas = {}; contactos = []; gastos = []; habitos = []; diario = [];
     activeSkill = null;
-    saveNotes(); saveTasks(); saveFacts(); saveSkills(); renderDataCounts();
+    saveNotes(); saveTasks(); saveFacts(); saveSkills(); savePerfil(); saveAgenda(); saveListas();
+    saveContactos(); saveGastos(); saveHabitos(); saveDiario();
+    renderPerfil(); renderDataCounts();
     return "Listo, borré tus datos personales. Puedes deshacer las notas si lo necesitas.";
   });
 }
@@ -5174,22 +6794,25 @@ function transformarUltima(instruccion){
 
 /* ── AYUDA Y CAPACIDADES ───────────────────────────────────────────────── */
 function ayudaResumen(){
-  return "Puedo tomar notas, gestionar tareas, recordar datos personales, poner temporizadores, traducir en ambos sentidos, leer imágenes y documentos, generar imágenes, convertir divisas y unidades, calcular, abrir enlaces, copiar o compartir, y usar habilidades como cocina, estudio, entrevista o negociación. Toca la tarjeta para ver ejemplos.";
+  return "Puedo aprender de nuestra conversación y llevar tu agenda, listas, cumpleaños, gastos, hábitos y diario. También tomo notas y tareas, pongo temporizadores, traduzco, leo imágenes, genero imágenes, convierto divisas, calculo, abro enlaces y uso habilidades como cocina, estudio, entrevista o negociación. Toca la tarjeta para ver ejemplos.";
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v13",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.0",
     list:[
-      "«Toma nota de…» · «mis notas» · «borra la nota 2»",
-      "«Agrega una tarea…» · «mis tareas» · «completé la tarea 1»",
-      "«Recuerda que…» · «qué sabes de mí» · «olvida que…»",
-      "«Pon un temporizador de 10 minutos para el arroz»",
+      "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
+      "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
+      "«Agrega leche a la lista del súper» · «mis listas»",
+      "«El cumpleaños de Ana es el 5 de mayo» · «quién cumple años este mes»",
+      "«Gasté 250 en comida» · «cuánto he gastado este mes»",
+      "«Crear hábito leer 10 minutos» · «marcar hábito leer» · «mis hábitos»",
+      "«Hoy me siento cansado» · «cómo me he sentido» · «mi diario»",
+      "«Dame el resumen del día» · «lanza una moneda» · «elige entre A, B y C»",
+      "«Cuántos días faltan para el 25 de diciembre» · «qué hora es en Tokio»",
+      "«Toma nota de…» · «agrega una tarea…» · «pon un temporizador de 10 minutos»",
       "«Cuánto es 100 dólares en pesos» · «5 millas a kilómetros»",
-      "«Modo intérprete» · «traduce esto al inglés»",
-      "«Mira esto» · «lee esta imagen» · «comparte pantalla»",
-      "«Genera una imagen de…» · «abre YouTube»",
-      "«Modo cocina» · «modo entrevista» · «sal del modo activo»",
-      "«Repítelo» · «más corto» · «verifica eso» · «deshaz eso»"
+      "«Modo intérprete» · «traduce esto al inglés» · «genera una imagen de…»",
+      "«Modo cocina» · «modo entrevista» · «sal del modo activo»"
     ]
   });
   return ayudaResumen();
@@ -5278,8 +6901,19 @@ function toolIntent(texto){
   var tim = temporizadorComando(t, n);
   if(tim) return tim;
 
-  /* Notas, tareas, memoria e instrucciones. */
+  /* Habilidades de vida: briefing, agenda, listas, cumpleaños, gastos,
+     hábitos, diario y utilidades rápidas. Todo local. */
   var cmd;
+  if((cmd = briefingComando(t, n))) return cmd;
+  if((cmd = agendaComando(t, n))) return cmd;
+  if((cmd = listasComando(t, n))) return cmd;
+  if((cmd = contactosComando(t, n))) return cmd;
+  if((cmd = gastosComando(t, n))) return cmd;
+  if((cmd = habitosComando(t, n))) return cmd;
+  if((cmd = diarioComando(t, n))) return cmd;
+  if((cmd = utilidadesComando(t, n))) return cmd;
+
+  /* Notas, tareas, memoria e instrucciones. */
   if((cmd = notasComando(t, n))) return cmd;
   if((cmd = tareasComando(t, n))) return cmd;
   if((cmd = datosComando(t, n))) return cmd;
@@ -5423,6 +7057,10 @@ function wireTools(){
   bindCheck("setAdaptiveVAD", "adaptiveVAD");
   bindCheck("setInterruptSpeech", "interruptSpeech");
   bindCheck("setSuggestions", "suggestions", function(on){ if(!on) hideChips(); });
+  bindCheck("setAutoLearn", "autoLearn", function(on){
+    toast(on ? "Aprendizaje automático activado: iré recordando lo que me cuentes." : "Aprendizaje automático desactivado. Solo recordaré lo que me pidas.", on ? "ok" : "warn", 4200);
+    renderDataCounts();
+  });
   bindCheck("setAddressedOnly", "addressedOnly", function(on){
     if(on){
       ignoreRestUntil = 0;
@@ -5545,6 +7183,23 @@ function wireTools(){
   if($("btnSeeNotes")) $("btnSeeNotes").addEventListener("click", function(){ cerrarConfig(); showNotesCard(); });
   if($("btnSeeTasks")) $("btnSeeTasks").addEventListener("click", function(){ cerrarConfig(); showTasksCard(); });
   if($("btnSeeFacts")) $("btnSeeFacts").addEventListener("click", function(){ cerrarConfig(); showFactsCard(); });
+  if($("btnLearnNow")) $("btnLearnNow").addEventListener("click", function(){
+    toast("Analizando la conversación…", "ok", 2600);
+    consolidarPerfil(true).then(function(n){
+      if(n){ toast("Aprendí " + n + " dato(s) nuevo(s).", "ok", 4200); renderPerfil(); }
+      else toast("No encontré datos nuevos que valga la pena guardar.", "warn", 4200);
+    });
+  });
+  if($("btnSeeProfile")) $("btnSeeProfile").addEventListener("click", function(){ cerrarConfig(); showPerfilCard(); });
+  if($("btnClearProfile")) $("btnClearProfile").addEventListener("click", function(){
+    if(!perfilCount()){ toast("Tu perfil ya está vacío.", "warn"); return; }
+    if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
+    borrarPerfilSilencioso(); savePerfil(); renderPerfil(); renderDataCounts();
+    toast("Perfil borrado.", "ok");
+  });
+  if($("btnSeeProfile2")) $("btnSeeProfile2").addEventListener("click", function(){ cerrarConfig(); showPerfilCard(); });
+  if($("btnSeeAgenda")) $("btnSeeAgenda").addEventListener("click", function(){ cerrarConfig(); mostrarAgendaCard(); });
+  if($("btnSeeLists")) $("btnSeeLists").addEventListener("click", function(){ cerrarConfig(); mostrarListasCard(); });
   if($("btnClearNotesTasks")) $("btnClearNotesTasks").addEventListener("click", function(){
     if(!window.confirm("¿Borrar todas las notas y tareas?")) return;
     lastUndo = { type:"notes-all", items:notes.slice() };
@@ -5643,7 +7298,10 @@ function systemPrompt(effort, texto){
   if(cfg.instructions){
     extra += "\n\nINSTRUCCIONES PERMANENTES DEL USUARIO (cúmplelas siempre que no contradigan la seguridad ni la honestidad):\n" + String(cfg.instructions).slice(0, 3200);
   }
+  extra += perfilContexto();
   extra += factsContext();
+  extra += agendaContexto();
+  extra += vidaContexto();
   extra += tasksContext();
   extra += notesContext();
   extra += skillContext(texto);
@@ -6097,6 +7755,7 @@ function cargarCfgUI(){
   if($("setLocation")) $("setLocation").checked = !!cfg.useLocation;
   if($("setStrictWake")) $("setStrictWake").checked = !!cfg.strictWake;
   if($("setAddressedOnly")) $("setAddressedOnly").checked = cfg.addressedOnly !== false;
+  if($("setAutoLearn")) $("setAutoLearn").checked = cfg.autoLearn !== false;
   if($("setVoiceGate")) $("setVoiceGate").checked = !!cfg.voiceGate;
   if($("setLock")) $("setLock").value = cfg.lock || "";
   actualizarEstadoVoz();

@@ -2,9 +2,25 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=13.7>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.0>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14
+
+- 🧠 **Memoria profunda que aprende sola**: Viernes extrae datos duraderos de lo que cuentas (quién eres, trabajo, familia, gustos, rutinas, salud, metas, lugares y fechas) en cada turno, sin que tengas que decir «recuerda que…». Cada pocos turnos una consolidación con el cerebro ordena y completa el perfil. Todo se guarda en tu teléfono y puedes verlo, editarlo o borrarlo.
+- 🗂 **Perfil por categorías**: panel con identidad, trabajo y estudios, familia, gustos, rutinas, salud, metas, lugares, fechas, preferencias y otros. Botones para editar (✎) o borrar (×) cada dato, «Aprender ahora», «Ver perfil» y «Borrar perfil».
+- 📅 **Agenda y eventos**: «agenda una reunión mañana a las 3», «qué tengo hoy», «mi agenda», «borra el evento 2». Interpreta fechas en español (hoy, mañana, días de la semana, «25 de diciembre», «en 3 días») y horas con AM/PM; «a las 3» se toma como tarde.
+- 🛒 **Listas personalizadas**: súper, viaje, pendientes, regalos o cualquier nombre. Agrega, quita, marca como listo y vacía por voz.
+- 🎂 **Cumpleaños**: «el cumpleaños de Ana es el 5 de mayo», «quién cumple años este mes», «cuánto falta para el cumpleaños de Ana».
+- 💳 **Gastos**: «gasté 250 en comida», «cuánto he gastado hoy/esta semana/este mes», resumen por categoría y borrado.
+- 🔁 **Hábitos y rachas**: «crear hábito leer 10 minutos», «marcar hábito leer», «racha del hábito leer», «mis hábitos».
+- 📓 **Diario y ánimo**: «hoy me siento cansado», «anota en mi diario…», «cómo me he sentido» con resumen de los últimos siete días.
+- 🌅 **Resumen del día**: agenda, tareas, cumpleaños, hábitos pendientes y gastos de hoy en una sola respuesta.
+- 🎲 **Utilidades rápidas**: lanzar moneda o dados, elegir entre opciones, cuenta regresiva a una fecha o festivo («Navidad», «Año Nuevo») y hora en otras ciudades.
+- 🔗 **Contexto conectado**: el perfil, la agenda, las listas, los hábitos y los gastos se inyectan en el prompt para que las respuestas usen tu vida real sin recitarla.
+- 💾 **Copia de seguridad ampliada**: el JSON ahora incluye perfil, agenda, listas, cumpleaños, gastos, hábitos y diario, con importación que evita duplicados.
+- 🕐 **Todo lo de v13 sigue**: reloj a todo lo ancho, app de Chrome, dictado con reintentos, escucha selectiva, huella de voz, visión/OCR, imágenes, traducción, divisas y habilidades Muse.
 
 ## ✨ Lo nuevo en v13
 
@@ -85,8 +101,11 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 | Dices | Resultado |
 |---|---|
 | «Recuerda que mi color favorito es el azul» | Guarda un dato personal |
-| «¿Qué sabes de mí?» | Resume lo que recuerda |
+| «¿Qué sabes de mí?» / «ver mi perfil» | Resume el perfil aprendido |
+| «Aprende de esta conversación» / «actualiza mi perfil» | Consolida lo hablado con el cerebro |
+| «Activa/desactiva el aprendizaje automático» | Controla la memoria profunda |
 | «Olvida que…» / «olvida todos mis datos» | Borra datos (pide confirmación) |
+| «Borra mi perfil» | Borra todo el perfil (pide confirmación) |
 | «Añade una instrucción: respóndeme directo» | Instrucción permanente |
 | «A partir de ahora háblame en inglés» | Instrucción permanente |
 | «Modo cocina» / «modo entrevista» | Activa una habilidad nativa |
@@ -95,6 +114,28 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 | «Usa la habilidad time tracker» | La instala si hace falta y la activa |
 | «Quita la habilidad time tracker» | La elimina del teléfono |
 | «Sal del modo activo» | Desactiva la habilidad |
+
+### Agenda, listas y vida diaria
+
+| Dices | Resultado |
+|---|---|
+| «Agenda una reunión con Ana mañana a las 3» | Crea un evento (3 → 15:00) |
+| «Qué tengo hoy» / «mi agenda» / «qué tengo el lunes» | Muestra eventos |
+| «Borra el evento 2» / «borra los eventos de hoy» | Elimina eventos |
+| «Agrega leche a la lista del súper» | Añade a una lista con nombre |
+| «Mi lista del súper» / «mis listas» | Muestra listas y pendientes |
+| «Marca leche en la lista del súper» / «quita el pan de la lista» | Marca o quita artículos |
+| «El cumpleaños de Ana es el 5 de mayo» | Guarda un cumpleaños |
+| «Quién cumple años este mes» / «cuánto falta para el cumpleaños de Ana» | Consulta cumpleaños |
+| «Gasté 250 en comida» | Registra un gasto con categoría |
+| «Cuánto he gastado hoy/esta semana/este mes» | Total y desglose |
+| «Crear hábito leer 10 minutos» / «marcar hábito leer» | Crea o marca un hábito |
+| «Racha del hábito leer» / «mis hábitos» | Racha y pendientes de hoy |
+| «Hoy me siento cansado» / «anota en mi diario…» | Registra ánimo o nota |
+| «Cómo me he sentido» / «mi diario» | Resumen de los últimos días |
+| «Dame el resumen del día» | Agenda, tareas, cumpleaños, hábitos y gastos |
+| «Lanza una moneda» / «lanza dos dados de 6» / «elige entre A, B y C» | Utilidades rápidas |
+| «Cuántos días faltan para Navidad» / «qué hora es en Tokio» | Cuenta regresiva y zonas horarias |
 
 ### Tiempo, números y datos
 
@@ -139,7 +180,7 @@ El panel de configuración tiene seis pestañas:
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
-- **Herramientas** — subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -150,16 +191,18 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - **Modo extremo**: razona desde primeros principios, contrasta la web como evidencia parcial y llega a una conclusión propia. Se activa por voz («modo extremo») o en Ajustes.
 - **Streaming**: empieza a hablar por frases mientras el resto se sigue generando.
 - **Honestidad**: si no sabe o no puede verificar algo, lo dice; no inventa cifras ni fuentes.
-- **Contexto**: cada respuesta incorpora tus instrucciones, datos personales, tareas pendientes, notas recientes y la habilidad activa.
+- **Contexto**: cada respuesta incorpora tus instrucciones, tu perfil aprendido, la agenda, las tareas pendientes, las listas, los hábitos, los gastos del día, las notas recientes y la habilidad activa.
 
 ## 🔒 Privacidad y datos
 
 - La clave de Groq vive **solo en el Worker**, nunca en la página.
-- La conversación se envía a Groq para generar la respuesta; la voz Edge se genera en el Worker.
-- Notas, tareas, datos personales, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
+- La conversación se envía a Groq para generar la respuesta; la voz Edge se genera en el Worker. La consolidación del perfil reutiliza ese mismo cerebro unas pocas veces por sesión.
+- Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
+- La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
+- Puedes ver, editar o borrar cualquier dato del perfil desde **Herramientas → Memoria profunda**.
 - El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
-- Puedes exportar tus notas, tareas, datos personales, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
+- Puedes exportar tu perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
 
 ## 🚀 Puesta en marcha
 
@@ -199,6 +242,8 @@ El micrófono necesita **HTTPS** o **localhost**:
 - La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
 - La biblioteca Muse necesita internet para buscar e instalar; las habilidades ya instaladas siguen funcionando sin conexión.
+- La extracción local del perfil funciona sin conexión; la consolidación con el cerebro (cada pocos turnos o al pedir «aprende ahora») necesita el Worker y puede fallar sin red sin perder lo ya aprendido localmente.
+- La agenda, las listas y los hábitos son locales a ese navegador: no se sincronizan entre dispositivos salvo con la exportación/importación JSON.
 
 ## 🧰 Estructura
 
