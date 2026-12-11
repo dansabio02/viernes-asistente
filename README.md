@@ -2,9 +2,18 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.3>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.4>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14.4
+
+- ⚡ **Respuestas más rápidas y con más criterio**: el modo automático ya no dispara el razonamiento extremo por una opinión casual («¿qué opinas…?»); reserva la profundidad para cuando de verdad se pide. También se acortaron los presupuestos de tokens y la respuesta hablada.
+- 🧠 **Menos preguntas devueltas**: ante una opinión o un consejo, Viernes toma postura y explica por qué, en vez de contestar con otra pregunta.
+- 🌐 **Búsqueda web solo cuando hace falta**: noticias, precios, clima, resultados o datos frescos. La charla, las explicaciones y las opiniones ya no esperan la búsqueda ni reciben resultados irrelevantes.
+- 🗣 **Voz más natural**: el reloj permanece en «pensando» mientras genera (no finge que habla en silencio), una muletilla breve cubre las esperas largas y la primera cláusula se manda a sintetizar antes para que la voz arranque cuanto antes.
+- 🛡 **Sin cortes falsos**: un ruido, la TV o el eco del altavoz ya no cancelan la respuesta; la interrupción se valida por palabras y por tu voz. «Cancela» sigue funcionando siempre.
+- 🧹 **Sin marcas de cita**: se eliminan corchetes y números de fuente antes de hablar.
 
 ## ✨ Lo nuevo en v14.3
 
