@@ -288,7 +288,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.4</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.5</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -792,6 +792,7 @@ function limpiarVoz(s){
     .replace(/\((?:fuente|fuentes|source)[^)]*\)/gi, " ")
     .replace(/[\u200B-\u200D\u2060\uFEFF]/g, " ")
     .replace(/\s*[—–]\s*/g, " ")
+    .replace(/^\s*(?:m{3,}|e+h+|e+m+)(?=\s|[,.;:!?…]|$)\s*[.,;:!?…]*\s*/i, "")
     .replace(/\s+([.,;:!?])/g, "$1")
     .replace(/[*_#>`~|]/g, " ")
     .replace(/[\u2600-\u27BF]/g, " ")
@@ -7089,7 +7090,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.4",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.5",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7300,7 +7301,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v14.4 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.5 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -7749,27 +7750,11 @@ function askBrainStream(texto){
   var maxTok = maxTokensFor(effort);
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
   var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 45000);
-  var tokenSp = streamSpeechStart();
+  streamSpeechStart();
   brainCtrl = ctrl;
   var buf = "", full = "";
 
-  /* Puente hablado: si el modelo tarda en soltar la primera frase (sobre
-     todo en modo profundo o cuando el Worker busca en la web), una muletilla
-     breve cubre el silencio y suena natural. No forma parte de la respuesta. */
-  var puenteTimer = null;
-  if(cfg.autoSpeak && effort !== "low"){
-    var esperaPuente = effort === "extremo" ? 1000 : (effort === "high" ? 1500 : 2400);
-    var puentes = effort === "extremo"
-      ? ["Mmm, déjame pensarlo un momento.", "A ver, déjame ordenar la idea.", "Buena pregunta, déjame ver."]
-      : ["Mmm, déjame ver.", "A ver, un momento.", "Déjame revisarlo."];
-    puenteTimer = setTimeout(function(){
-      if(full.trim() || !sp.active || sp.token !== tokenSp) return;
-      streamSpeechPush(puentes[Math.floor(Math.random() * puentes.length)]);
-    }, esperaPuente);
-  }
-
   function absorber(delta){
-    if(puenteTimer){ clearTimeout(puenteTimer); puenteTimer = null; }
     buf += delta;
     var r = takeEager(buf, false);
     buf = r.rest;
@@ -7822,7 +7807,7 @@ function askBrainStream(texto){
     if(!r.body || !r.body.getReader) throw new Error("stream no disponible");
     return readSSE(r.body, absorber);
   }).then(function(){
-    clearTimeout(timer); clearTimeout(puenteTimer);
+    clearTimeout(timer);
     volcar();
     if(!full.trim()) throw new Error("respuesta vacía");
     return streamSpeechEnd().then(function(){
@@ -7831,7 +7816,7 @@ function askBrainStream(texto){
       log("Respuesta en streaming (" + effort + "): " + full.trim().length + " caracteres");
     });
   }).catch(function(e){
-    clearTimeout(timer); clearTimeout(puenteTimer);
+    clearTimeout(timer);
     // Interrupción intencional (el usuario habló o tocó el núcleo): no repetir.
     if(e && e.name === "AbortError" && ctrl && ctrl.__userAbort){
       if(brainCtrl === ctrl) brainCtrl = null;
@@ -8115,7 +8100,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v14.4 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.5 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -8490,7 +8475,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v14.4 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v14.5 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
