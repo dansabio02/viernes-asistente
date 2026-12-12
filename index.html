@@ -194,7 +194,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 #timerChip.show{display:flex}
 #timerChip b{color:#ffe9b8;font-weight:700}
 
-/* v14.6 · VIGILANCIA DE LLEGADA */
+/* v14.7 · VIGILANCIA DE LLEGADA */
 #arrivalChip{position:fixed;top:52px;left:14px;z-index:134;display:none;flex-direction:column;gap:6px;width:148px;background:rgba(8,22,32,.88);border:1px solid rgba(0,242,255,.35);border-radius:14px;padding:7px;backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.45);transition:border-color .25s,box-shadow .25s}
 #arrivalChip.show{display:flex}
 #arrivalChip video{display:block;width:132px;height:99px;object-fit:cover;border-radius:9px;background:#000}
@@ -313,7 +313,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.6</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.7</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -383,6 +383,26 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <button class="btn alt" id="btnCamFile">Galería</button>
       </div>
       <small id="camHint">Apunta la cámara a un documento, un objeto o un código QR. La imagen se analiza en tu teléfono o con tu modelo de visión configurado.</small>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="idModal" role="dialog" aria-modal="true" aria-label="Registrar rostro">
+  <div class="card cam-card">
+    <header>
+      <div><div class="kicker">VIERNES · ROSTROS</div><h2>Registrar persona</h2></div>
+      <button class="xbtn" id="btnIdClose" aria-label="Cerrar">×</button>
+    </header>
+    <div class="body">
+      <video id="idVideo" autoplay playsinline muted></video>
+      <div class="fg"><label for="idName">Nombre</label><input type="text" id="idName" maxlength="40" placeholder="Ej.: Daniel" autocomplete="off"></div>
+      <div class="fg"><label for="idRel">Relación (opcional)</label><input type="text" id="idRel" maxlength="40" placeholder="Ej.: esposa, hijo, amigo" autocomplete="off"></div>
+      <div class="data-line" id="idStatus">Abre la cámara para empezar.</div>
+      <div class="actions">
+        <button class="btn" id="btnIdCapture" type="button">Capturar 5 muestras</button>
+        <button class="btn alt" id="btnIdCancel" type="button">Cancelar</button>
+      </div>
+      <small>Mira de frente, con buena luz. Se guardan solo números, no fotos. Repite el registro si cambias de aspecto (barba, lentes).</small>
     </div>
   </div>
 </div>
@@ -512,6 +532,11 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           </div>
         </div>
 
+        <div class="fg"><label for="setArrivalGreetingKnown">Saludo si reconoce a la persona</label>
+          <input type="text" id="setArrivalGreetingKnown" maxlength="140" spellcheck="false" placeholder="Bienvenido, {nombre}.">
+          <small>Usa {nombre} para el nombre de la persona. Si no la reconoce, usa el saludo de llegada normal.</small>
+        </div>
+
         <div class="arrival-preview">
           <video id="arrivalConfigVideo" autoplay playsinline muted></video>
           <div id="arrivalConfigStatus">Vigilancia desactivada.</div>
@@ -520,8 +545,30 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <div class="actions">
           <button class="btn" id="btnArrivalToggle" type="button">Activar vigilancia</button>
           <button class="btn alt" id="btnArrivalTest" type="button">Probar saludo</button>
+          <button class="btn alt" id="btnArrivalVision" type="button">Analizar lo que ve ahora</button>
         </div>
-        <small>Consejos para la Surface Go: mantenla conectada, con la pantalla siempre encendida, Chrome o Edge abierto en esta pestaña y la cámara apuntando a la entrada. La primera vez se descargan unos 4.5 MB del detector; después queda en caché. Si la Surface se reinicia, toca una vez la pantalla para habilitar el sonido del saludo. Si la pestaña se oculta o el equipo se suspende, el navegador apaga la cámara y la vigilancia se pausa.</small>
+
+        <h3>Personas reconocidas</h3>
+        <label class="check"><input type="checkbox" id="setIdentityOn"><span>Reconocer rostros y saludar por nombre</span></label>
+        <label class="check"><input type="checkbox" id="setIdentityOnlyKnown"><span>Saludar solo a personas registradas</span></label>
+        <div class="data-line" id="identityStatus">Sin personas registradas.</div>
+        <div class="skill-list" id="identityList"></div>
+        <div class="actions">
+          <button class="btn" id="btnIdentityEnroll" type="button">Registrar persona</button>
+          <button class="btn alt" id="btnIdentityTest" type="button">Probar reconocimiento</button>
+          <button class="btn danger" id="btnIdentityClear" type="button">Borrar rostros</button>
+        </div>
+        <div class="row2">
+          <div class="fg"><label for="setIdentityThreshold">Exigencia del reconocimiento</label>
+            <input type="number" id="setIdentityThreshold" min="0.35" max="0.7" step="0.01" inputmode="decimal">
+            <small>Más bajo es más estricto. 0.50 recomendado.</small>
+          </div>
+          <div class="fg"><label for="setIdentityMargin">Margen entre personas</label>
+            <input type="number" id="setIdentityMargin" min="0.02" max="0.2" step="0.01" inputmode="decimal">
+            <small>Evita confundir parecidos. 0.06 recomendado.</small>
+          </div>
+        </div>
+        <small>Los rostros se guardan solo en este dispositivo como una huella numérica; no se guardan fotos. El análisis visual envía una foto a Groq solo cuando lo pides. Si la Surface se reinicia, toca una vez la pantalla para habilitar el sonido del saludo. Si la pestaña se oculta o el equipo se suspende, el navegador apaga la cámara y la vigilancia se pausa.</small>
       </section>
 
       <section class="panel" data-panel="inteligencia">
@@ -624,9 +671,9 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <label class="check"><input type="checkbox" id="permScreen"><span>Compartir pantalla</span></label>
 
         <h3>Visión y lectura</h3>
-        <div class="fg"><label for="setVisionModel">Modelo de visión de Groq (opcional)</label>
-          <input type="text" id="setVisionModel" placeholder="Ej.: meta-llama/llama-4-scout-17b-16e-instruct" spellcheck="false">
-          <small>Si tu cuenta de Groq tiene un modelo con visión, escríbelo aquí. Si lo dejas vacío, leo el texto de las fotos con OCR local.</small>
+        <div class="fg"><label for="setVisionModel">Modelo de visión de Groq</label>
+          <input type="text" id="setVisionModel" placeholder="qwen/qwen3.8-27b" spellcheck="false">
+          <small>Viernes usa qwen/qwen3.8-27b para describir fotos y escenas. Si dejas el campo vacío, solo leerá texto con OCR local y no enviará imágenes.</small>
         </div>
         <div class="fg"><label for="setOcrLang">Idioma del OCR</label>
           <select id="setOcrLang">
@@ -769,7 +816,7 @@ var DEFAULT_CFG = {
   interruptSpeech: true,
   suggestions: true,
   translateTo: "en",
-  visionModel: "",
+  visionModel: "qwen/qwen3.8-27b",
   ocrLang: "spa",
   voiceGate: false,
   strictWake: false,
@@ -785,7 +832,15 @@ var DEFAULT_CFG = {
     range: "full",
     absenceMin: 10,
     cooldownMin: 10,
-    greeting: "Bienvenido, Señor."
+    greeting: "Bienvenido, Señor.",
+    greetingKnown: "Bienvenido, {nombre}."
+  },
+  identity: {
+    enabled: true,
+    onlyKnown: false,
+    threshold: 0.5,
+    margin: 0.06,
+    minStreak: 2
   },
   permissions: { camera:true, screen:true, clipboard:true, share:true, open:true, files:true, imagegen:true, ocr:true }
 };
@@ -793,6 +848,14 @@ var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
 if(!cfg.arrival || typeof cfg.arrival !== "object") cfg.arrival = {};
 Object.keys(DEFAULT_CFG.arrival).forEach(function(k){ if(cfg.arrival[k] === undefined) cfg.arrival[k] = DEFAULT_CFG.arrival[k]; });
+if(!cfg.identity || typeof cfg.identity !== "object") cfg.identity = {};
+Object.keys(DEFAULT_CFG.identity).forEach(function(k){ if(cfg.identity[k] === undefined) cfg.identity[k] = DEFAULT_CFG.identity[k]; });
+// v14.7: activa el modelo multimodal vigente de Groq una sola vez. Si luego
+// el usuario borra el campo, respetamos su decisión (visionModelTouched).
+if(cfg.visionModel === "" && !cfg.visionModelTouched){
+  cfg.visionModel = "qwen/qwen3.8-27b";
+  saveJSON(CFG_KEY, cfg);
+}
 if(!cfg.permissions || typeof cfg.permissions !== "object") cfg.permissions = {};
 Object.keys(DEFAULT_CFG.permissions).forEach(function(k){ if(cfg.permissions[k] === undefined) cfg.permissions[k] = DEFAULT_CFG.permissions[k]; });
 function saveCfg(){ saveJSON(CFG_KEY, cfg); }
@@ -2687,7 +2750,7 @@ function localCommand(texto){
     return "Lista, " + cfg.trato + ". Apago el micrófono; toca el orbe cuando quieras volver a hablarme.";
   }
 
-  // Vigilancia de llegada (v14.6)
+  // Vigilancia de llegada (v14.7)
   if(/\b(vigilancia|llegada|modo llegada)\b/.test(n)){
     if(/^(desactiva|apaga|deten|detiene|termina|para|quita|cancela|deja de)\b/.test(n)){
       if(typeof arrival === "undefined" || !arrival.active) return "La vigilancia de llegada no está activa.";
@@ -2705,6 +2768,50 @@ function localCommand(texto){
       if(arrival.away) return "La vigilancia está activa y esperando tu llegada.";
       return "La vigilancia está activa y te está viendo.";
     }
+  }
+
+  // Identidad facial (v14.7)
+  var hablaDeRostros = /\b(rostro|rostros|cara|caras|reconocimiento facial|identidad)\b/.test(n) ||
+    /\b(me reconoces|quien soy|sabes quien soy|a quien reconoces|quienes reconoces|quien reconoces|reconoces a alguien|cuantas personas|cuantos rostros|personas reconoces|personas registradas)\b/.test(n) ||
+    /\b(quienes|quien|cuantas|cuantos)\b.*\bregistrad[oa]s?\b/.test(n);
+  if(hablaDeRostros){
+    if(/\b(me reconoces|quien soy|sabes quien soy|reconoces mi cara)\b/.test(n)){
+      verificarIdentidadVoz();
+      return "A ver…";
+    }
+    if(/\b(registra|registrar|aprende|aprender|guarda|guardar|anade|añade|agrega)\b/.test(n) && /\b(mi rostro|mi cara|rostro|rostros|cara|persona)\b/.test(n)){
+      var sugerido = cfg.name || "";
+      setTimeout(function(){ abrirRegistroRostro(sugerido); }, 700);
+      return "Abriendo el registro de rostro.";
+    }
+    if(/\b(borra|borrar|olvida|olvidar|elimina|eliminar)\b/.test(n)){
+      return borrarTodosRostros();
+    }
+    if(/\b(a quien|quienes|quien|cuantas|cuantos|lista|registrad[oa]s?|personas)\b/.test(n) && /\b(reconoces|conoces|reconozco|registrad[oa]s?|tienes|hay)\b/.test(n)){
+      if(!identity.people.length) return "No tengo rostros registrados.";
+      return "Reconozco a " + identity.people.map(function(p){ return p.name; }).join(", ") + ".";
+    }
+    if(/\b(desactiva|apaga)\b/.test(n)){
+      cfg.identity.enabled = false;
+      saveCfg();
+      if($("setIdentityOn")) $("setIdentityOn").checked = false;
+      reiniciarIdentidad(true);
+      return "Reconocimiento de rostros desactivado.";
+    }
+    if(/\b(activa|enciende|prende)\b/.test(n)){
+      cfg.identity.enabled = true;
+      saveCfg();
+      if($("setIdentityOn")) $("setIdentityOn").checked = true;
+      if(identity.people.length && arrival.active) cargarFaceApi().catch(function(){});
+      return "Reconocimiento de rostros activado.";
+    }
+  }
+  if(/\b(que ves|analiza lo que ves|describe lo que ves|mira lo que ves)\b/.test(n)){
+    if((typeof arrival !== "undefined" && arrival.active) || ($("camModal") && $("camModal").classList.contains("open"))){
+      analizarVistaActual();
+      return "Mirando…";
+    }
+    return "Abre la cámara o activa la vigilancia de llegada y te digo qué veo.";
   }
   return null;
 }
@@ -6705,7 +6812,7 @@ function apiVision(dataUrl, pregunta){
       body:JSON.stringify({
         model:cfg.visionModel,
         messages:[
-          { role:"system", content:"Eres los ojos de Viernes, una asistente personal. Describe y analiza la imagen con precisión, sin inventar. Si algo no se distingue, dilo. Responde en español natural, sin markdown, en dos a cinco frases." },
+          { role:"system", content:"Eres los ojos de Viernes, una asistente personal. Describe y analiza la imagen con precisión, sin inventar. Si algo no se distingue, dilo. No identifiques personas por su nombre ni adivines su identidad: describe solo lo visible. Responde en español natural, sin markdown, en dos a cinco frases." },
           { role:"user", content:[
             { type:"text", text:pregunta || "Describe lo que ves y dime lo importante." },
             { type:"image_url", image_url:{ url:small } }
@@ -7224,7 +7331,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.6",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.7",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7240,6 +7347,7 @@ function showAyudaCard(){
       "«Cuánto es 100 dólares en pesos» · «5 millas a kilómetros»",
       "«Modo intérprete» · «traduce esto al inglés» · «genera una imagen de…»",
       "«Vigila la llegada» · «detén la vigilancia» · «cómo va la vigilancia»",
+      "«Registra mi rostro» · «¿me reconoces?» · «a quién reconoces»",
       "«Modo cocina» · «modo entrevista» · «sal del modo activo»"
     ]
   });
@@ -7436,7 +7544,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v14.6 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.7 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -7576,7 +7684,9 @@ function wireTools(){
   if($("setVisionModel")){
     $("setVisionModel").value = cfg.visionModel || "";
     $("setVisionModel").addEventListener("change", function(){
-      cfg.visionModel = this.value.trim(); saveCfg();
+      cfg.visionModel = this.value.trim();
+      cfg.visionModelTouched = true;
+      saveCfg();
       toast(cfg.visionModel ? "Modelo de visión guardado." : "Visión desactivada; usaré OCR.", "ok", 3000);
     });
   }
@@ -8239,7 +8349,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v14.6 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.7 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -8574,7 +8684,7 @@ window.addEventListener("appinstalled", function(){
 });
 
 /* ══════════════════════════════════════════════════════════════════════════
-   v14.6 · VIGILANCIA DE LLEGADA
+   v14.7 · VIGILANCIA DE LLEGADA
    Detecta caras en local con MediaPipe (sin subir video). Si pasa el tiempo
    de ausencia sin ver a nadie, queda esperando; cuando vuelve a ver una
    persona varias veces seguidas, dice el saludo configurado.
@@ -8802,11 +8912,20 @@ function procesarLlegada(){
     var score = (dets[i].categories && dets[i].categories[0]) ? dets[i].categories[0].score : 1;
     if(area >= minArea && score >= 0.5){ hay = true; break; }
   }
+  var ahora = Date.now();
   var chip = $("arrivalChip");
   if(chip) chip.classList.toggle("face", hay);
   arrival.faceNow = hay;
 
-  var ahora = Date.now();
+  if(hay){
+    if(cfg.identity.enabled && identity.people.length && identity.ready && (ahora - identity.lastRun) >= 1200){
+      identity.lastRun = ahora;
+      reconocerLlegada(video);
+    }
+  } else if(ahora - arrival.lastFaceAt > 2500){
+    reiniciarIdentidad(true);
+  }
+
   var ausencia = minutoLlegada(cfg.arrival.absenceMin, 10) * 60000;
   // Si la pestaña estuvo oculta, el equipo se suspendió o la cámara tardó en
   // volver, la ausencia se mide por tiempo real, no por fotogramas vistos.
@@ -8819,16 +8938,22 @@ function procesarLlegada(){
     arrival.lastFaceAt = ahora;
     arrival.streak = Math.min(10, arrival.streak + 1);
     if(arrival.away && arrival.streak >= 3){
-      arrival.away = false;
-      var espera = minutoLlegada(cfg.arrival.cooldownMin, 10) * 60000;
-      if(ahora - arrival.lastGreetAt >= espera){
-        saludarLlegada();
+      var sabeQuien = !!(cfg.identity.enabled && identity.knownName && identity.knownId);
+      var soloConocidos = !!(cfg.identity.enabled && cfg.identity.onlyKnown && identity.people.length);
+      if(soloConocidos && !sabeQuien){
+        setArrivalStatus("Te vi, pero no te reconozco.", "warn");
       } else {
-        arrivalLog("Llegada detectada; saludo en espera por el intervalo configurado.");
-        setArrivalStatus("Te vi. Vigilando…", "ok");
+        arrival.away = false;
+        var espera = minutoLlegada(cfg.arrival.cooldownMin, 10) * 60000;
+        if(ahora - arrival.lastGreetAt >= espera){
+          saludarLlegada(sabeQuien ? identity.knownName : "");
+        } else {
+          arrivalLog("Llegada detectada; saludo en espera por el intervalo configurado.");
+          setArrivalStatus("Te vi. Vigilando…", "ok");
+        }
       }
     } else if(!arrival.away && !enSaludo){
-      setArrivalStatus("Vigilando…", "ok");
+      setArrivalStatus(identity.knownName ? ("Vigilando · " + identity.knownName) : "Vigilando…", "ok");
     }
   } else {
     arrival.streak = 0;
@@ -8856,17 +8981,26 @@ function decirLlegada(texto){
   return p;
 }
 
-function saludarLlegada(){
+function textoSaludoLlegada(nombre){
+  if(nombre){
+    var t = String(cfg.arrival.greetingKnown || "").trim() || "Bienvenido, {nombre}.";
+    return t.replace(/\{nombre\}/gi, nombre).replace(/\{trato\}/gi, cfg.trato || "Señor");
+  }
+  return String(cfg.arrival.greeting || "").trim() || ("Bienvenido, " + (cfg.trato || "Señor") + ".");
+}
+
+function saludarLlegada(nombre){
   if(speaking){
     // No interrumpo una respuesta en curso; lo reintento en la siguiente cara.
     arrival.away = true;
     arrival.streak = 0;
     return Promise.resolve();
   }
-  var saludo = String(cfg.arrival.greeting || "").trim() || ("Bienvenido, " + (cfg.trato || "Señor") + ".");
+  var saludo = textoSaludoLlegada(nombre);
   arrival.lastGreetAt = Date.now();
-  setArrivalStatus("Saludo enviado. Bienvenido.", "greet");
-  arrivalLog("Saludo de llegada: " + saludo);
+  if(nombre && identity.knownId) marcarPersonaVista(identity.knownId);
+  setArrivalStatus(nombre ? ("Saludo enviado. Bienvenido, " + nombre + ".") : "Saludo enviado. Bienvenido.", "greet");
+  arrivalLog("Saludo de llegada" + (nombre ? " para " + nombre : "") + ": " + saludo);
   toast(saludo, "ok", 4200);
   try{ ensureAudio(); }catch(e){}
   if(audioCtx && audioCtx.state === "suspended"){
@@ -8885,7 +9019,7 @@ function saludarLlegada(){
     });
   }
   setTimeout(function(){
-    if(arrival.active) setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+    if(arrival.active) setArrivalStatus(identity.knownName ? ("Vigilando · " + identity.knownName) : (arrival.away ? "Esperando llegada…" : "Vigilando…"), "ok");
   }, 8000);
   return p;
 }
@@ -8918,11 +9052,20 @@ async function iniciarLlegada(auto){
     arrival.away = false;
     arrival.streak = 0;
     arrival.faceNow = false;
+    reiniciarIdentidad(true);
+    identity.lastRun = 0;
     if(cfg.wakeLock) requestWakeLock();
     actualizarBotonLlegada();
     setArrivalStatus("Vigilando…", "ok");
     iniciarBucleLlegada();
-    log("Llegada: vigilancia activada · " + (cfg.arrival.range === "short" ? "alcance corto" : "alcance largo") + " · cámara " + (cfg.arrival.deviceId ? "elegida" : "predeterminada"));
+    if(cfg.identity.enabled && identity.people.length){
+      cargarFaceApi().then(function(){
+        if(arrival.active) arrivalLog("Reconocimiento de rostros listo (" + identity.people.length + " persona(s)).");
+      }).catch(function(e){
+        arrivalLog("Reconocimiento no disponible: " + ((e && e.message) || e));
+      });
+    }
+    log("Llegada: vigilancia activada · " + (cfg.arrival.range === "short" ? "alcance corto" : "alcance largo") + " · cámara " + (cfg.arrival.deviceId ? "elegida" : "predeterminada") + (cfg.identity.enabled && identity.people.length ? " · identidad activa" : ""));
     if(!auto) toast("Vigilancia de llegada activa.", "ok", 2600);
     if(document.hidden) arrivalLog("La pestaña está oculta: el navegador suspenderá la cámara.");
     return true;
@@ -8950,6 +9093,7 @@ function detenerLlegada(silent){
   arrival.streak = 0;
   arrival.faceNow = false;
   arrival.pausedForCamera = false;
+  reiniciarIdentidad(true);
   if(arrival.timer){ clearInterval(arrival.timer); arrival.timer = null; }
   if(arrival.recoverTimer){ clearTimeout(arrival.recoverTimer); arrival.recoverTimer = null; }
   cerrarStreamLlegada();
@@ -8988,6 +9132,619 @@ async function refrescarCamarasLlegada(pedirPermiso){
     if(actual && !existe){ cfg.arrival.deviceId = ""; saveCfg(); }
   }catch(e){
     arrivalLog("No pude listar las cámaras: " + ((e && e.message) || e));
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v14.7 · IDENTIDAD FACIAL LOCAL (face-api.js)
+   Calcula una huella numérica de 128 valores por rostro y la compara con las
+   personas registradas. Todo ocurre en el dispositivo: no se guardan fotos ni
+   se envían rostros a la nube. El análisis visual de escenas es aparte y solo
+   se hace cuando el usuario lo pide.
+   ══════════════════════════════════════════════════════════════════════════ */
+var ID_KEY = "viernes_rostros_v1";
+var FACEAPI_LIB = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js";
+var FACEAPI_MODELS = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model";
+var identity = {
+  ready: false,
+  loading: null,
+  people: [],
+  busy: false,
+  lastRun: 0,
+  matchId: "",
+  streak: 0,
+  knownId: "",
+  knownName: "",
+  fails: 0,
+  enrolling: false,
+  enrollStream: null,
+  enrollTimer: null,
+  pausedArrival: false
+};
+
+(function cargarRostrosGuardados(){
+  var guardado = loadJSON(ID_KEY, null);
+  if(guardado && Array.isArray(guardado.people)){
+    identity.people = guardado.people.filter(function(p){
+      return p && p.name && Array.isArray(p.descriptors) && p.descriptors.length;
+    });
+  }
+})();
+
+function saveRostros(){
+  saveJSON(ID_KEY, { version: 1, people: identity.people });
+}
+
+function cargarFaceApi(){
+  if(identity.ready) return Promise.resolve(true);
+  if(identity.loading) return identity.loading;
+  identity.loading = new Promise(function(resolve, reject){
+    function iniciar(){
+      var fa = window.faceapi;
+      if(!fa){
+        reject(new Error("face-api.js no está disponible."));
+        return;
+      }
+      Promise.all([
+        fa.nets.tinyFaceDetector.loadFromUri(FACEAPI_MODELS),
+        fa.nets.faceLandmark68Net.loadFromUri(FACEAPI_MODELS),
+        fa.nets.faceRecognitionNet.loadFromUri(FACEAPI_MODELS)
+      ]).then(function(){
+        identity.ready = true;
+        identity.fails = 0;
+        log("Identidad: modelos de rostro listos");
+        resolve(true);
+      }).catch(function(e){
+        reject(e);
+      });
+    }
+    if(window.faceapi){ iniciar(); return; }
+    var s = document.createElement("script");
+    s.src = FACEAPI_LIB;
+    s.async = true;
+    s.onload = iniciar;
+    s.onerror = function(){ reject(new Error("No pude descargar face-api.js.")); };
+    document.head.appendChild(s);
+  });
+  identity.loading.catch(function(){ identity.loading = null; });
+  return identity.loading;
+}
+
+function opcionesRostro(tamano){
+  return new faceapi.TinyFaceDetectorOptions({
+    inputSize: tamano || 320,
+    scoreThreshold: 0.5
+  });
+}
+
+function descriptorDeFuente(fuente, tamano){
+  if(!identity.ready) return Promise.reject(new Error("El reconocimiento aún no está listo."));
+  return faceapi.detectSingleFace(fuente, opcionesRostro(tamano))
+    .withFaceLandmarks()
+    .withFaceDescriptor()
+    .then(function(r){
+      if(!r || !r.descriptor) return null;
+      return {
+        descriptor: Array.from(r.descriptor),
+        detection: r.detection,
+        landmarks: r.landmarks
+      };
+    });
+}
+
+function distanciaRostro(a, b){
+  if(!a || !b || a.length !== b.length) return Infinity;
+  var suma = 0;
+  for(var i=0;i<a.length;i++){
+    var d = a[i] - b[i];
+    suma += d * d;
+  }
+  return Math.sqrt(suma);
+}
+
+function mejorCoincidencia(desc){
+  if(!desc || !desc.length) return null;
+  var porPersona = [];
+  for(var i=0;i<identity.people.length;i++){
+    var p = identity.people[i];
+    var mejor = Infinity;
+    var muestras = p.descriptors || [];
+    for(var j=0;j<muestras.length;j++){
+      var d = distanciaRostro(desc, muestras[j]);
+      if(d < mejor) mejor = d;
+    }
+    if(isFinite(mejor)) porPersona.push({ person: p, distancia: mejor });
+  }
+  if(!porPersona.length) return null;
+  porPersona.sort(function(a, b){ return a.distancia - b.distancia; });
+  var best = porPersona[0];
+  var second = porPersona[1] || null;
+  var margen = second ? (second.distancia - best.distancia) : Infinity;
+  var umbral = Number(cfg.identity.threshold) || 0.5;
+  var margenMin = Number(cfg.identity.margin);
+  if(!isFinite(margenMin)) margenMin = 0.06;
+  var coincide = best.distancia <= umbral && margen >= margenMin;
+  return {
+    person: coincide ? best.person : null,
+    candidato: best.person,
+    distancia: best.distancia,
+    margen: margen
+  };
+}
+
+function reiniciarIdentidad(limpiarNombre){
+  identity.matchId = "";
+  identity.streak = 0;
+  if(limpiarNombre !== false){
+    identity.knownId = "";
+    identity.knownName = "";
+  }
+}
+
+function reconocerLlegada(video){
+  if(identity.busy || !identity.ready || !identity.people.length) return;
+  if(arrival.pausedForCamera || document.hidden) return;
+  identity.busy = true;
+  descriptorDeFuente(video, 320).then(function(r){
+    if(!r){
+      reiniciarIdentidad(true);
+      return;
+    }
+    var m = mejorCoincidencia(r.descriptor);
+    if(m && m.person){
+      if(identity.matchId === m.person.id){
+        identity.streak++;
+      } else {
+        identity.matchId = m.person.id;
+        identity.streak = 1;
+      }
+      if(identity.streak >= (Number(cfg.identity.minStreak) || 2)){
+        identity.knownId = m.person.id;
+        identity.knownName = m.person.name;
+      }
+      log("Identidad: " + m.person.name + " · distancia " + m.distancia.toFixed(3) + " · margen " + (isFinite(m.margen) ? m.margen.toFixed(3) : "∞"));
+    } else {
+      reiniciarIdentidad(true);
+      if(m) log("Identidad: desconocido · distancia " + m.distancia.toFixed(3));
+    }
+  }).catch(function(e){
+    identity.fails++;
+    if(identity.fails <= 3) arrivalLog("Reconocimiento falló: " + ((e && e.message) || e));
+  }).then(function(){
+    identity.busy = false;
+  });
+}
+
+function marcarPersonaVista(id){
+  if(!id) return;
+  var p = identity.people.filter(function(x){ return x.id === id; })[0];
+  if(!p) return;
+  p.lastSeen = Date.now();
+  p.lastGreetAt = p.lastSeen;
+  p.veces = (p.veces || 0) + 1;
+  saveRostros();
+  renderPersonas();
+}
+
+function guardarPersona(nombre, rel, descs){
+  var limpio = String(nombre || "").trim().slice(0, 40);
+  if(!limpio || !descs || !descs.length) return null;
+  var existente = identity.people.filter(function(p){ return norm(p.name) === norm(limpio); })[0];
+  if(existente){
+    existente.name = limpio;
+    existente.rel = String(rel || "").trim().slice(0, 40) || existente.rel || "";
+    existente.descriptors = (existente.descriptors || []).concat(descs).slice(-8);
+    existente.updatedAt = Date.now();
+  } else {
+    existente = {
+      id: uid(),
+      name: limpio,
+      rel: String(rel || "").trim().slice(0, 40),
+      descriptors: descs.slice(0, 8),
+      createdAt: Date.now(),
+      lastSeen: 0,
+      veces: 0
+    };
+    identity.people.push(existente);
+  }
+  saveRostros();
+  renderPersonas();
+  reiniciarIdentidad(true);
+  return existente;
+}
+
+function renderPersonas(){
+  var box = $("identityList");
+  var estado = $("identityStatus");
+  var n = identity.people.length;
+  if(estado){
+    estado.textContent = n
+      ? (n + " persona" + (n === 1 ? "" : "s") + " registrada" + (n === 1 ? "" : "s") + " en este dispositivo.")
+      : "Sin personas registradas. Registra a quien quieras saludar por su nombre.";
+  }
+  if(!box) return;
+  box.innerHTML = "";
+  identity.people.forEach(function(p){
+    var row = document.createElement("div");
+    row.className = "skill-row";
+    var who = document.createElement("div");
+    who.className = "sk-name";
+    who.textContent = p.name;
+    var meta = [];
+    if(p.rel) meta.push(p.rel);
+    meta.push((p.descriptors || []).length + " muestra" + ((p.descriptors || []).length === 1 ? "" : "s"));
+    if(p.lastSeen) meta.push("visto " + new Date(p.lastSeen).toLocaleDateString("es-MX"));
+    var small = document.createElement("small");
+    small.textContent = meta.join(" · ");
+    who.appendChild(small);
+    var del = document.createElement("button");
+    del.type = "button";
+    del.className = "mini-btn danger";
+    del.textContent = "Borrar";
+    del.addEventListener("click", function(){
+      var pregunta = borrarPersona(p.id);
+      if(pregunta){
+        try{ ensureAudio(); }catch(e){}
+        decir(pregunta);
+      }
+    });
+    row.appendChild(who);
+    row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+
+function borrarPersona(id){
+  var p = identity.people.filter(function(x){ return x.id === id; })[0];
+  if(!p) return "";
+  return pedirConfirmacion("¿Borrar el rostro de " + p.name + "?", function(){
+    identity.people = identity.people.filter(function(x){ return x.id !== id; });
+    saveRostros();
+    renderPersonas();
+    reiniciarIdentidad(true);
+    return "Listo, borré a " + p.name + ".";
+  });
+}
+
+function borrarTodosRostros(){
+  if(!identity.people.length) return "No hay rostros registrados.";
+  return pedirConfirmacion("¿Borrar todas las personas registradas?", function(){
+    identity.people = [];
+    saveRostros();
+    renderPersonas();
+    reiniciarIdentidad(true);
+    return "Listo, borré todos los rostros registrados.";
+  });
+}
+
+async function abrirCamaraRegistro(){
+  cerrarCamaraRegistro();
+  var base = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 12, max: 15 } };
+  var id = cfg.arrival.deviceId;
+  var stream = null;
+  if(id){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: Object.assign({ deviceId: { exact: id } }, base),
+        audio: false
+      });
+    }catch(e){
+      if(e && (e.name === "OverconstrainedError" || e.name === "NotFoundError")){
+        stream = await navigator.mediaDevices.getUserMedia({ video: base, audio: false });
+      } else {
+        throw e;
+      }
+    }
+  } else {
+    stream = await navigator.mediaDevices.getUserMedia({ video: base, audio: false });
+  }
+  identity.enrollStream = stream;
+  var v = $("idVideo");
+  if(v){
+    try{ v.srcObject = stream; }catch(e){}
+    try{
+      var p = v.play();
+      if(p && p.catch) p.catch(function(){});
+    }catch(e){}
+  }
+  return stream;
+}
+
+function cerrarCamaraRegistro(){
+  if(identity.enrollStream){
+    try{ identity.enrollStream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  }
+  identity.enrollStream = null;
+  var v = $("idVideo");
+  if(v){
+    try{ v.srcObject = null; }catch(e){}
+  }
+}
+
+async function abrirRegistroRostro(nombreSugerido){
+  if(identity.enrolling) return;
+  if(!can("camera")){
+    toast("La cámara está desactivada en Herramientas.", "warn", 4500);
+    return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast("Este navegador no puede usar la cámara.", "warn", 4500);
+    return;
+  }
+  identity.enrolling = true;
+  var modal = $("idModal");
+  if(modal) modal.classList.add("open");
+  if($("idName")) $("idName").value = nombreSugerido || "";
+  if($("idRel")) $("idRel").value = "";
+  if($("idStatus")) $("idStatus").textContent = "Cargando detector de rostros…";
+  if($("btnIdCapture")) $("btnIdCapture").disabled = true;
+  identity.pausedArrival = false;
+  if(typeof arrival !== "undefined" && arrival.active && !arrival.pausedForCamera){
+    identity.pausedArrival = true;
+    arrival.pausedForCamera = true;
+    cerrarStreamLlegada();
+    setArrivalStatus("Pausa: registrando rostro.", "warn");
+  }
+  try{
+    await cargarFaceApi();
+    await abrirCamaraRegistro();
+    if($("idStatus")) $("idStatus").textContent = "Mira de frente y pulsa «Capturar 5 muestras».";
+    if($("btnIdCapture")) $("btnIdCapture").disabled = false;
+  }catch(e){
+    var msg = (e && e.name === "NotAllowedError")
+      ? "Permiso de cámara denegado. Actívalo en Chrome para este sitio."
+      : ((e && e.message) || "No pude abrir la cámara.");
+    if($("idStatus")) $("idStatus").textContent = "Error: " + msg;
+    toast(msg, "error", 6500);
+    arrivalLog("Registro de rostro: " + msg);
+  }
+}
+
+function cerrarRegistroRostro(){
+  var modal = $("idModal");
+  if(!identity.enrolling && !(modal && modal.classList.contains("open"))) return;
+  identity.enrolling = false;
+  if(identity.enrollTimer){ clearTimeout(identity.enrollTimer); identity.enrollTimer = null; }
+  cerrarCamaraRegistro();
+  if(modal) modal.classList.remove("open");
+  if($("btnIdCapture")) $("btnIdCapture").disabled = false;
+  if(identity.pausedArrival){
+    identity.pausedArrival = false;
+    reanudarLlegadaTrasCamara();
+  }
+}
+
+async function capturarRostro(){
+  if(!identity.enrollStream){
+    toast("La cámara no está abierta.", "warn", 4000);
+    return;
+  }
+  var nombre = String(($("idName") || {}).value || "").trim();
+  if(nombre.length < 2){
+    toast("Escribe un nombre de al menos dos letras.", "warn", 4200);
+    return;
+  }
+  var btn = $("btnIdCapture");
+  if(btn) btn.disabled = true;
+  var v = $("idVideo");
+  var descs = [];
+  try{
+    for(var i=0;i<5;i++){
+      if(!identity.enrolling) return;
+      if($("idStatus")) $("idStatus").textContent = "Capturando " + (i + 1) + " de 5… mira de frente.";
+      var r = null;
+      try{ r = await descriptorDeFuente(v, 416); }catch(e){ r = null; }
+      if(r && r.descriptor) descs.push(r.descriptor);
+      await new Promise(function(res){ setTimeout(res, 380); });
+    }
+    if(descs.length < 3){
+      if($("idStatus")) $("idStatus").textContent = "Solo pude capturar " + descs.length + " muestra(s). Mejora la luz y mira de frente.";
+      toast("No pude capturar suficientes muestras. Acércate y mejora la luz.", "warn", 5500);
+      if(btn) btn.disabled = false;
+      return;
+    }
+    var p = guardarPersona(nombre, ($("idRel") || {}).value || "", descs);
+    if(!p){
+      if(btn) btn.disabled = false;
+      return;
+    }
+    if($("idStatus")) $("idStatus").textContent = "Listo: " + p.name + " registrado con " + descs.length + " muestras.";
+    toast(p.name + " registrado. Ya puedo saludarlo por su nombre.", "ok", 5200);
+    arrivalLog("Rostro registrado: " + p.name + " (" + descs.length + " muestras)");
+    identity.enrollTimer = setTimeout(cerrarRegistroRostro, 1700);
+  }catch(e){
+    if($("idStatus")) $("idStatus").textContent = "Error: " + ((e && e.message) || e);
+    if(btn) btn.disabled = false;
+  }
+}
+
+function probarReconocimiento(){
+  var video = null;
+  if(typeof arrival !== "undefined" && arrival.active && !arrival.pausedForCamera) video = $("arrivalVideo");
+  else if($("camModal") && $("camModal").classList.contains("open")) video = $("camVideo");
+  if(!video || !video.videoWidth){
+    toast("Activa la vigilancia o abre la cámara para probar.", "warn", 4600);
+    return;
+  }
+  if(!identity.people.length){
+    toast("Primero registra una persona.", "warn", 4200);
+    return;
+  }
+  if(!identity.ready){
+    toast("Cargando el reconocimiento…", "ok", 2600);
+    cargarFaceApi().then(probarReconocimiento).catch(function(){
+      toast("No pude cargar el reconocimiento facial.", "error", 5500);
+    });
+    return;
+  }
+  setState("thinking", "Comparando rostros…");
+  descriptorDeFuente(video, 416).then(function(r){
+    setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Lista");
+    if(!r){
+      toast("No veo un rostro claro. Acércate a la cámara.", "warn", 5000);
+      return;
+    }
+    var m = mejorCoincidencia(r.descriptor);
+    if(m && m.person){
+      toast("Te reconozco: " + m.person.name + " · distancia " + m.distancia.toFixed(2), "ok", 6200);
+    } else {
+      var extra = (m && m.candidato) ? (" · el más parecido es " + m.candidato.name + " (" + m.distancia.toFixed(2) + ")") : "";
+      toast("No te reconozco" + extra + ".", "warn", 6800);
+    }
+  }).catch(function(e){
+    setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Lista");
+    toast("Error al comparar: " + ((e && e.message) || e), "error", 6000);
+  });
+}
+
+function verificarIdentidadVoz(){
+  var video = null;
+  if(typeof arrival !== "undefined" && arrival.active && !arrival.pausedForCamera) video = $("arrivalVideo");
+  else if($("camModal") && $("camModal").classList.contains("open")) video = $("camVideo");
+  if(!video || !video.videoWidth){
+    decir("Activa la vigilancia o abre la cámara para poder verte.");
+    return;
+  }
+  if(!identity.people.length){
+    decir("Todavía no tengo rostros registrados. Puedes registrar el tuyo en Configuración, Llegada.");
+    return;
+  }
+  if(!identity.ready){
+    decir("Estoy cargando el reconocimiento; dame un momento.");
+    cargarFaceApi().catch(function(){});
+    return;
+  }
+  descriptorDeFuente(video, 416).then(function(r){
+    if(!r){
+      decir("No veo bien tu rostro. Acércate y mira a la cámara.");
+      return;
+    }
+    var m = mejorCoincidencia(r.descriptor);
+    if(m && m.person) decir("Eres " + m.person.name + ". Te reconocí.");
+    else decir("No te reconozco. Si quieres, registra tu rostro en Configuración, Llegada.");
+  }).catch(function(){
+    decir("No pude comparar el rostro.");
+  });
+}
+
+function analizarVistaActual(){
+  var video = null;
+  if(typeof arrival !== "undefined" && arrival.active && !arrival.pausedForCamera) video = $("arrivalVideo");
+  else if($("camModal") && $("camModal").classList.contains("open")) video = $("camVideo");
+  if(!video || !video.videoWidth){
+    toast("Abre la cámara o activa la vigilancia primero.", "warn", 4600);
+    return;
+  }
+  if(!cfg.visionModel){
+    toast("Configura un modelo de visión en Herramientas.", "warn", 5000);
+    return;
+  }
+  var cv = document.createElement("canvas");
+  cv.width = video.videoWidth;
+  cv.height = video.videoHeight;
+  cv.getContext("2d").drawImage(video, 0, 0, cv.width, cv.height);
+  var dataUrl = cv.toDataURL("image/jpeg", 0.85);
+  analizarCaptura(dataUrl, "Describe lo que ves y dime lo importante. No identifiques personas por su nombre.");
+}
+
+function reanudarLlegadaTrasCamara(){
+  if(typeof arrival === "undefined" || !arrival.pausedForCamera) return;
+  arrival.pausedForCamera = false;
+  if(!arrival.active) return;
+  setArrivalStatus("Reconectando cámara…", "warn");
+  abrirCamaraLlegada().then(function(){
+    setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+  }).catch(function(){
+    programarRecuperacionCamara();
+  });
+}
+
+function initIdentity(){
+  renderPersonas();
+  if($("setIdentityOn")){
+    $("setIdentityOn").checked = cfg.identity.enabled !== false;
+    $("setIdentityOn").addEventListener("change", function(){
+      cfg.identity.enabled = this.checked;
+      saveCfg();
+      reiniciarIdentidad(true);
+      if(this.checked){
+        toast("Reconocimiento de rostros activado.", "ok", 3200);
+        if(identity.people.length && arrival.active){
+          cargarFaceApi().then(function(){
+            arrivalLog("Reconocimiento listo: " + identity.people.length + " persona(s).");
+          }).catch(function(e){
+            arrivalLog("Reconocimiento no disponible: " + ((e && e.message) || e));
+          });
+        }
+      } else {
+        toast("Reconocimiento de rostros desactivado.", "warn", 3200);
+      }
+    });
+  }
+  if($("setIdentityOnlyKnown")){
+    $("setIdentityOnlyKnown").checked = !!cfg.identity.onlyKnown;
+    $("setIdentityOnlyKnown").addEventListener("change", function(){
+      cfg.identity.onlyKnown = this.checked;
+      saveCfg();
+    });
+  }
+  function bindRango(id, clave, defecto, min, max){
+    var el = $(id);
+    if(!el) return;
+    var v = Number(cfg.identity[clave]);
+    if(!isFinite(v)) v = defecto;
+    v = clamp(v, min, max);
+    el.value = v.toFixed(2);
+    el.addEventListener("change", function(){
+      var n = Number(el.value);
+      if(!isFinite(n)) n = defecto;
+      n = clamp(n, min, max);
+      el.value = n.toFixed(2);
+      cfg.identity[clave] = n;
+      saveCfg();
+    });
+  }
+  bindRango("setIdentityThreshold", "threshold", 0.5, 0.35, 0.7);
+  bindRango("setIdentityMargin", "margin", 0.06, 0.02, 0.2);
+  if($("setArrivalGreetingKnown")){
+    $("setArrivalGreetingKnown").value = cfg.arrival.greetingKnown || "Bienvenido, {nombre}.";
+    $("setArrivalGreetingKnown").addEventListener("change", function(){
+      var v = String(this.value || "").trim().slice(0, 140);
+      if(!v) v = "Bienvenido, {nombre}.";
+      this.value = v;
+      cfg.arrival.greetingKnown = v;
+      saveCfg();
+    });
+  }
+  if($("btnIdentityEnroll")){
+    $("btnIdentityEnroll").addEventListener("click", function(){ abrirRegistroRostro(""); });
+  }
+  if($("btnIdentityTest")){
+    $("btnIdentityTest").addEventListener("click", probarReconocimiento);
+  }
+  if($("btnIdentityClear")){
+    $("btnIdentityClear").addEventListener("click", function(){
+      var pregunta = borrarTodosRostros();
+      if(pregunta){
+        try{ ensureAudio(); }catch(e){}
+        decir(pregunta);
+      }
+    });
+  }
+  if($("btnArrivalVision")){
+    $("btnArrivalVision").addEventListener("click", function(){
+      try{ ensureAudio(); }catch(e){}
+      analizarVistaActual();
+    });
+  }
+  if($("btnIdCapture")) $("btnIdCapture").addEventListener("click", capturarRostro);
+  if($("btnIdClose")) $("btnIdClose").addEventListener("click", cerrarRegistroRostro);
+  if($("btnIdCancel")) $("btnIdCancel").addEventListener("click", cerrarRegistroRostro);
+  var modal = $("idModal");
+  if(modal){
+    modal.addEventListener("click", function(e){
+      if(e.target === modal) cerrarRegistroRostro();
+    });
   }
 }
 
@@ -9102,6 +9859,7 @@ function initLlegada(){
   document.addEventListener("visibilitychange", function(){
     if(document.visibilityState !== "visible") return;
     if(!arrival.active) return;
+    if(arrival.pausedForCamera) return;
     if(cfg.wakeLock) requestWakeLock();
     if(!camaraLlegadaViva()){
       setArrivalStatus("Reconectando cámara…", "warn");
@@ -9166,6 +9924,7 @@ function init(){
 
   initLock();
   initLlegada();
+  initIdentity();
   checkReminders();
   setInterval(checkReminders, 20000);
   renderBriefStatus();
@@ -9175,7 +9934,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v14.6 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v14.7 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

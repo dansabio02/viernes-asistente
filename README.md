@@ -2,9 +2,20 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.6>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.7>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14.7
+
+- 👁 **Visión activada**: el análisis visual usa `qwen/qwen3.8-27b`, el modelo multimodal vigente de Groq. Describe escenas, objetos, ropa y documentos cuando lo pides; si el campo se vacía, vuelve al OCR local. Probado de extremo a extremo en producción (≈1 s por foto).
+- 🪪 **Identidad facial local**: Viernes puede reconocer a las personas registradas y saludarlas por su nombre. Usa **face-api.js** (TinyFaceDetector + 68 puntos + red de reconocimiento) y guarda **solo una huella numérica de 128 valores por rostro**, nunca fotos.
+- 🙋 **Registro guiado**: Llegada → **Registrar persona** abre una cámara con nombre y relación; captura **5 muestras**, las promedia y las guarda en el dispositivo. Puedes registrar, probar y borrar personas, y repetir el registro si cambia el aspecto (barba, lentes).
+- 🗣 **Saludo por nombre**: plantilla configurable «Bienvenido, {nombre}.»; si no reconoce a la persona, usa el saludo normal. La opción «Saludar solo a personas registradas» evita saludar a desconocidos.
+- 🎚 **Ajuste fino**: exigencia del reconocimiento (0.50 recomendado) y margen entre personas (0.06) para no confundir parecidos; se exige **2 coincidencias seguidas** antes de dar por cierta la identidad.
+- 🧠 **Comandos nuevos**: «¿me reconoces?», «registra mi rostro», «a quién reconoces», «borra los rostros», «activa/desactiva el reconocimiento» y «qué ves».
+- 🔒 **Privacidad primero**: el reconocimiento ocurre en el dispositivo y nunca sube rostros. El análisis visual envía una foto a Groq **solo cuando lo pides** (botón «Analizar lo que ve ahora» o «qué ves»); el prompt prohíbe identificar personas por nombre.
+- ⚠️ **Límites honestos**: luz, distancia, ángulo y parecidos afectan la identidad; los niños cambian rápido. La primera vez se descargan ≈8.4 MB (librería + modelos) y quedan en caché; después el reconocimiento va a ~1 fps en la Surface Go. El ajuste fino debe hacerse en la Surface.
 
 ## ✨ Lo nuevo en v14.6
 
@@ -127,11 +138,12 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 2. **Permiso de cámara**: en Chrome o Edge, abre el candado de la barra de direcciones → Cámara → **Permitir**. Si usas la app instalada, revisa el permiso de la app de Chrome.
 3. **Viernes**: Configuración → **Llegada** → «Buscar cámaras», elige la cámara que mira a la entrada. Para una habitación usa **alcance largo**; para una puerta muy cerca, **corto**.
 4. Ajusta **minutos sin verte** (10 por defecto), **minutos entre saludos** (10) y el **saludo** («Bienvenido, Señor.»). Deja activado «Reanudar el micrófono después de saludar» si quieres poder hablarle al llegar.
-5. Pulsa **Activar vigilancia** y deja la pestaña visible. El chip de la izquierda muestra la vista previa y el estado; la **×** detiene la vigilancia.
-6. Para probar sin esperar 10 minutos, baja «minutos sin verte» a **1**, aléjate de la cámara y vuelve. Después restaura el valor de 10.
-7. Tras reiniciar la Surface, toca una vez la pantalla para que Chrome habilite el audio del saludo.
+5. **Personas reconocidas**: en esa misma pestaña pulsa **Registrar persona**, escribe el nombre y la relación (opcional), mira de frente y captura 5 muestras. Repite para cada persona. Ajusta el **saludo si reconoce** con `{nombre}` («Bienvenido, {nombre}.») y, si quieres, activa «Saludar solo a personas registradas».
+6. Pulsa **Activar vigilancia** y deja la pestaña visible. El chip de la izquierda muestra la vista previa y el estado; la **×** detiene la vigilancia. Con personas registradas, el chip muestra «Vigilando · Nombre» cuando la reconoce.
+7. Para probar sin esperar 10 minutos, baja «minutos sin verte» a **1**, aléjate de la cámara y vuelve. Después restaura el valor de 10.
+8. Tras reiniciar la Surface, toca una vez la pantalla para que Chrome habilite el audio del saludo.
 
-La detección es **local**: MediaPipe analiza los fotogramas en el dispositivo y el video nunca se envía al Worker ni a Groq. Si la pestaña se oculta, el equipo se suspende o la pantalla se bloquea, el navegador apaga la cámara y la vigilancia se pausa; al volver, intenta reconectarla. El detector reconoce **personas**, no identidades: también puede saludar a familiares o visitantes.
+La detección es **local**: MediaPipe detecta que hay una cara y face-api calcula la huella numérica en el dispositivo; el video y los rostros nunca se envían al Worker ni a Groq. Si la pestaña se oculta, el equipo se suspende o la pantalla se bloquea, el navegador apaga la cámara y la vigilancia se pausa; al volver, intenta reconectarla. Si no reconoces a alguien, borra su registro o desactiva el reconocimiento; el saludo genérico sigue funcionando para cualquier persona.
 
 ## 🗣 Comandos que entiende
 
@@ -206,6 +218,12 @@ La detección es **local**: MediaPipe analiza los fotogramas en el dispositivo y
 | Dices | Resultado |
 |---|---|
 | «Mira esto» / «lee esta imagen» | Abre la cámara o la galería y lee el texto |
+| «Qué ves» | Analiza la escena actual si la vigilancia o la cámara están abiertas |
+| «¿Me reconoces?» | Compara tu rostro con las personas registradas en este dispositivo |
+| «Registra mi rostro» | Abre el registro facial con nombre y relación |
+| «A quién reconoces» / «cuántas personas reconoces» | Lista las personas registradas |
+| «Borra los rostros» | Borra todos los registros (pide confirmación) |
+| «Activa/desactiva el reconocimiento de rostros» | Enciende o apaga la identidad local |
 | «Comparte mi pantalla» | Analiza la pantalla que elijas |
 | «Genera una imagen de un gato astronauta» | Genera y muestra la imagen |
 | «Abre YouTube» / «abre recetas de tacos» | Tarjeta con enlace o búsqueda |
@@ -234,7 +252,7 @@ El panel de configuración tiene siete pestañas:
 - **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
-- **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo, cámara, reanudar micrófono y activación automática.
+- **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
 - **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
@@ -259,6 +277,8 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - El resumen programado consulta titulares públicos de Google News a través de `api.rss2json.com` y el clima de Open-Meteo. Solo se envía la dirección del feed y las coordenadas; no se envía tu perfil ni tu audio.
 - El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
+- El **reconocimiento facial** corre en tu dispositivo con face-api.js. Se guarda solo un descriptor numérico de 128 valores por persona en `localStorage` (`viernes_rostros_v1`); **no se guardan fotos ni video** y los rostros nunca se envían al Worker ni a Groq. Puedes borrar a una persona o todos los rostros desde Llegada.
+- El **análisis visual** envía una foto a Groq solo cuando tú lo pides (botón «Analizar lo que ve ahora», «qué ves» o cámara). La foto se reduce antes de enviarse y no se guarda. El prompt prohíbe identificar personas por nombre; la identidad se resuelve aparte, en local.
 - Puedes exportar tu perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
 
 ## 🚀 Puesta en marcha
@@ -294,7 +314,9 @@ El micrófono necesita **HTTPS** o **localhost**:
 - Solo **Chrome y Edge** tienen reconocimiento de voz; en otros navegadores funciona el texto.
 - La pestaña debe estar abierta; si el sistema la suspende, la escucha se pausa.
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
-- El modelo de visión de Groq es opcional y depende de tu cuenta; si no está disponible, Viernes lee el texto con OCR.
+- El modelo de visión `qwen/qwen3.8-27b` depende de tu cuenta de Groq; si falla o vacías el campo, Viernes lee el texto con OCR local y no envía imágenes.
+- El análisis visual es por foto, no video continuo: cada captura tarda alrededor de un segundo y consume tokens de Groq.
+- El reconocimiento facial necesita luz razonable y el rostro a partir de ~100 px; puede confundir gemelos o parecidos. La primera vez descarga ≈8.4 MB (librería y modelos) y el registro se hace por persona en ese dispositivo. Un rostro es un dato biométrico: registra solo a quienes den su consentimiento y borra el registro si deja de ser necesario.
 - La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
 - La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
@@ -329,6 +351,9 @@ viernes-asistente/
 | Dice que el dictado se cortó | El servicio de voz de Chrome falló un momento | Sigue reintentando solo; si es constante, escribe con el teclado o revisa la conexión |
 | No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
+| No reconoce a una persona registrada | Poca luz, ángulo, distancia o umbral exigente | Baja la exigencia a 0.55–0.60, mira de frente a ~1 m y repite el registro |
+| Confunde a dos personas parecidas | Margen entre personas demasiado bajo | Sube el margen a 0.08–0.10 y registra de nuevo con más luz |
+| No saluda por nombre | Reconocimiento desactivado, sin personas o «solo registrados» activo | Revisa Llegada → Personas reconocidas y el saludo con `{nombre}` |
 | El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |
 | No aparece «Instalar app» | El navegador no la considera instalable todavía | Abre el menú ⋮ → «Instalar aplicación»; en iPhone usa Compartir → «Añadir a pantalla de inicio» |
 
