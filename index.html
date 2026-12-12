@@ -194,6 +194,31 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 #timerChip.show{display:flex}
 #timerChip b{color:#ffe9b8;font-weight:700}
 
+/* v14.6 · VIGILANCIA DE LLEGADA */
+#arrivalChip{position:fixed;top:52px;left:14px;z-index:134;display:none;flex-direction:column;gap:6px;width:148px;background:rgba(8,22,32,.88);border:1px solid rgba(0,242,255,.35);border-radius:14px;padding:7px;backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.45);transition:border-color .25s,box-shadow .25s}
+#arrivalChip.show{display:flex}
+#arrivalChip video{display:block;width:132px;height:99px;object-fit:cover;border-radius:9px;background:#000}
+#arrivalChip video.mirror{transform:scaleX(-1)}
+#arrivalChip.face{border-color:#00f2ff;box-shadow:0 0 22px rgba(0,242,255,.3)}
+#arrivalChip[data-tone="away"]{border-color:rgba(255,209,102,.55)}
+#arrivalChip[data-tone="greet"]{border-color:#7dffa8;box-shadow:0 0 26px rgba(125,255,168,.35)}
+#arrivalChip[data-tone="err"]{border-color:#ff5252}
+#arrivalChip[data-tone="load"]{border-color:rgba(0,242,255,.6);animation:arrivalPulse 1.2s ease-in-out infinite}
+@keyframes arrivalPulse{0%,100%{opacity:.72}50%{opacity:1}}
+.ac-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.ac-k{font-family:'Orbitron',sans-serif;font-size:8px;letter-spacing:1.2px;color:#7fe9ff}
+.ac-s{font-size:10px;line-height:1.3;color:#c9d6e3;max-height:2.6em;overflow:hidden}
+#btnArrivalStop{background:transparent;border:1px solid rgba(0,242,255,.3);color:#9fd8e8;border-radius:8px;width:20px;height:20px;line-height:1;font-size:12px;cursor:pointer;padding:0}
+#btnArrivalStop:hover{background:rgba(255,82,82,.16);border-color:#ff5252;color:#ff8a8a}
+.arrival-preview{display:flex;gap:10px;align-items:center;margin:10px 0 4px;padding:8px;background:rgba(2,5,11,.55);border:1px solid rgba(0,242,255,.2);border-radius:12px}
+.arrival-preview video{flex:0 0 auto;width:120px;height:90px;object-fit:cover;border-radius:8px;background:#000}
+.arrival-preview video.mirror{transform:scaleX(-1)}
+.arrival-preview div{font-size:12px;line-height:1.4;color:#9fd8e8}
+@media (max-height:640px){
+  #arrivalChip{width:124px;padding:6px}
+  #arrivalChip video{width:110px;height:82px}
+}
+
 /* INSTALAR COMO APLICACIÓN DE CHROME */
 .install-chip{position:fixed;top:14px;left:14px;z-index:136;display:none;align-items:center;gap:7px;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.2px;color:#bfe9ff;background:rgba(8,22,32,.86);border:1px solid rgba(0,242,255,.35);border-radius:20px;padding:7px 12px;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(0,242,255,.12);cursor:pointer;text-transform:uppercase;transition:background .2s,transform .1s}
 .install-chip.show{display:inline-flex}
@@ -288,7 +313,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.5</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v14.6</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -299,6 +324,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
   <div class="live-bar" id="liveBar" aria-label="Controles de conversación">
     <button class="live-btn" id="btnHold" title="Pausar la conversación">⏸ Pausa</button>
     <button class="live-btn" id="btnCam" title="Abrir cámara y mirar algo">📷 Cámara</button>
+    <button class="live-btn" id="btnArrival" title="Vigilar la llegada y saludar">👁 Llegada</button>
     <button class="live-btn" id="btnScreen" title="Compartir una pantalla y analizarla">🖥 Pantalla</button>
     <button class="live-btn" id="btnTrans" title="Modo intérprete / traductor">🌐 Traducir</button>
     <button class="live-btn" id="btnEnd" title="Terminar la sesión de voz">■ Fin</button>
@@ -309,6 +335,12 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
   <svg viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
   <span>Instalar app</span>
 </button>
+
+<div id="arrivalChip" data-tone="off" aria-live="off" aria-label="Vigilancia de llegada">
+  <div class="ac-head"><span class="ac-k">VIGILANCIA</span><button id="btnArrivalStop" type="button" title="Detener la vigilancia" aria-label="Detener la vigilancia">×</button></div>
+  <video id="arrivalVideo" autoplay playsinline muted></video>
+  <span class="ac-s" id="arrivalChipStatus">Vigilancia desactivada</span>
+</div>
 
 <button class="mic-btn" id="btnMic" title="Micrófono" aria-label="Activar micrófono">
   <svg class="on" viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 1 0-7 0v6a3.5 3.5 0 0 0 3.5 3.5Z"/><path d="M5.5 11.5v.5a6.5 6.5 0 0 0 13 0v-.5M12 18.5V22M8.5 22h7"/></svg>
@@ -379,6 +411,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <button class="tab active" data-tab="conexion">Conexión</button>
         <button class="tab" data-tab="voz">Voz</button>
         <button class="tab" data-tab="interaccion">Interacción</button>
+        <button class="tab" data-tab="llegada">Llegada</button>
         <button class="tab" data-tab="inteligencia">Inteligencia</button>
         <button class="tab" data-tab="herramientas">Herramientas</button>
         <button class="tab" data-tab="pruebas">Pruebas</button>
@@ -445,6 +478,50 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <button class="btn" id="btnNotif">Permitir notificaciones</button>
           <button class="btn danger" id="btnClearMem">Borrar memoria</button>
         </div>
+      </section>
+
+      <section class="panel" data-panel="llegada">
+        <h3>Vigilancia de llegada</h3>
+        <small>Deja la cámara mirando hacia la entrada. Si no ve a nadie durante el tiempo de ausencia, queda esperando; cuando vuelve a ver una persona, te saluda en voz alta. Todo se procesa en este dispositivo: el video no se sube a ningún lado.</small>
+        <label class="check"><input type="checkbox" id="setArrivalAuto"><span>Activar la vigilancia al abrir Viernes</span></label>
+        <label class="check"><input type="checkbox" id="setArrivalResume"><span>Reanudar el micrófono después de saludar</span></label>
+
+        <div class="fg"><label for="setArrivalCam">Cámara para vigilar</label>
+          <select id="setArrivalCam"><option value="">Cámara predeterminada</option></select>
+          <div class="actions"><button class="btn alt" id="btnArrivalCams" type="button">Buscar cámaras</button></div>
+        </div>
+
+        <div class="row2">
+          <div class="fg"><label for="setArrivalRange">Alcance</label>
+            <select id="setArrivalRange">
+              <option value="full">Largo · hasta ~5 m</option>
+              <option value="short">Corto · hasta ~2 m</option>
+            </select>
+          </div>
+          <div class="fg"><label for="setArrivalAbsence">Minutos sin verte para considerar ausencia</label>
+            <input type="number" id="setArrivalAbsence" min="1" max="1440" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="fg"><label for="setArrivalCooldown">Minutos entre saludos</label>
+            <input type="number" id="setArrivalCooldown" min="1" max="1440" step="1" inputmode="numeric">
+          </div>
+          <div class="fg"><label for="setArrivalGreeting">Saludo de llegada</label>
+            <input type="text" id="setArrivalGreeting" maxlength="140" spellcheck="false">
+          </div>
+        </div>
+
+        <div class="arrival-preview">
+          <video id="arrivalConfigVideo" autoplay playsinline muted></video>
+          <div id="arrivalConfigStatus">Vigilancia desactivada.</div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" id="btnArrivalToggle" type="button">Activar vigilancia</button>
+          <button class="btn alt" id="btnArrivalTest" type="button">Probar saludo</button>
+        </div>
+        <small>Consejos para la Surface Go: mantenla conectada, con la pantalla siempre encendida, Chrome o Edge abierto en esta pestaña y la cámara apuntando a la entrada. La primera vez se descargan unos 4.5 MB del detector; después queda en caché. Si la Surface se reinicia, toca una vez la pantalla para habilitar el sonido del saludo. Si la pestaña se oculta o el equipo se suspende, el navegador apaga la cámara y la vigilancia se pausa.</small>
       </section>
 
       <section class="panel" data-panel="inteligencia">
@@ -701,10 +778,21 @@ var DEFAULT_CFG = {
   voiceProfile: null,
   voiceThreshold: 0.82,
   instructions: "",
+  arrival: {
+    autoStart: false,
+    autoResume: true,
+    deviceId: "",
+    range: "full",
+    absenceMin: 10,
+    cooldownMin: 10,
+    greeting: "Bienvenido, Señor."
+  },
   permissions: { camera:true, screen:true, clipboard:true, share:true, open:true, files:true, imagegen:true, ocr:true }
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
+if(!cfg.arrival || typeof cfg.arrival !== "object") cfg.arrival = {};
+Object.keys(DEFAULT_CFG.arrival).forEach(function(k){ if(cfg.arrival[k] === undefined) cfg.arrival[k] = DEFAULT_CFG.arrival[k]; });
 if(!cfg.permissions || typeof cfg.permissions !== "object") cfg.permissions = {};
 Object.keys(DEFAULT_CFG.permissions).forEach(function(k){ if(cfg.permissions[k] === undefined) cfg.permissions[k] = DEFAULT_CFG.permissions[k]; });
 function saveCfg(){ saveJSON(CFG_KEY, cfg); }
@@ -1472,7 +1560,7 @@ function disableMic(){
   turnProfileAt = 0;
   recPause();
   stopVAD();
-  releaseWakeLock();
+  if(typeof arrival === "undefined" || !arrival.active) releaseWakeLock();
   hideChips();
   updateLiveBar();
   $("btnMic").classList.remove("active");
@@ -2597,6 +2685,26 @@ function localCommand(texto){
      /^(deja de escuchar|para de escuchar)$/.test(n)){
     setTimeout(function(){ try{ endSession(); }catch(e){} }, 1200);
     return "Lista, " + cfg.trato + ". Apago el micrófono; toca el orbe cuando quieras volver a hablarme.";
+  }
+
+  // Vigilancia de llegada (v14.6)
+  if(/\b(vigilancia|llegada|modo llegada)\b/.test(n)){
+    if(/^(desactiva|apaga|deten|detiene|termina|para|quita|cancela|deja de)\b/.test(n)){
+      if(typeof arrival === "undefined" || !arrival.active) return "La vigilancia de llegada no está activa.";
+      detenerLlegada(true);
+      return "Vigilancia de llegada detenida.";
+    }
+    if(/^(activa|enciende|inicia|empieza|pon|arranca|comienza)\b/.test(n) || /^vigila\b/.test(n)){
+      if(typeof arrival !== "undefined" && arrival.active) return "La vigilancia de llegada ya está activa.";
+      if(typeof arrival !== "undefined" && arrival.starting) return "La vigilancia de llegada se está iniciando.";
+      iniciarLlegada(false);
+      return "Activando la vigilancia de llegada.";
+    }
+    if(/^(estado|como va|como esta|que tal va|revisa|consulta)\b/.test(n)){
+      if(typeof arrival === "undefined" || !arrival.active) return "La vigilancia de llegada está apagada.";
+      if(arrival.away) return "La vigilancia está activa y esperando tu llegada.";
+      return "La vigilancia está activa y te está viendo.";
+    }
   }
   return null;
 }
@@ -5226,6 +5334,13 @@ function updateLiveBar(){
   }
   var c = $("btnCam");
   if(c) c.classList.toggle("off", !can("camera"));
+  var a = $("btnArrival");
+  if(a){
+    var enVigilancia = (typeof arrival !== "undefined") && !!arrival.active;
+    var iniciandoLlegada = (typeof arrival !== "undefined") && !!arrival.starting;
+    a.classList.toggle("active", enVigilancia);
+    a.textContent = enVigilancia ? "👁 Vigilando" : (iniciandoLlegada ? "👁 Iniciando…" : "👁 Llegada");
+  }
   var s = $("btnScreen");
   if(s) s.classList.toggle("off", !can("screen"));
 }
@@ -6680,6 +6795,14 @@ function iniciarCamara(){
 function abrirCamara(intent){
   if(!can("camera")) return "La cámara está desactivada en los permisos de Herramientas.";
   camIntent = intent || "Describe lo que ves y dime lo importante.";
+  // La Surface suele tener una sola cámara útil: pauso la vigilancia para
+  // que el modal pueda abrirla y la reanudo al cerrar.
+  if(typeof arrival !== "undefined" && arrival.active && !arrival.pausedForCamera){
+    arrival.pausedForCamera = true;
+    cerrarStreamLlegada();
+    setArrivalStatus("Pausa: cámara en uso.", "warn");
+    log("Llegada: pausada mientras usas la cámara");
+  }
   var modal = $("camModal");
   if(modal) modal.classList.add("open");
   var hint = $("camHint");
@@ -6699,6 +6822,17 @@ function cerrarCamara(){
   if(v){ try{ v.srcObject = null; }catch(e){} }
   var modal = $("camModal");
   if(modal) modal.classList.remove("open");
+  if(typeof arrival !== "undefined" && arrival.pausedForCamera){
+    arrival.pausedForCamera = false;
+    if(arrival.active){
+      setArrivalStatus("Reconectando cámara…", "warn");
+      abrirCamaraLlegada().then(function(){
+        setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+      }).catch(function(){
+        programarRecuperacionCamara();
+      });
+    }
+  }
 }
 function capturarCamara(){
   var v = $("camVideo");
@@ -7090,7 +7224,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.5",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v14.6",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7105,6 +7239,7 @@ function showAyudaCard(){
       "«Toma nota de…» · «agrega una tarea…» · «pon un temporizador de 10 minutos»",
       "«Cuánto es 100 dólares en pesos» · «5 millas a kilómetros»",
       "«Modo intérprete» · «traduce esto al inglés» · «genera una imagen de…»",
+      "«Vigila la llegada» · «detén la vigilancia» · «cómo va la vigilancia»",
       "«Modo cocina» · «modo entrevista» · «sal del modo activo»"
     ]
   });
@@ -7301,7 +7436,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v14.5 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.6 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -7342,6 +7477,10 @@ function wireTools(){
     el.checked = can(key);
     el.addEventListener("change", function(){
       cfg.permissions[key] = el.checked; saveCfg(); updateLiveBar();
+      if(key === "camera" && !el.checked && typeof arrival !== "undefined" && arrival.active){
+        detenerLlegada(true);
+        toast("Vigilancia detenida: la cámara está desactivada.", "warn", 5000);
+      }
     });
   }
 
@@ -8100,7 +8239,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v14.5 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v14.6 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -8434,6 +8573,566 @@ window.addEventListener("appinstalled", function(){
   updateInstallUI();
 });
 
+/* ══════════════════════════════════════════════════════════════════════════
+   v14.6 · VIGILANCIA DE LLEGADA
+   Detecta caras en local con MediaPipe (sin subir video). Si pasa el tiempo
+   de ausencia sin ver a nadie, queda esperando; cuando vuelve a ver una
+   persona varias veces seguidas, dice el saludo configurado.
+   ══════════════════════════════════════════════════════════════════════════ */
+var ARRIVAL_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0";
+var ARRIVAL_MODELS = {
+  full: "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Full-Range/resolve/main/blaze_face_full_range.tflite",
+  short: "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite"
+};
+var arrival = {
+  active: false,
+  starting: false,
+  detector: null,
+  range: "",
+  stream: null,
+  lastFaceAt: 0,
+  lastGreetAt: 0,
+  away: false,
+  streak: 0,
+  faceNow: false,
+  timer: null,
+  recoverTimer: null,
+  recoverFails: 0,
+  errAt: 0,
+  userStopped: false,
+  pausedForCamera: false
+};
+
+function arrivalLog(msg){ log("Llegada: " + msg); }
+
+function setArrivalStatus(txt, tone){
+  var s1 = $("arrivalChipStatus");
+  if(s1) s1.textContent = txt;
+  var s2 = $("arrivalConfigStatus");
+  if(s2) s2.textContent = txt;
+  var chip = $("arrivalChip");
+  if(chip && tone) chip.setAttribute("data-tone", tone);
+}
+
+function arrivalChipShow(on){
+  var c = $("arrivalChip");
+  if(c) c.classList.toggle("show", !!on);
+}
+
+function actualizarBotonLlegada(){
+  var b = $("btnArrivalToggle");
+  if(b){
+    b.textContent = arrival.starting ? "Iniciando…" : (arrival.active ? "Detener vigilancia" : "Activar vigilancia");
+    b.disabled = arrival.starting;
+  }
+  updateLiveBar();
+}
+
+function camaraLlegadaViva(){
+  if(!arrival.stream) return false;
+  var t = arrival.stream.getVideoTracks()[0];
+  return !!(t && t.readyState === "live");
+}
+
+function conectarVideosLlegada(){
+  var mirror = false;
+  try{
+    var track = arrival.stream && arrival.stream.getVideoTracks()[0];
+    var ajustes = track && track.getSettings ? track.getSettings() : {};
+    mirror = ajustes && ajustes.facingMode === "user";
+  }catch(e){}
+  ["arrivalVideo", "arrivalConfigVideo"].forEach(function(id){
+    var v = $(id);
+    if(!v) return;
+    try{ v.srcObject = arrival.stream; }catch(e){}
+    v.classList.toggle("mirror", mirror);
+    try{
+      var p = v.play();
+      if(p && p.catch) p.catch(function(){});
+    }catch(e){}
+  });
+}
+
+function cerrarStreamLlegada(){
+  if(arrival.stream){
+    try{ arrival.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+  }
+  arrival.stream = null;
+  ["arrivalVideo", "arrivalConfigVideo"].forEach(function(id){
+    var v = $(id);
+    if(!v) return;
+    try{ v.srcObject = null; }catch(e){}
+    v.classList.remove("mirror");
+  });
+}
+
+async function cargarDetectorLlegada(){
+  var rango = cfg.arrival.range === "short" ? "short" : "full";
+  if(arrival.detector && arrival.range === rango) return arrival.detector;
+  if(arrival.detector){
+    try{ arrival.detector.close(); }catch(e){}
+    arrival.detector = null;
+  }
+  var mod = await import(ARRIVAL_CDN + "/vision_bundle.mjs");
+  if(!mod || !mod.FaceDetector || !mod.FilesetResolver) throw new Error("No pude cargar el detector de caras.");
+  var vision = await mod.FilesetResolver.forVisionTasks(ARRIVAL_CDN + "/wasm");
+  var opciones = {
+    baseOptions: {
+      modelAssetPath: ARRIVAL_MODELS[rango],
+      delegate: "GPU"
+    },
+    runningMode: "VIDEO",
+    minDetectionConfidence: 0.5,
+    minSuppressionThreshold: 0.3
+  };
+  try{
+    arrival.detector = await mod.FaceDetector.createFromOptions(vision, opciones);
+  }catch(e){
+    arrivalLog("GPU no disponible; uso CPU (" + ((e && e.message) || e) + ")");
+    opciones.baseOptions.delegate = "CPU";
+    arrival.detector = await mod.FaceDetector.createFromOptions(vision, opciones);
+  }
+  arrival.range = rango;
+  return arrival.detector;
+}
+
+async function abrirCamaraLlegada(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    throw new Error("Este navegador no permite usar la cámara.");
+  }
+  cerrarStreamLlegada();
+  var base = {
+    width: { ideal: 640 },
+    height: { ideal: 480 },
+    frameRate: { ideal: 12, max: 15 }
+  };
+  var stream = null;
+  var id = cfg.arrival.deviceId;
+  if(id){
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: Object.assign({ deviceId: { exact: id } }, base),
+        audio: false
+      });
+    }catch(e){
+      if(e && (e.name === "OverconstrainedError" || e.name === "NotFoundError")){
+        arrivalLog("La cámara guardada no está disponible; uso la predeterminada.");
+      } else {
+        throw e;
+      }
+    }
+  }
+  if(!stream){
+    stream = await navigator.mediaDevices.getUserMedia({ video: base, audio: false });
+  }
+  arrival.stream = stream;
+  var track = stream.getVideoTracks()[0];
+  if(track){
+    track.addEventListener("ended", function(){
+      if(arrival.active && !arrival.pausedForCamera) programarRecuperacionCamara();
+    });
+    track.onmute = function(){
+      if(arrival.active && !arrival.pausedForCamera) setArrivalStatus("Cámara en pausa…", "warn");
+    };
+    track.onunmute = function(){
+      if(arrival.active && !arrival.pausedForCamera) setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+    };
+  }
+  arrival.recoverFails = 0;
+  conectarVideosLlegada();
+  return stream;
+}
+
+function programarRecuperacionCamara(){
+  if(!arrival.active || arrival.recoverTimer) return;
+  if(arrival.recoverFails >= 8){
+    arrivalLog("La cámara no volvió; detengo la vigilancia.");
+    detenerLlegada(true);
+    toast("La vigilancia se detuvo porque la cámara no volvió.", "warn", 6000);
+    return;
+  }
+  arrival.recoverFails++;
+  setArrivalStatus("Reconectando cámara…", "warn");
+  arrival.recoverTimer = setTimeout(function(){
+    arrival.recoverTimer = null;
+    if(!arrival.active) return;
+    if(document.hidden){ arrival.recoverFails = 0; return; }
+    abrirCamaraLlegada().then(function(){
+      setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+      arrivalLog("Cámara reconectada.");
+    }).catch(function(e){
+      arrivalLog("No pude reconectar la cámara: " + ((e && e.message) || e));
+      programarRecuperacionCamara();
+    });
+  }, 3000);
+}
+
+function minutoLlegada(valor, defecto){
+  var n = Math.round(Number(valor));
+  if(!isFinite(n) || n < 1) n = defecto;
+  if(n > 1440) n = 1440;
+  return n;
+}
+
+function procesarLlegada(){
+  if(!arrival.active || !arrival.detector || arrival.pausedForCamera) return;
+  if(document.hidden) return;
+  var video = $("arrivalVideo");
+  if(!video || !video.videoWidth || video.readyState < 2) return;
+  var res;
+  try{
+    res = arrival.detector.detectForVideo(video, performance.now());
+  }catch(e){
+    var ahoraErr = Date.now();
+    if(ahoraErr - arrival.errAt > 10000){
+      arrival.errAt = ahoraErr;
+      arrivalLog("Fallo de detección: " + ((e && e.message) || e));
+    }
+    return;
+  }
+  var dets = (res && res.detections) ? res.detections : [];
+  var w = video.videoWidth || 640;
+  var h = video.videoHeight || 480;
+  var minArea = cfg.arrival.range === "short" ? 0.01 : 0.005;
+  var hay = false;
+  for(var i=0;i<dets.length;i++){
+    var bb = dets[i] && dets[i].boundingBox;
+    if(!bb) continue;
+    var area = (bb.width * bb.height) / (w * h);
+    var score = (dets[i].categories && dets[i].categories[0]) ? dets[i].categories[0].score : 1;
+    if(area >= minArea && score >= 0.5){ hay = true; break; }
+  }
+  var chip = $("arrivalChip");
+  if(chip) chip.classList.toggle("face", hay);
+  arrival.faceNow = hay;
+
+  var ahora = Date.now();
+  var ausencia = minutoLlegada(cfg.arrival.absenceMin, 10) * 60000;
+  // Si la pestaña estuvo oculta, el equipo se suspendió o la cámara tardó en
+  // volver, la ausencia se mide por tiempo real, no por fotogramas vistos.
+  if(!arrival.away && arrival.lastFaceAt && (ahora - arrival.lastFaceAt) >= ausencia){
+    arrival.away = true;
+    arrivalLog("Pausa larga sin detección; espero la llegada.");
+  }
+  var enSaludo = arrival.lastGreetAt && (ahora - arrival.lastGreetAt < 8000);
+  if(hay){
+    arrival.lastFaceAt = ahora;
+    arrival.streak = Math.min(10, arrival.streak + 1);
+    if(arrival.away && arrival.streak >= 3){
+      arrival.away = false;
+      var espera = minutoLlegada(cfg.arrival.cooldownMin, 10) * 60000;
+      if(ahora - arrival.lastGreetAt >= espera){
+        saludarLlegada();
+      } else {
+        arrivalLog("Llegada detectada; saludo en espera por el intervalo configurado.");
+        setArrivalStatus("Te vi. Vigilando…", "ok");
+      }
+    } else if(!arrival.away && !enSaludo){
+      setArrivalStatus("Vigilando…", "ok");
+    }
+  } else {
+    arrival.streak = 0;
+    if(!arrival.away && ahora - arrival.lastFaceAt >= ausencia){
+      arrival.away = true;
+      arrivalLog("Sin verte durante " + Math.round((ahora - arrival.lastFaceAt) / 60000) + " min; espero la llegada.");
+      setArrivalStatus("Esperando llegada…", "away");
+    }
+  }
+}
+
+function iniciarBucleLlegada(){
+  if(arrival.timer) clearInterval(arrival.timer);
+  arrival.timer = setInterval(procesarLlegada, 700);
+  procesarLlegada();
+}
+
+function decirLlegada(texto){
+  // El saludo de llegada se dice aunque la voz general esté desactivada:
+  // es la razón de ser de la vigilancia. speak() decide de forma síncrona.
+  var auto = cfg.autoSpeak;
+  if(!auto) cfg.autoSpeak = true;
+  var p = decir(texto);
+  if(!auto) cfg.autoSpeak = false;
+  return p;
+}
+
+function saludarLlegada(){
+  if(speaking){
+    // No interrumpo una respuesta en curso; lo reintento en la siguiente cara.
+    arrival.away = true;
+    arrival.streak = 0;
+    return Promise.resolve();
+  }
+  var saludo = String(cfg.arrival.greeting || "").trim() || ("Bienvenido, " + (cfg.trato || "Señor") + ".");
+  arrival.lastGreetAt = Date.now();
+  setArrivalStatus("Saludo enviado. Bienvenido.", "greet");
+  arrivalLog("Saludo de llegada: " + saludo);
+  toast(saludo, "ok", 4200);
+  try{ ensureAudio(); }catch(e){}
+  if(audioCtx && audioCtx.state === "suspended"){
+    toast("Toca la pantalla para habilitar el sonido del saludo.", "warn", 6000);
+  }
+  var p = Promise.resolve().then(function(){ return decirLlegada(saludo); }).catch(function(e){
+    arrivalLog("No pude decir el saludo: " + ((e && e.message) || e));
+  });
+  if(cfg.arrival.autoResume && !micOn){
+    p.then(function(){
+      setTimeout(function(){
+        if(arrival.active && !micOn){
+          try{ enableMic(); }catch(e){}
+        }
+      }, 700);
+    });
+  }
+  setTimeout(function(){
+    if(arrival.active) setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+  }, 8000);
+  return p;
+}
+
+async function iniciarLlegada(auto){
+  if(arrival.active || arrival.starting) return arrival.active;
+  if(!can("camera")){
+    toast("La cámara está desactivada en Herramientas.", "warn");
+    return false;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast("Este navegador no puede vigilar con la cámara.", "warn");
+    return false;
+  }
+  arrival.starting = true;
+  arrival.userStopped = false;
+  arrivalChipShow(true);
+  actualizarBotonLlegada();
+  setArrivalStatus("Cargando detector…", "load");
+  try{ ensureAudio(); }catch(e){}
+  try{
+    await cargarDetectorLlegada();
+    setArrivalStatus("Abriendo cámara…", "load");
+    await abrirCamaraLlegada();
+    arrival.active = true;
+    arrival.starting = false;
+    arrival.pausedForCamera = false;
+    arrival.lastFaceAt = Date.now();
+    arrival.lastGreetAt = 0;
+    arrival.away = false;
+    arrival.streak = 0;
+    arrival.faceNow = false;
+    if(cfg.wakeLock) requestWakeLock();
+    actualizarBotonLlegada();
+    setArrivalStatus("Vigilando…", "ok");
+    iniciarBucleLlegada();
+    log("Llegada: vigilancia activada · " + (cfg.arrival.range === "short" ? "alcance corto" : "alcance largo") + " · cámara " + (cfg.arrival.deviceId ? "elegida" : "predeterminada"));
+    if(!auto) toast("Vigilancia de llegada activa.", "ok", 2600);
+    if(document.hidden) arrivalLog("La pestaña está oculta: el navegador suspenderá la cámara.");
+    return true;
+  }catch(e){
+    arrival.starting = false;
+    arrival.active = false;
+    cerrarStreamLlegada();
+    arrivalChipShow(false);
+    actualizarBotonLlegada();
+    var msg = (e && e.name === "NotAllowedError")
+      ? "Permiso de cámara denegado. Actívalo en Chrome para este sitio."
+      : ((e && e.message) ? e.message : "No pude iniciar la vigilancia.");
+    setArrivalStatus("Error: " + msg, "err");
+    toast(msg, "error", 7500);
+    arrivalLog("Error al iniciar · " + msg);
+    return false;
+  }
+}
+
+function detenerLlegada(silent){
+  arrival.userStopped = true;
+  arrival.active = false;
+  arrival.starting = false;
+  arrival.away = false;
+  arrival.streak = 0;
+  arrival.faceNow = false;
+  arrival.pausedForCamera = false;
+  if(arrival.timer){ clearInterval(arrival.timer); arrival.timer = null; }
+  if(arrival.recoverTimer){ clearTimeout(arrival.recoverTimer); arrival.recoverTimer = null; }
+  cerrarStreamLlegada();
+  var chip = $("arrivalChip");
+  if(chip) chip.classList.remove("face");
+  arrivalChipShow(false);
+  actualizarBotonLlegada();
+  setArrivalStatus("Vigilancia desactivada.", "off");
+  if(!micOn) releaseWakeLock();
+  if(!silent){
+    toast("Vigilancia de llegada detenida.", "warn", 2600);
+    log("Llegada: vigilancia detenida");
+  }
+}
+
+async function refrescarCamarasLlegada(pedirPermiso){
+  var sel = $("setArrivalCam");
+  if(!sel || !navigator.mediaDevices) return;
+  try{
+    if(pedirPermiso && navigator.mediaDevices.getUserMedia){
+      var tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      tmp.getTracks().forEach(function(t){ t.stop(); });
+    }
+    var devs = await navigator.mediaDevices.enumerateDevices();
+    var camaras = devs.filter(function(d){ return d.kind === "videoinput"; });
+    var actual = cfg.arrival.deviceId || "";
+    sel.innerHTML = '<option value="">Cámara predeterminada</option>';
+    camaras.forEach(function(d, i){
+      var op = document.createElement("option");
+      op.value = d.deviceId;
+      op.textContent = d.label || ("Cámara " + (i + 1));
+      sel.appendChild(op);
+    });
+    var existe = camaras.some(function(d){ return d.deviceId === actual; });
+    sel.value = existe ? actual : "";
+    if(actual && !existe){ cfg.arrival.deviceId = ""; saveCfg(); }
+  }catch(e){
+    arrivalLog("No pude listar las cámaras: " + ((e && e.message) || e));
+  }
+}
+
+function initLlegada(){
+  if($("setArrivalAuto")){
+    $("setArrivalAuto").checked = !!cfg.arrival.autoStart;
+    $("setArrivalAuto").addEventListener("change", function(){
+      cfg.arrival.autoStart = this.checked;
+      saveCfg();
+    });
+  }
+  if($("setArrivalResume")){
+    $("setArrivalResume").checked = cfg.arrival.autoResume !== false;
+    $("setArrivalResume").addEventListener("change", function(){
+      cfg.arrival.autoResume = this.checked;
+      saveCfg();
+    });
+  }
+  if($("setArrivalRange")){
+    $("setArrivalRange").value = cfg.arrival.range === "short" ? "short" : "full";
+    $("setArrivalRange").addEventListener("change", function(){
+      cfg.arrival.range = this.value === "short" ? "short" : "full";
+      saveCfg();
+      if(arrival.detector){
+        try{ arrival.detector.close(); }catch(e){}
+        arrival.detector = null;
+        arrival.range = "";
+      }
+      if(arrival.active){
+        setArrivalStatus("Cambiando alcance…", "load");
+        cargarDetectorLlegada().then(function(){
+          setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+        }).catch(function(e){
+          setArrivalStatus("Error: " + ((e && e.message) || e), "err");
+        });
+      }
+    });
+  }
+  function bindMinutos(id, clave, defecto){
+    var el = $(id);
+    if(!el) return;
+    el.value = minutoLlegada(cfg.arrival[clave], defecto);
+    el.addEventListener("change", function(){
+      var v = minutoLlegada(el.value, defecto);
+      el.value = v;
+      cfg.arrival[clave] = v;
+      saveCfg();
+    });
+  }
+  bindMinutos("setArrivalAbsence", "absenceMin", 10);
+  bindMinutos("setArrivalCooldown", "cooldownMin", 10);
+  if($("setArrivalGreeting")){
+    $("setArrivalGreeting").value = cfg.arrival.greeting || "Bienvenido, Señor.";
+    $("setArrivalGreeting").addEventListener("change", function(){
+      var v = String(this.value || "").trim().slice(0, 140);
+      if(!v) v = "Bienvenido, Señor.";
+      this.value = v;
+      cfg.arrival.greeting = v;
+      saveCfg();
+    });
+  }
+  if($("setArrivalCam")){
+    $("setArrivalCam").addEventListener("change", function(){
+      cfg.arrival.deviceId = this.value || "";
+      saveCfg();
+      if(arrival.active){
+        setArrivalStatus("Cambiando cámara…", "load");
+        abrirCamaraLlegada().then(function(){
+          setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+        }).catch(function(e){
+          setArrivalStatus("Error: " + ((e && e.message) || e), "err");
+          programarRecuperacionCamara();
+        });
+      }
+    });
+  }
+  if($("btnArrivalCams")){
+    $("btnArrivalCams").addEventListener("click", function(){
+      refrescarCamarasLlegada(true).then(function(){
+        var n = $("setArrivalCam") ? $("setArrivalCam").options.length - 1 : 0;
+        toast(n > 0 ? ("Cámaras encontradas: " + n + ".") : "No encontré cámaras disponibles.", n > 0 ? "ok" : "warn", 3500);
+      });
+    });
+  }
+  if($("btnArrivalToggle")){
+    $("btnArrivalToggle").addEventListener("click", function(){
+      try{ ensureAudio(); }catch(e){}
+      if(arrival.active) detenerLlegada(false);
+      else iniciarLlegada(false);
+    });
+  }
+  if($("btnArrivalTest")){
+    $("btnArrivalTest").addEventListener("click", function(){
+      try{ ensureAudio(); }catch(e){}
+      var saludo = String(cfg.arrival.greeting || "").trim() || "Bienvenido, Señor.";
+      decirLlegada(saludo);
+    });
+  }
+  if($("btnArrival")){
+    $("btnArrival").addEventListener("click", function(){
+      try{ ensureAudio(); }catch(e){}
+      if(arrival.active) detenerLlegada(false);
+      else iniciarLlegada(false);
+    });
+  }
+  if($("btnArrivalStop")){
+    $("btnArrivalStop").addEventListener("click", function(){
+      detenerLlegada(false);
+    });
+  }
+
+  document.addEventListener("visibilitychange", function(){
+    if(document.visibilityState !== "visible") return;
+    if(!arrival.active) return;
+    if(cfg.wakeLock) requestWakeLock();
+    if(!camaraLlegadaViva()){
+      setArrivalStatus("Reconectando cámara…", "warn");
+      abrirCamaraLlegada().then(function(){
+        setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+      }).catch(function(){
+        programarRecuperacionCamara();
+      });
+    } else {
+      conectarVideosLlegada();
+      setArrivalStatus(arrival.away ? "Esperando llegada…" : "Vigilando…", "ok");
+    }
+  });
+
+  // Un toque en cualquier parte habilita el audio del saludo (política
+  // de reproducción automática de Chrome).
+  document.addEventListener("pointerdown", function(){
+    try{ ensureAudio(); }catch(e){}
+  }, { once: true });
+
+  actualizarBotonLlegada();
+  setArrivalStatus("Vigilancia desactivada.", "off");
+  refrescarCamarasLlegada(false);
+
+  if(cfg.arrival.autoStart && !document.hidden){
+    setTimeout(function(){
+      if(!arrival.active && !arrival.userStopped) iniciarLlegada(true);
+    }, 1600);
+  }
+}
+
 /* ─────────────────────────── ARRANQUE ─────────────────────────── */
 var inited = false;
 function init(){
@@ -8466,6 +9165,7 @@ function init(){
   }
 
   initLock();
+  initLlegada();
   checkReminders();
   setInterval(checkReminders, 20000);
   renderBriefStatus();
@@ -8475,7 +9175,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v14.5 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v14.6 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

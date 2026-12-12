@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.5>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.6>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14.6
+
+- 👁 **Vigilancia de llegada**: nueva pestaña **Llegada**. Viernes abre la cámara y vigila la entrada sin subir video a ningún lado. Si no ve a nadie durante el tiempo de ausencia (10 min por defecto), queda esperando; cuando vuelve a detectar una persona durante varias capturas seguidas, dice **«Bienvenido, Señor.»**.
+- 🧠 **Detección local con MediaPipe**: el detector de caras corre en el dispositivo (WASM/GPU cuando está disponible, CPU como respaldo). La primera vez descarga unos 4.5 MB; después queda en caché.
+- ⚙️ **Configurable**: cámara (con botón «Buscar cámaras»), alcance corto o largo, minutos de ausencia, minutos entre saludos, texto del saludo, reanudar el micrófono después de saludar y activar la vigilancia al abrir Viernes.
+- 🎛 **Control rápido**: botón **👁 Llegada** en la barra en vivo, chip flotante con vista previa y botón para detener, y botón «Probar saludo» en la configuración.
+- 🗣 **Por voz**: «vigila la llegada», «activa la vigilancia», «detén la vigilancia» y «cómo va la vigilancia».
+- 🖥 **Pensado para la Surface Go**: conectada a la corriente, pantalla siempre encendida, Chrome/Edge abierto en esta pestaña y la cámara apuntando a la entrada. Tras reiniciar, toca una vez la pantalla para habilitar el audio del saludo.
+- ⚠️ **Límites honestos**: si la pestaña se oculta, el equipo se suspende o se bloquea la pantalla, el navegador apaga la cámara. El saludo detecta personas, no identidades: también puede saludar a familiares o visitantes.
 
 ## ✨ Lo nuevo en v14.5
 
@@ -111,6 +121,18 @@ El catálogo vive en `muse-skills.json` y se carga aparte; si ese archivo no est
 
 El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es un service worker mínimo que **no cachea nada**: existe para que Chrome permita instalar la app y siempre sirve la versión nueva.
 
+## 🖥 Modo llegada en la Surface Go
+
+1. **Windows**: enchufa la Surface, entra en Configuración → Sistema → Energía y suspensión y pon **«Nunca»** en suspensión y en apagar la pantalla. Desactiva también el bloqueo dinámico si aparece.
+2. **Permiso de cámara**: en Chrome o Edge, abre el candado de la barra de direcciones → Cámara → **Permitir**. Si usas la app instalada, revisa el permiso de la app de Chrome.
+3. **Viernes**: Configuración → **Llegada** → «Buscar cámaras», elige la cámara que mira a la entrada. Para una habitación usa **alcance largo**; para una puerta muy cerca, **corto**.
+4. Ajusta **minutos sin verte** (10 por defecto), **minutos entre saludos** (10) y el **saludo** («Bienvenido, Señor.»). Deja activado «Reanudar el micrófono después de saludar» si quieres poder hablarle al llegar.
+5. Pulsa **Activar vigilancia** y deja la pestaña visible. El chip de la izquierda muestra la vista previa y el estado; la **×** detiene la vigilancia.
+6. Para probar sin esperar 10 minutos, baja «minutos sin verte» a **1**, aléjate de la cámara y vuelve. Después restaura el valor de 10.
+7. Tras reiniciar la Surface, toca una vez la pantalla para que Chrome habilite el audio del saludo.
+
+La detección es **local**: MediaPipe analiza los fotogramas en el dispositivo y el video nunca se envía al Worker ni a Groq. Si la pestaña se oculta, el equipo se suspende o la pantalla se bloquea, el navegador apaga la cámara y la vigilancia se pausa; al volver, intenta reconectarla. El detector reconoce **personas**, no identidades: también puede saludar a familiares o visitantes.
+
 ## 🗣 Comandos que entiende
 
 ### Notas y tareas
@@ -198,6 +220,8 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 | «Traduce esto al inglés» | Traduce una frase |
 | «Modo intérprete» | Traduce en ambos sentidos hasta que salgas |
 | «Pausa» / «continúa» | Pausa o reanuda la conversación |
+| «Vigila la llegada» / «detén la vigilancia» | Activa o apaga la cámara de llegada |
+| «Cómo va la vigilancia» | Dice si está activa, esperando o apagada |
 | «Cancela» / «cállate» / «detente» | Detiene voz y razonamiento al instante |
 | «Termina la sesión» | Apaga el micrófono y cierra el modo voz |
 
@@ -205,11 +229,12 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 
 ## ⚙️ Ajustes
 
-El panel de configuración tiene seis pestañas:
+El panel de configuración tiene siete pestañas:
 
 - **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
+- **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo, cámara, reanudar micrófono y activación automática.
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
 - **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
