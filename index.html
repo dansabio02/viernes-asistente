@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.0</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.1</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -1127,15 +1127,19 @@ function afterSpeech(token){
   if(micOn){ recWant = true; scheduleRestart(280); }
   // Rescato el parcial de una segunda pregunta que se oyó al final de la
   // respuesta y que el dictado aún no había cerrado como final.
-  if(micOn && heardInterim && Date.now() - heardInterimAt < 4000 &&
-     capturableMientrasOcupada(heardInterim)){
-    encolarOida(heardInterim);
-    heardInterim = "";
+  try{
+    if(micOn && heardInterim && Date.now() - heardInterimAt < 4000 &&
+       capturableMientrasOcupada(heardInterim)){
+      encolarOida(heardInterim);
+      heardInterim = "";
+    }
+    // Si mientras hablaba se oyeron más preguntas, se responden ahora en
+    // orden. La pequeña espera deja llegar el final del dictado y evita el
+    // eco de la última sílaba.
+    if(micOn) programarCola(1100);
+  }catch(e){
+    log("Cola de preguntas: " + ((e && e.message) || e));
   }
-  // Si mientras hablaba se oyeron más preguntas, se responden ahora en
-  // orden. La pequeña espera deja llegar el final del dictado y evita el
-  // eco de la última sílaba.
-  if(micOn) programarCola(1100);
 }
 
 function stopSpeaking(silent){
@@ -1362,13 +1366,12 @@ function readSSE(body, onDelta){
 
 <script>
 /* ─────────────────────────── RECONOCIMIENTO DE VOZ ───────────────────────────
-   v15.0 · Escucha de varias preguntas: si el dictado entrega dos frases
-   seguidas, la segunda ya no se pierde mientras Viernes piensa o habla.
-   Se guarda en una cola corta (validando voz cercana y huella) y se
-   responde en orden en cuanto termina la respuesta actual. Se conserva la
-   robustez de v14.9: una frase solo se marca como «oída» si de verdad se
-   atendió, las respuestas cortas valen en el seguimiento, la escucha
-   forzada caduca y la voz tiene límite de tiempo con vigilante. */
+   v15.1 · Escucha de varias preguntas con cola (v15.0) más un vigilante que
+   reinicia el dictado si Chrome lo deja «vivo pero mudo» tras dormir la
+   pantalla o cambiar de red. Se conserva la robustez de v14.9: una frase
+   solo se marca como «oída» si de verdad se atendió, las respuestas cortas
+   valen en el seguimiento, la escucha forzada caduca y la voz tiene límite
+   de tiempo con vigilante. */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var rec = null;
 var recRunning = false;
@@ -1403,6 +1406,7 @@ var COLA_MS = 30000;      // vida máxima de una pregunta oída mientras está o
 var COLA_MAX = 6;         // preguntas guardadas como máximo
 var colaOida = [];        // preguntas llegadas mientras pensaba o hablaba
 var colaTimer = null;
+var recLastEvtAt = Date.now();  // último evento real del dictado (v15.1)
 
 function recInit(){
   if(rec || !SR) return;
@@ -1413,12 +1417,14 @@ function recInit(){
   rec.maxAlternatives = 1;
   rec.onstart = function(){
     recRunning = true;
+    recLastEvtAt = Date.now();
     if(micOn && !estaOcupada()) setState("listening", pushToTalk ? "Te escucho…" : "Escuchando… di «Viernes»");
   };
   rec.onresult = onRecResult;
   rec.onerror = onRecError;
   rec.onend = function(){
     recRunning = false;
+    recLastEvtAt = Date.now();
     if(recWant) scheduleRestart(300);
   };
 }
@@ -1477,6 +1483,36 @@ function scheduleRestart(ms){
     }
   }, espera);
 }
+
+/* Vigilante del dictado (v15.1). Chrome puede quedarse con una sesión
+   «viva» que ya no entrega resultados (ni onend), sobre todo tras dormir
+   la pantalla o cambiar de red. Cada 5 s compruebo que el dictado siga
+   activo; si no lo está, lo reinicio. Si lleva 75 s sin ningún evento y
+   Viernes no está ocupada, reciclo la sesión para que vuelva a oír. */
+var recVigia = setInterval(function(){
+  if(!SR) return;
+  if(!micOn || !recWant || onHold){ recLastEvtAt = Date.now(); return; }
+  if(estaOcupada()){ recLastEvtAt = Date.now(); return; }
+  if(!recRunning){ scheduleRestart(600); return; }
+  if(Date.now() - recLastEvtAt > 75000){
+    recLastEvtAt = Date.now();
+    log("Dictado sin actividad; reciclo la escucha por precaución");
+    try{ rec.abort(); }catch(e){}
+    scheduleRestart(700);
+  }
+}, 5000);
+
+/* Al volver a la pestaña (Surface despierta, cambio de app) reanudo el
+   dictado aunque Chrome lo haya cortado en segundo plano. */
+document.addEventListener("visibilitychange", function(){
+  if(document.hidden) return;
+  recLastEvtAt = Date.now();
+  if(micOn && recWant){
+    recNetFails = 0;
+    recBackoffUntil = 0;
+    scheduleRestart(800);
+  }
+});
 
 /* La escucha forzada («Viernes», micrófono, texto escrito, chips) vence
    sola. Antes quedaba activa para siempre y cualquier frase de fondo se
@@ -1809,6 +1845,7 @@ function disableMic(){
 }
 
 function onRecError(e){
+  recLastEvtAt = Date.now();
   var err = (e && e.error) || "";
   if(err && err !== "aborted" && err !== "no-speech") log("Dictado: " + err);
   if(err === "not-allowed" || err === "service-not-allowed"){
@@ -1846,6 +1883,10 @@ function onRecError(e){
     }
     setState("error", "No encuentro micrófono");
     toast("No se detecta un micrófono disponible.", "error", 6000);
+  } else if(err === "no-speech" || err === "aborted"){
+    // Normalmente onend reinicia; si Chrome no lo dispara, la escucha se
+    // quedaría muda para siempre. Programo el reintento aquí también.
+    if(recWant && micOn) scheduleRestart(450);
   }
 }
 
@@ -1861,6 +1902,7 @@ window.addEventListener("offline", function(){
 });
 
 function onRecResult(e){
+  recLastEvtAt = Date.now();
   recNetFails = 0;
   recBackoffUntil = 0;
   var finalTxt = "", interTxt = "";
@@ -1914,14 +1956,19 @@ function onRecResult(e){
     // son las «varias preguntas» que antes se perdían al estar ocupada.
     var ajeno = (finalTxt.trim() || interTxt.trim());
     var capturada = false;
-    if(finalTxt.trim()){
-      capturada = encolarOida(finalTxt);
-    } else if(interTxt.trim() && capturableMientrasOcupada(interTxt)){
-      // Parcial de una segunda pregunta: lo conservo por si el dictado no
-      // llega a cerrarlo como final antes de que termine la respuesta.
-      heardInterim = interTxt.trim();
-      heardInterimAt = Date.now();
-      capturada = true;
+    try{
+      if(finalTxt.trim()){
+        capturada = encolarOida(finalTxt);
+      } else if(interTxt.trim() && capturableMientrasOcupada(interTxt)){
+        // Parcial de una segunda pregunta: lo conservo por si el dictado no
+        // llega a cerrarlo como final antes de que termine la respuesta.
+        heardInterim = interTxt.trim();
+        heardInterimAt = Date.now();
+        capturada = true;
+      }
+    }catch(e){
+      capturada = false;
+      log("No pude guardar la pregunta en cola: " + ((e && e.message) || e));
     }
     if(!capturada && !speaking && ajeno && ajeno.length >= 3 &&
        cfg.addressedOnly !== false && pareceParaMi(ajeno) === 0 && !esEco(ajeno)){
@@ -7623,7 +7670,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.0",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.1",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7837,7 +7884,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v15.0 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.1 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -8657,7 +8704,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v15.0 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.1 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -10721,7 +10768,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v15.0 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v15.1 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

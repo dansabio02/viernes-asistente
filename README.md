@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.0>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.1>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v15.1
+
+- 🩺 **La escucha se recupera sola**: Chrome a veces deja la sesión de dictado «viva pero muda» (no entrega resultados ni avisa que terminó), sobre todo después de dormir la pantalla o cambiar de red. Un vigilante revisa cada 5 segundos que el dictado siga activo y lo reinicia si no lo está.
+- ♻️ **Sesión reciclada tras 75 segundos sin eventos**: si Viernes no está ocupada y el dictado lleva demasiado tiempo sin dar señales, se cierra y se vuelve a abrir para que vuelva a oír.
+- 👀 **Al volver a la pestaña** (Surface despierta o cambias de app) se reanuda el dictado y se limpia la espera de red, sin tocar nada.
+- 🛟 **Errores `no-speech` y `aborted`**: además de `onend`, se programa un reintento explícito; antes, si Chrome no disparaba `onend`, la escucha podía quedarse muda para siempre.
+- 🧯 **Protección de la cola**: un fallo al guardar o procesar una pregunta ya no puede romper el cierre del turno ni dejar el micrófono atascado.
 
 ## ✨ Lo nuevo en v15.0
 
