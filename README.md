@@ -2,11 +2,18 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.9>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.0>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
 
-## ✨ Lo nuevo en v14.9
+## ✨ Lo nuevo en v15.0
+
+- 🗣 **Escucha varias preguntas seguidas**: si preguntas dos cosas con una pausa breve, la segunda ya no se pierde mientras Viernes piensa o responde. Se guarda en una cola corta y se contesta en orden en cuanto termina la respuesta actual. La cola caduca a los 30 segundos y admite hasta 6 preguntas.
+- 🧠 **Retoma la segunda pregunta aunque tarde**: al terminar de hablar, Viernes rescata también el parcial que el dictado aún no había cerrado como frase final. Antes, ese texto se descartaba y parecía sorda.
+- 🎙 **Menos falsos positivos**: para entrar en la cola, la frase debe parecer dirigida a ella (pregunta u orden) o ser corta, cercana y —si hay huella grabada— de tu voz. La TV y la conversación ajena no llenan la cola.
+- 🔁 **Sigue escuchando tras cada respuesta**: después de contestar, se mantiene la ventana de seguimiento de 12 segundos y el dictado se reinicia solo si Chrome lo corta. «Cancela» sigue borrando la cola y deteniendo todo.
+- 🔬 **Por qué esta vía**: se revisó la Web Speech API de Chrome (`continuous` + resultados intermedios), el reconocimiento local con `processLocally`, y alternativas como Whisper en Groq, Moonshine, Vosk, sherpa-onnx y Silero VAD. Las alternativas locales exigen modelos o WASM y un proceso de compilación; Whisper añadiría un endpoint nuevo al Worker. Para un único `index.html` sin build, la mejor mejora práctica es exprimir el dictado continuo con una cola de turnos y segmentación por silencio (VAD), que es lo que hace esta versión.
+- ⚠️ **Límite honesto**: Chrome puede tardar en cerrar una frase o cortar el dictado por red. La cola lo mitiga, pero la prueba definitiva con micrófono, eco y varias personas debe hacerse en la Surface Go.
 
 - 🎯 **Ya no se queda callada tras oírte**: una frase solo se marca como atendida cuando de verdad se procesa. Antes, una frase descartada (sin «Viernes», voz lejana o conversación ajena) bloqueaba el reintento durante varios segundos.
 - 💬 **Respuestas cortas y seguimiento natural**: después de responder, «sí», «no», «la segunda» o una orden sin repetir «Viernes» se aceptan si la voz viene de cerca. La ventana de seguimiento pasa de 8 a 12 segundos y el descanso tras charla ajena baja de 25 a 12 segundos.
