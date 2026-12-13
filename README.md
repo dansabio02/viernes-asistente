@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.7>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.8>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14.8
+
+- 🗣 **Saludos que no se repiten**: al llegar, Viernes elige una apertura distinta según la hora (madrugada, mañana, tarde o noche), el día, cuánto tiempo llevabas fuera, las tareas pendientes y la próxima cita. Evita repetir las últimas 12 aperturas y nunca repite la inmediata anterior. Se puede desactivar para volver al saludo fijo.
+- ❓ **Pregunta al saludar**: después del saludo pregunta si tienes **alguna orden que darle o algo que preguntarle**. La frase rota entre varias variantes; se puede activar o desactivar por voz o desde Llegada.
+- 👥 **Varias personas a la vez**: el reconocimiento ahora analiza **todos los rostros** de la imagen. Elige como principal al dueño registrado (o a la cara conocida más grande), saluda por su nombre y detecta si llegaste con alguien.
+- 🙋 **Acompañantes**: si hay una persona sin registrar, lo avisa una sola vez y ofrece registrarla («¿Quiere que registre a esa persona? Diga «sí» o «no»»). La confirmación caduca a los 90 segundos para que un «sí» tardío no abra acciones viejas.
+- 🎙 **Registro del acompañante**: di «registra a esta persona» o «se llama Ana» y Viernes captura 3 muestras del rostro desconocido; también hay un botón **Registrar acompañante** en Llegada que captura 5. Solo guarda números, nunca fotos.
+- 🧠 **Más contexto**: reconoce acompañantes ya registrados («Saludos también para Ana») y responde «¿quién está conmigo?» con lo que ve en ese momento.
+- 🧹 **Ajustes nuevos**: casillas para **saludos variados**, **preguntar si quieres dar una orden** y **avisar si hay alguien más**, con comandos de voz equivalentes.
 
 ## ✨ Lo nuevo en v14.7
 
@@ -137,13 +147,14 @@ El `manifest.webmanifest` declara los íconos y el modo `standalone`. `sw.js` es
 1. **Windows**: enchufa la Surface, entra en Configuración → Sistema → Energía y suspensión y pon **«Nunca»** en suspensión y en apagar la pantalla. Desactiva también el bloqueo dinámico si aparece.
 2. **Permiso de cámara**: en Chrome o Edge, abre el candado de la barra de direcciones → Cámara → **Permitir**. Si usas la app instalada, revisa el permiso de la app de Chrome.
 3. **Viernes**: Configuración → **Llegada** → «Buscar cámaras», elige la cámara que mira a la entrada. Para una habitación usa **alcance largo**; para una puerta muy cerca, **corto**.
-4. Ajusta **minutos sin verte** (10 por defecto), **minutos entre saludos** (10) y el **saludo** («Bienvenido, Señor.»). Deja activado «Reanudar el micrófono después de saludar» si quieres poder hablarle al llegar.
-5. **Personas reconocidas**: en esa misma pestaña pulsa **Registrar persona**, escribe el nombre y la relación (opcional), mira de frente y captura 5 muestras. Repite para cada persona. Ajusta el **saludo si reconoce** con `{nombre}` («Bienvenido, {nombre}.») y, si quieres, activa «Saludar solo a personas registradas».
-6. Pulsa **Activar vigilancia** y deja la pestaña visible. El chip de la izquierda muestra la vista previa y el estado; la **×** detiene la vigilancia. Con personas registradas, el chip muestra «Vigilando · Nombre» cuando la reconoce.
-7. Para probar sin esperar 10 minutos, baja «minutos sin verte» a **1**, aléjate de la cámara y vuelve. Después restaura el valor de 10.
-8. Tras reiniciar la Surface, toca una vez la pantalla para que Chrome habilite el audio del saludo.
+4. Ajusta **minutos sin verte** (10 por defecto), **minutos entre saludos** (10), el **saludo** («Bienvenido, Señor.») y el **saludo si reconoce** («Bienvenido, {nombre}.»). Deja activadas las casillas **Saludos variados e inteligentes** y **Preguntar si quiero dar una orden o hacer una pregunta**, y «Reanudar el micrófono después de saludar» si quieres poder hablarle al llegar.
+5. **Personas reconocidas**: en esa misma pestaña pulsa **Registrar persona**, escribe el nombre y la relación (opcional), mira de frente y captura 5 muestras. Repite para cada persona. Si quieres que solo salude a quienes registraste, activa «Saludar solo a personas registradas».
+6. **Acompañantes**: deja activada «Avisar si hay alguien más y ofrecer registrarlo». Cuando llegues con otra persona, Viernes lo dirá y preguntará si quieres registrarla; responde «sí» o di «registra a esta persona» / «se llama Ana». También puedes pulsar **Registrar acompañante** para capturar su rostro con nombre.
+7. Pulsa **Activar vigilancia** y deja la pestaña visible. El chip de la izquierda muestra la vista previa y el estado; la **×** detiene la vigilancia. Con personas registradas, el chip muestra «Vigilando · Nombre» y, si hay acompañantes, los añade.
+8. Para probar sin esperar 10 minutos, baja «minutos sin verte» a **1**, aléjate de la cámara y vuelve. Después restaura el valor de 10.
+9. Tras reiniciar la Surface, toca una vez la pantalla para que Chrome habilite el audio del saludo.
 
-La detección es **local**: MediaPipe detecta que hay una cara y face-api calcula la huella numérica en el dispositivo; el video y los rostros nunca se envían al Worker ni a Groq. Si la pestaña se oculta, el equipo se suspende o la pantalla se bloquea, el navegador apaga la cámara y la vigilancia se pausa; al volver, intenta reconectarla. Si no reconoces a alguien, borra su registro o desactiva el reconocimiento; el saludo genérico sigue funcionando para cualquier persona.
+La detección es **local**: MediaPipe detecta que hay caras y face-api calcula la huella numérica de cada rostro en el dispositivo; el video y los rostros nunca se envían al Worker ni a Groq. Si la pestaña se oculta, el equipo se suspende o la pantalla se bloquea, el navegador apaga la cámara y la vigilancia se pausa; al volver, intenta reconectarla. Si no reconoces a alguien, borra su registro o desactiva el reconocimiento; el saludo genérico sigue funcionando para cualquier persona, y los saludos variados cambian según la hora y el contexto sin salir a la nube.
 
 ## 🗣 Comandos que entiende
 
@@ -240,6 +251,11 @@ La detección es **local**: MediaPipe detecta que hay una cara y face-api calcul
 | «Pausa» / «continúa» | Pausa o reanuda la conversación |
 | «Vigila la llegada» / «detén la vigilancia» | Activa o apaga la cámara de llegada |
 | «Cómo va la vigilancia» | Dice si está activa, esperando o apagada |
+| «¿Quién está conmigo?» / «¿hay alguien más?» | Dice si ve acompañantes conocidos o sin registrar |
+| «Registra a esta persona» / «se llama Ana» | Captura y registra al acompañante desconocido |
+| «Activa/desactiva los saludos variados» | Cambia entre saludo contextual y saludo fijo |
+| «No me preguntes por órdenes» / «pregúntame si tengo una orden» | Controla la pregunta al saludar |
+| «No avises si hay alguien más» / «avisa si hay alguien más» | Controla el aviso de acompañantes |
 | «Cancela» / «cállate» / «detente» | Detiene voz y razonamiento al instante |
 | «Termina la sesión» | Apaga el micrófono y cierra el modo voz |
 
@@ -252,7 +268,7 @@ El panel de configuración tiene siete pestañas:
 - **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
 - **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
-- **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar, probar, borrar, exigencia y margen).
+- **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
 - **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
@@ -278,6 +294,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
 - El **reconocimiento facial** corre en tu dispositivo con face-api.js. Se guarda solo un descriptor numérico de 128 valores por persona en `localStorage` (`viernes_rostros_v1`); **no se guardan fotos ni video** y los rostros nunca se envían al Worker ni a Groq. Puedes borrar a una persona o todos los rostros desde Llegada.
+- Los **saludos de llegada** se generan en el dispositivo con la hora, el día, la agenda y las tareas; las últimas 12 aperturas se guardan en `viernes_saludos_v1` solo para no repetirlas. La pregunta de orden y el aviso de acompañantes no llaman a la nube. La confirmación pendiente caduca a los 90 segundos.
 - El **análisis visual** envía una foto a Groq solo cuando tú lo pides (botón «Analizar lo que ve ahora», «qué ves» o cámara). La foto se reduce antes de enviarse y no se guarda. El prompt prohíbe identificar personas por nombre; la identidad se resuelve aparte, en local.
 - Puedes exportar tu perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
 
@@ -316,7 +333,8 @@ El micrófono necesita **HTTPS** o **localhost**:
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
 - El modelo de visión `qwen/qwen3.8-27b` depende de tu cuenta de Groq; si falla o vacías el campo, Viernes lee el texto con OCR local y no envía imágenes.
 - El análisis visual es por foto, no video continuo: cada captura tarda alrededor de un segundo y consume tokens de Groq.
-- El reconocimiento facial necesita luz razonable y el rostro a partir de ~100 px; puede confundir gemelos o parecidos. La primera vez descarga ≈8.4 MB (librería y modelos) y el registro se hace por persona en ese dispositivo. Un rostro es un dato biométrico: registra solo a quienes den su consentimiento y borra el registro si deja de ser necesario.
+- El reconocimiento facial necesita luz razonable y el rostro a partir de ~100 px; puede confundir gemelos o parecidos. Con varias personas funciona mejor si están separadas y de frente; si el acompañante está de perfil o muy lejos, puede no detectarlo. La primera vez descarga ≈8.4 MB (librería y modelos) y el registro se hace por persona en ese dispositivo. Un rostro es un dato biométrico: registra solo a quienes den su consentimiento y borra el registro si deja de ser necesario.
+- El aviso de acompañante se repite como máximo cada 90 segundos y la confirmación «sí/no» caduca en 90 segundos; si llega tarde, no se ejecuta ninguna acción vieja. Los saludos variados solo cambian la forma de saludar, no la identidad de quien llega.
 - La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
 - La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
@@ -354,6 +372,9 @@ viernes-asistente/
 | No reconoce a una persona registrada | Poca luz, ángulo, distancia o umbral exigente | Baja la exigencia a 0.55–0.60, mira de frente a ~1 m y repite el registro |
 | Confunde a dos personas parecidas | Margen entre personas demasiado bajo | Sube el margen a 0.08–0.10 y registra de nuevo con más luz |
 | No saluda por nombre | Reconocimiento desactivado, sin personas o «solo registrados» activo | Revisa Llegada → Personas reconocidas y el saludo con `{nombre}` |
+| No menciona al acompañante | Aviso desactivado, rostro de perfil o fuera del encuadre | Activa «Avisar si hay alguien más» y pide a la otra persona que se acerque y mire de frente |
+| No pregunta por órdenes al saludar | Casilla o comando desactivado | Activa «Preguntar si quiero dar una orden» o di «pregúntame si tengo una orden» |
+| Repite el mismo saludo | Saludos variados desactivados o pocas variantes en ese tramo horario | Activa «Saludos variados e inteligentes»; hay 4–5 aperturas por tramo y se evitan las últimas 12 |
 | El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |
 | No aparece «Instalar app» | El navegador no la considera instalable todavía | Abre el menú ⋮ → «Instalar aplicación»; en iPhone usa Compartir → «Añadir a pantalla de inicio» |
 
