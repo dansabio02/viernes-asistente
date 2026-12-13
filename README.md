@@ -2,9 +2,20 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.8>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=14.9>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v14.9
+
+- 🎯 **Ya no se queda callada tras oírte**: una frase solo se marca como atendida cuando de verdad se procesa. Antes, una frase descartada (sin «Viernes», voz lejana o conversación ajena) bloqueaba el reintento durante varios segundos.
+- 💬 **Respuestas cortas y seguimiento natural**: después de responder, «sí», «no», «la segunda» o una orden sin repetir «Viernes» se aceptan si la voz viene de cerca. La ventana de seguimiento pasa de 8 a 12 segundos y el descanso tras charla ajena baja de 25 a 12 segundos.
+- ✅ **Confirmaciones que no se tragan órdenes**: solo un «sí» o un «no» resuelve una confirmación pendiente; cualquier otra orden sigue su curso normal. Un «sí» dicho mientras Viernes termina de hablar también se atiende.
+- 🎙 **Escucha forzada con caducidad**: activar el micrófono, decir «Viernes» o usar el teclado abre una ventana breve; ya no queda el modo «te escucho» activo para siempre.
+- ⏱ **Voz a prueba de cuelgues**: la descarga de voz tiene límite de 15 segundos y un vigilante cierra el turno si la reproducción deja de avanzar. Así `speaking` no se queda pegado y el micrófono vuelve solo.
+- 🧹 **Sin dobles respuestas**: se descartan los finales del dictado que repiten la misma frase ya procesada (parcial + final), y las interrupciones que llegan justo cuando termina la voz no se pierden.
+- 👂 **Interrupciones más fiables**: una frase final con «Viernes» o una orden clara ya no se descarta porque el VAD llegue tarde; la huella de voz sin muestras suficientes cuenta como «no concluyente», no como rechazo.
+- 🩺 **Menos estados atascados**: la voz del sistema y las peticiones de audio tienen respaldo, y un fallo de reproducción devuelve a Viernes a «Te escucho» en lugar de dejarla ocupada.
 
 ## ✨ Lo nuevo en v14.8
 
