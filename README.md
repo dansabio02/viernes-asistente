@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.1>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.2>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v15.2
+
+- 🤝 **Ventana de gracia tras responder**: durante los primeros 7 segundos después de contestar se acepta cualquier frase cercana aunque no empiece por palabra interrogativa («la segunda», «eso no es»). Antes se descartaba y se cerraba el seguimiento.
+- 🔧 **Frases de reparación**: «repite», «no entendí», «más despacio», «no es eso», «explícame mejor», «¿cómo?», «estás segura»… cuentan como dirigidas a Viernes sin repetir la palabra clave.
+- 🧱 **No cierra el seguimiento por una sola frase ambigua**: hacen falta tres frases ambiguas seguidas para volver a exigir «Viernes»; una frase suelta ya no la deja sorda.
+- 🎙 **Rechazo por cambio de voz solo con huella activa**: el filtro de parecido entre voces ya no se aplica si la huella de voz está desactivada (por defecto), que era una causa frecuente de rechazos.
+- ⏳ **Preguntas sin cortar**: los parciales esperan 1,6 s antes de darse por cerrados y el silencio mínimo sube a 1,1 s en frases largas; las respuestas cortas siguen siendo rápidas.
+- 🔊 **Menos bloqueos por eco**: el margen tras hablar baja de 250 a 180 ms y el bloqueo por «ya lo dije» solo aplica a frases largas, nunca a «sí»/«no».
+- 👂 **Interrupción y reinicio más sensibles**: se captura la proximidad con un umbral más bajo mientras Viernes habla y el dictado se reinicia antes al terminar la voz.
 
 ## ✨ Lo nuevo en v15.1
 

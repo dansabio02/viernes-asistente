@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.1</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.2</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -1124,7 +1124,7 @@ function afterSpeech(token){
     recPause();
   }
   setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Lista");
-  if(micOn){ recWant = true; scheduleRestart(280); }
+  if(micOn){ recWant = true; scheduleRestart(180); }
   // Rescato el parcial de una segunda pregunta que se oyó al final de la
   // respuesta y que el dictado aún no había cerrado como final.
   try{
@@ -1366,12 +1366,13 @@ function readSSE(body, onDelta){
 
 <script>
 /* ─────────────────────────── RECONOCIMIENTO DE VOZ ───────────────────────────
-   v15.1 · Escucha de varias preguntas con cola (v15.0) más un vigilante que
-   reinicia el dictado si Chrome lo deja «vivo pero mudo» tras dormir la
-   pantalla o cambiar de red. Se conserva la robustez de v14.9: una frase
-   solo se marca como «oída» si de verdad se atendió, las respuestas cortas
-   valen en el seguimiento, la escucha forzada caduca y la voz tiene límite
-   de tiempo con vigilante. */
+   v15.2 · Escucha más tolerante: ventana de gracia tras responder (acepta
+   voz cercana aunque no sea pregunta), frases de reparación («repite», «no
+   entendí», «más despacio»…), no cerrar el seguimiento por una sola frase
+   ambigua, rechazo por cambio de voz solo con huella activa, commits de
+   parciales más pacientes, margen de eco más corto y captura de proximidad
+   más sensible durante la voz. Se conserva la cola de preguntas (v15.0) y
+   el vigilante del dictado (v15.1). */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var rec = null;
 var recRunning = false;
@@ -1402,6 +1403,8 @@ var turnProfile = null;   // voz que dijo «Viernes» en el turno actual
 var turnProfileAt = 0;
 var FOLLOWUP_MS = 12000;  // ventana para seguir sin repetir «Viernes»
 var REST_MS = 12000;      // descanso tras oír una conversación ajena
+var graceUntil = 0;       // margen tras responder: acepto voz cercana aunque no sea pregunta
+var ambiguasSeguidas = 0; // frases ambiguas seguidas antes de cerrar el seguimiento
 var COLA_MS = 30000;      // vida máxima de una pregunta oída mientras está ocupada
 var COLA_MAX = 6;         // preguntas guardadas como máximo
 var colaOida = [];        // preguntas llegadas mientras pensaba o hablaba
@@ -1560,6 +1563,9 @@ function esReanudar(texto){
 function esEco(texto){
   var n = norm(texto);
   if(!n || n.length < 4) return false;
+  // Un «sí»/«no» suelto nunca es eco cuando Viernes ya terminó de hablar:
+  // es una respuesta del usuario a una confirmación o a una pregunta.
+  if(!speaking && esSiNoTexto(n)) return false;
   // Solo puede ser eco de algo que acabo de decir. Un texto viejo (por
   // ejemplo, una respuesta anterior que mencionaba «cancela») no debe
   // bloquear una orden nueva del usuario.
@@ -1584,6 +1590,10 @@ function pareceParaMi(texto){
 
   // La palabra clave manda siempre.
   if(/\b(viernes|vienes|biernes|birnes|virnes|vierne|viernez)\b/.test(n)) return 2;
+
+  // Frases de reparación: piden repetir, aclarar o corregir. Son claramente
+  // para el asistente aunque no empiecen por palabra interrogativa.
+  if(np <= 12 && /\b(repite|repiteme|repitelo|repitemelo|otra vez|de nuevo|no entendi|no te entendi|no te escuche|no escuche|no oi|no te oi|mas despacio|habla mas despacio|mas alto|no es eso|eso no es|no era eso|como dices|que dijiste|que dices|explicame mejor|explicamelo mejor|me lo explicas|a que te refieres|no me quedo claro|no entendi nada|estas segura|estas seguro)\b/.test(n)) return 2;
 
   // Un monólogo largo casi nunca va dirigido al asistente.
   if(np > 35) return 0;
@@ -1613,6 +1623,9 @@ function abrirSeguimiento(){
   if(Date.now() < ignoreRestUntil) return;
   var ms = (cfg.addressedOnly === false) ? 25000 : FOLLOWUP_MS;
   convUntil = Math.max(convUntil, Date.now() + ms);
+  // Margen de gracia: justo después de responder, una frase cercana se
+  // acepta aunque no tenga forma de pregunta («la segunda», «eso no es»).
+  graceUntil = Math.max(graceUntil, Date.now() + 7000);
 }
 
 /* ── PREGUNTAS EN COLA ────────────────────────────────────────────────
@@ -1987,7 +2000,9 @@ function onRecResult(e){
     setHeard(parcial);
     clearTimeout(interimTimer);
     var snapshot = parcial;
-    interimTimer = setTimeout(function(){ commitHeard(snapshot); }, 1200);
+    // v15.2: espero algo más antes de dar por cerrada una frase que solo
+    // llegó como parcial, para no responder a una pregunta truncada.
+    interimTimer = setTimeout(function(){ commitHeard(snapshot); }, 1600);
   }
 }
 
@@ -2045,11 +2060,16 @@ function commitHeard(text){
   if(!key) return;
   var now = Date.now();
   // Un margen mínimo contra el eco del altavoz; antes eran 800 ms y se
-  // perdían las respuestas rápidas del usuario.
-  if(now - lastSpeakEnd < 250) return;
+  // perdían las respuestas rápidas del usuario. En v15.2 lo bajo a 180 ms.
+  if(now - lastSpeakEnd < 180) return;
   if(key === lastHeardKey && now - lastHeardAt < 2500) return;
   if(lastHeardKey && now - lastHeardAt < 6000 && mismoDicho(key, lastHeardKey)) return;
-  if(lastSpokenKey && key.length >= 4 && now - lastSpeakEnd < 8000 && lastSpokenKey.indexOf(key) >= 0) return;
+  // El bloqueo por «ya lo dije» solo aplica a frases largas y nunca a un
+  // «sí»/«no»: una respuesta corta puede coincidir con la respuesta anterior.
+  var keyPalabras = key.split(" ").filter(Boolean).length;
+  if(lastSpokenKey && keyPalabras >= 4 && key.length >= 16 &&
+     now - lastSpeakEnd < 8000 && !esSiNoTexto(key) &&
+     lastSpokenKey.indexOf(key) >= 0) return;
   heardInterim = "";
   setHeard(t);
   // Solo se marca como «oído» si la frase se atendió de verdad. Antes se
@@ -2321,9 +2341,9 @@ function loopVAD(){
   if(voz) vad.voiceAt = now;
 
   // Forma del espectro de la frase en curso (huella de voz). Durante la voz
-  // de Viernes solo capturamos si el nivel supera claramente el eco: así la
-  // TV no se cuela como si fuera el usuario.
-  var capturar = voz && (!speaking || vad.level > Math.max(0.18, vad.thr * 1.45));
+  // de Viernes capturo con un umbral algo más bajo (v15.2) para no perder
+  // la interrupción del usuario; la cancelación de eco sigue activa.
+  var capturar = voz && (!speaking || vad.level > Math.max(0.13, vad.thr * 1.2));
   if(capturar){
     if(now - (vad.utt.last || 0) > 700) vad.utt = { frames:[], last:now, peak:0 };
     vad.utt.last = now;
@@ -2361,8 +2381,11 @@ function loopVAD(){
   // dictado, que sí entiende palabras y distingue la voz.
   vad.thinkMs = Math.max(0, vad.thinkMs - 24);
 
-  // Fin de turno rápido: hay texto parcial y ya hay silencio.
-  var silencioMin = heardInterim && heardInterim.split(" ").length >= 3 ? 700 : 950;
+  // Fin de turno rápido: hay texto parcial y ya hay silencio. Las frases
+  // largas esperan un poco más para no cortar una pregunta a media idea;
+  // las respuestas cortas («sí», «la segunda») siguen siendo rápidas.
+  var palabrasParcial = heardInterim ? heardInterim.split(" ").filter(Boolean).length : 0;
+  var silencioMin = palabrasParcial >= 3 ? 1100 : 850;
   if(micOn && !speaking && heardInterim && !voz &&
      now - Math.max(vad.voiceAt, heardInterimAt) > silencioMin && now - lastCommitAt > 900){
     commitHeard(heardInterim);
@@ -7670,7 +7693,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.1",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.2",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7884,7 +7907,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v15.1 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.2 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -8551,6 +8574,8 @@ function onUtterance(texto){
   var respuestaCorta = palabrasOida > 0 && palabrasOida <= 8;
 
   var permitido;
+  var cercana = vozCercaDeMi();
+  var enGracia = ahora < graceUntil;
   if(explicito){
     permitido = true;
   } else if(cfg.strictWake){
@@ -8558,28 +8583,43 @@ function onUtterance(texto){
   } else if(cfg.permisivo){
     permitido = true;
   } else if(selectivo){
-    // Seguimiento: se aceptan frases dirigidas a ella y también respuestas
-    // cortas («sí», «no», «la segunda») si la voz viene de cerca. Antes se
-    // descartaban y Viernes parecía sorda justo después de responder.
+    // Seguimiento: se aceptan frases dirigidas a ella, respuestas cortas
+    // («sí», «no», «la segunda») y, en la ventana de gracia tras responder,
+    // cualquier frase cercana aunque no empiece por palabra interrogativa.
     permitido = enSeguimiento && !enDescanso &&
-      (dirigida >= 1 || (respuestaCorta && vozCercaDeMi()));
+      (dirigida >= 1 || (cercana && (respuestaCorta || enGracia)));
   } else {
     permitido = enSeguimiento;
   }
 
   if(!permitido){
     if(!explicito && (dirigida === 0 || enDescanso)){
-      // Era charla entre otras personas: cierro la ventana y solo «Viernes»
-      // vuelve a activarme. Esto evita que se meta en la conversación.
-      convUntil = 0;
-      ignoreRestUntil = ahora + REST_MS;
-      log("Ignorado: hablan entre ellos, no conmigo");
+      // Era charla entre otras personas. v15.2: una sola frase ambigua
+      // cercana ya no cierra el seguimiento; hacen falta varias seguidas.
+      if(enSeguimiento && !enDescanso && cercana && !cfg.strictWake){
+        ambiguasSeguidas++;
+        if(ambiguasSeguidas >= 3){
+          convUntil = 0;
+          ignoreRestUntil = ahora + REST_MS;
+          ambiguasSeguidas = 0;
+          log("Ignorado: varias frases ambiguas seguidas, cierro el seguimiento");
+        } else {
+          log("Ignorado: frase ambigua cerca; mantengo el seguimiento");
+        }
+      } else {
+        convUntil = 0;
+        ignoreRestUntil = ahora + REST_MS;
+        ambiguasSeguidas = 0;
+        log("Ignorado: hablan entre ellos, no conmigo");
+      }
     } else {
       log(cfg.strictWake ? "Sin palabra clave (modo estricto); ignoro el audio" : "Sin activación; ignoro el audio");
     }
     setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
     return false;
   }
+
+  ambiguasSeguidas = 0;
 
   if(explicito){
     ignoreRestUntil = 0;
@@ -8606,14 +8646,15 @@ function onUtterance(texto){
         return false;
       }
     }
-    // Cambio de voz: si la frase es ambigua y no se parece a quien dijo
-    // «Viernes», la tomo como otra persona y cierro el seguimiento.
-    if(selectivo && dirigida < 2 && turnProfile && ahora - turnProfileAt < 90000 && vad.active){
+    // Cambio de voz: solo lo aplico si hay una huella de voz real activa.
+    // Con el filtro desactivado (por defecto) no rechazo por parecido, que
+    // era una causa frecuente de que Viernes se quedara sorda.
+    if(cfg.voiceGate && cfg.voiceProfile && selectivo && dirigida < 2 &&
+       turnProfile && ahora - turnProfileAt < 90000 && vad.active){
       var perfilAhora = perfilDeTurno();
-      if(perfilAhora && similitudPerfil(perfilAhora, turnProfile) < 0.6){
+      if(perfilAhora && similitudPerfil(perfilAhora, turnProfile) < 0.5){
         log("Ignorado: otra voz distinta a la que me habló");
-        convUntil = 0;
-        ignoreRestUntil = ahora + REST_MS;
+        // No cierro el seguimiento por una sola frase; solo ignoro esta.
         setState(micOn ? "listening" : "idle", "Di «Viernes» para activarme");
         return false;
       }
@@ -8704,7 +8745,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v15.1 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.2 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
@@ -10768,7 +10809,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v15.1 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v15.2 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
