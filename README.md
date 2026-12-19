@@ -2,9 +2,18 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.2>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.3>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v15.3
+
+- 🎙 **Whisper large v3 turbo (Groq)**: nuevo motor de reconocimiento de voz. Graba cada frase con el micrófono del VAD y la transcribe en Groq, que entiende mucho mejor el español con ruido que el dictado de Chrome. Se elige en **Ajustes → Interacción → Reconocimiento de voz**: Automático (recomendado), Whisper o Chrome.
+- 🔁 **Respaldo automático a Chrome**: si el Worker todavía no tiene `/stt`, falla la red o Groq no responde, Viernes cambia sola al dictado de Chrome. Si elegiste Whisper explícitamente, te avisa una vez.
+- ✂️ **Segmentos por voz**: 350 ms de pre-roll, cierre a los 650 ms de silencio, corte forzado a 18 s y cola secuencial de hasta 6 clips. Mientras Viernes habla solo graba si detecta voz clara sostenida unos 150 ms, para interrumpir sin tragarse su propio eco.
+- 🧠 **Mismo criterio de conversación**: las frases de Whisper pasan por cancelación, pausa, confirmación, interrupción, cola de preguntas, escucha selectiva, huella de voz y palabra clave.
+- 🔌 **Requiere actualizar el Worker**: añade `POST /stt` en `proxy-worker.js`. Hay que pegar el archivo completo en Cloudflare y pulsar **Deploy**; no se despliega solo.
+- 💰 **Coste y privacidad**: con el micrófono activo, el audio de cada frase se envía al Worker y a Groq solo para transcribirlo; cuesta ~$0.04 por hora de audio, con mínimo de 10 s por petición. La clave de Groq sigue viviendo solo en el Worker. El dictado de Chrome, cuando se usa, también envía el audio a los servidores de Google.
 
 ## ✨ Lo nuevo en v15.2
 
@@ -135,7 +144,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 
 ## 🎤 Cómo se usa
 
-1. Abre la página en **Chrome o Edge** (son los que tienen reconocimiento de voz).
+1. Abre la página en **Chrome o Edge** (recomendados; con Whisper también funciona en otros navegadores compatibles con MediaRecorder).
 2. Permite el **micrófono** una sola vez.
 3. Toca el **orbe** para activar la escucha.
 4. Di **«VIERNES, ¿qué hora es?»** y escucha la respuesta.
@@ -150,7 +159,7 @@ Después de cada respuesta tienes unos segundos para seguir hablando sin repetir
 - **Huella de voz** (Ajustes → Herramientas → Escucha del micrófono → «Grabar mi voz»): grabas 6 segundos con tu voz normal y Viernes aprende la forma de tu espectro. La TV y voces parecidas dejan de activar turnos.
 - **Modo estricto**: pide «Viernes» en cada turno. Es la opción más segura si la TV habla mucho.
 - «Cancela» y la palabra clave **siempre** funcionan, con huella o sin ella; «cancela» corta incluso mientras habla o piensa.
-- Todo el análisis ocurre en tu teléfono; no se guarda ni se envía audio.
+- El análisis de proximidad y la huella de voz ocurren en tu teléfono; no se guarda audio. Con **Whisper** activo, el audio de cada frase se envía al Worker y a Groq solo para transcribirlo (ver **Privacidad y datos**).
 
 ## 📚 Biblioteca de habilidades Muse
 
@@ -303,7 +312,7 @@ El panel de configuración tiene siete pestañas:
 
 - **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
 - **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
-- **Interacción** — idioma del dictado, manos libres, modo permisivo, frase de acceso y notificaciones.
+- **Interacción** — idioma del dictado, **reconocimiento de voz (Automático / Whisper / Chrome)**, manos libres, modo permisivo, frase de acceso y notificaciones.
 - **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
 - **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
@@ -322,6 +331,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 ## 🔒 Privacidad y datos
 
 - La clave de Groq vive **solo en el Worker**, nunca en la página.
+- Con el **micrófono activo y Whisper seleccionado** (o en Automático), el audio de cada frase se envía al Worker y a Groq únicamente para transcribirlo; Groq lo procesa y no se guarda en tu navegador ni en el Worker. El coste aproximado es de ~$0.04 por hora de audio (mínimo 10 s por petición). Si cambias a **Dictado de Chrome**, el audio lo procesa el servicio de voz de Google. El VAD, la huella de voz y la detección de proximidad siguen siendo locales.
 - La conversación se envía a Groq para generar la respuesta; la voz Edge se genera en el Worker. La consolidación del perfil reutiliza ese mismo cerebro unas pocas veces por sesión.
 - Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
@@ -336,11 +346,11 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 
 ## 🚀 Puesta en marcha
 
-### 1. Worker proxy (Groq + voz)
+### 1. Worker proxy (Groq + voz + Whisper)
 
 1. Crea una cuenta gratis en [dash.cloudflare.com](https://dash.cloudflare.com).
 2. **Workers & Pages → Create → Create Worker**.
-3. Pega el contenido de `proxy-worker.js`.
+3. Pega el contenido completo de `proxy-worker.js`.
 4. En *Variables* añade el secreto `GROQ_API_KEY` con tu clave de [console.groq.com/keys](https://console.groq.com/keys).
 5. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`).
 6. Pon esa URL en `config.js`:
@@ -348,6 +358,8 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 ```js
 window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
 ```
+
+> **Importante (v15.3):** si ya tenías el Worker desplegado, vuelve a pegar el `proxy-worker.js` actualizado y pulsa **Deploy** para habilitar `POST /stt` (Whisper). Mientras no lo hagas, la app usa el dictado de Chrome automáticamente; en **Ajustes → Pruebas** el diagnóstico de `/ping` te dice si el Worker ya anuncia `Whisper /stt disponible`.
 
 El Worker solo acepta peticiones desde los orígenes permitidos (GitHub Pages y localhost).
 
@@ -364,7 +376,8 @@ El micrófono necesita **HTTPS** o **localhost**:
 
 ## ⚠️ Limitaciones
 
-- Solo **Chrome y Edge** tienen reconocimiento de voz; en otros navegadores funciona el texto.
+- **Chrome y Edge** son los navegadores recomendados; sin Whisper solo ellos tienen dictado por voz y en otros navegadores funciona el texto.
+- **Whisper necesita conexión y el Worker actualizado** con `POST /stt`. Si falla, Viernes cae al dictado de Chrome; el audio de cada frase se sube a Groq y se factura ~$0.04 por hora (mínimo 10 s por petición). El primer uso tras cambiar de motor puede tardar un poco más mientras se abre el micrófono.
 - La pestaña debe estar abierta; si el sistema la suspende, la escucha se pausa.
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
 - El modelo de visión `qwen/qwen3.8-27b` depende de tu cuenta de Groq; si falla o vacías el campo, Viernes lee el texto con OCR local y no envía imágenes.
@@ -403,6 +416,7 @@ viernes-asistente/
 | `403 Origen no autorizado` | El Worker no permite ese dominio | Añade el origen en `proxy-worker.js` |
 | El micrófono pide permiso cada vez | Abriste `file://` o cambiaste de puerto | Usa `localhost` o HTTPS y el mismo origen |
 | Dice que el dictado se cortó | El servicio de voz de Chrome falló un momento | Sigue reintentando solo; si es constante, escribe con el teclado o revisa la conexión |
+| Whisper no parece usarse y cae a Chrome | El Worker desplegado aún no tiene `/stt` o falló la red | Pega el `proxy-worker.js` actualizado en Cloudflare y pulsa **Deploy**; en Ajustes → Pruebas, `/ping` debe decir «Whisper /stt disponible» |
 | No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
 | No reconoce a una persona registrada | Poca luz, ángulo, distancia o umbral exigente | Baja la exigencia a 0.55–0.60, mira de frente a ~1 m y repite el registro |

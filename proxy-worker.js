@@ -24,6 +24,8 @@
 //
 // ENDPOINTS:
 //   POST /              → proxy a Groq (GROQ_API_KEY del entorno)
+//   POST /stt           → transcripción de audio con Whisper (multipart: file,
+//                         model?, language?) · v15.3
 //   GET  /tts?texto=…   → voz natural de Google (MP3, gratis, sin key)
 //   GET  /ping          → estado del worker (si hay KV o no)
 //   POST /note   {texto}&pin → guardar una nota
@@ -351,13 +353,71 @@ export default {
 
     // ── PING: diagnóstico para el Ajustes de la app. ?web=1 pruebe la búsqueda real ──
     if (url.pathname === "/ping" && request.method === "GET") {
-      const out = { ok: true, kv: !!kv, pin: !!pinSrv, mem: (env && env.VIERNES_D1) ? "d1" : "kv" };
+      const out = { ok: true, kv: !!kv, pin: !!pinSrv, mem: (env && env.VIERNES_D1) ? "d1" : "kv", stt: true };
       if (url.searchParams.get("web") === "1") {
         out.web = await buscarWeb("precio del dólar hoy en México")
           .then((b2) => ({ disponible: true, fuente: b2.fuente, resultados: b2.items.length, titulo: b2.items[0] && b2.items[0].titulo }))
           .catch((e) => ({ disponible: false, error: e.message }));
       }
       return respuesta(out, request.headers.get("Origin") || "*");
+    }
+
+    // ── STT: Whisper large v3 turbo (voz → texto) · POST /stt ──
+    // Recibe multipart/form-data con el campo «file» (webm/ogg/wav/mp4…).
+    // La clave de Groq nunca sale del Worker. Devuelve { text }.
+    if (url.pathname === "/stt") {
+      const originStt = request.headers.get("Origin") || "*";
+      const permitidoStt = ((env && env.VIERNES_ORIGIN) || (request.env && request.env.VIERNES_ORIGIN)) || "";
+      const okStt =
+        !permitidoStt ||
+        permitidoStt.split(",").some((d) => d.trim() && originStt.includes(d.trim())) ||
+        originStt.includes("localhost") ||
+        originStt.includes("127.0.0.1");
+      const hStt = cors(originStt, okStt);
+      const jsonStt = (obj, status) => {
+        hStt.set("Content-Type", "application/json");
+        return new Response(JSON.stringify(obj), { status: status || 200, headers: hStt });
+      };
+      if (request.method !== "POST") return jsonStt({ error: "Usa POST" }, 405);
+      if (!okStt) return jsonStt({ error: "Origen no autorizado" }, 403);
+      const sttKey = ((env && env.GROQ_API_KEY) || (request.env && request.env.GROQ_API_KEY)) || "";
+      if (!sttKey) return jsonStt({ error: "Falta GROQ_API_KEY" }, 500);
+      try {
+        const ct = request.headers.get("Content-Type") || "";
+        if (ct.toLowerCase().indexOf("multipart/form-data") < 0) {
+          return jsonStt({ error: "Envía multipart/form-data con el campo file" }, 400);
+        }
+        const form = await request.formData();
+        const file = form.get("file");
+        if (!file || typeof file === "string") return jsonStt({ error: "Falta archivo de audio" }, 400);
+        if (file.size > 25 * 1024 * 1024) return jsonStt({ error: "Audio demasiado grande (máx. 25 MB)" }, 413);
+        const enviar = new FormData();
+        enviar.append("file", file, file.name || "voz.webm");
+        const pedido = String(form.get("model") || "").trim();
+        const modelo = (pedido === "whisper-large-v3" || pedido === "whisper-large-v3-turbo")
+          ? pedido : "whisper-large-v3-turbo";
+        enviar.append("model", modelo);
+        const idioma = String(form.get("language") || "es").trim().slice(0, 8) || "es";
+        enviar.append("language", idioma);
+        enviar.append("response_format", "json");
+        enviar.append("temperature", "0");
+        const pista = form.get("prompt");
+        if (pista && typeof pista === "string") enviar.append("prompt", pista.slice(0, 500));
+        const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + sttKey },
+          body: enviar,
+        });
+        const txt = await r.text();
+        const rh = cors(originStt, okStt);
+        rh.set("Content-Type", "application/json");
+        if (!r.ok) {
+          try { await bitacoraAdd("stt", "falló HTTP " + r.status + ": " + txt.slice(0, 160)); } catch (e) {}
+        }
+        return new Response(txt, { status: r.status, headers: rh });
+      } catch (e) {
+        return jsonStt({ error: "Error de STT: " + ((e && e.message) || e) }, 502);
+      }
     }
 
     // ── NOTAS ──

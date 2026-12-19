@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.2</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.3</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -490,6 +490,14 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
             <option value="es-ES">Español (España)</option>
             <option value="es-US">Español (Estados Unidos)</option>
           </select>
+        </div>
+        <div class="fg"><label for="setSttEngine">Reconocimiento de voz</label>
+          <select id="setSttEngine">
+            <option value="auto">Automático · Whisper y, si falla, Chrome</option>
+            <option value="whisper">Whisper large v3 turbo (Groq)</option>
+            <option value="chrome">Dictado de Chrome</option>
+          </select>
+          <small>Whisper entiende mucho mejor el español con ruido. Cuando el micrófono está activo, el audio de cada frase se envía al Worker y a Groq para transcribirlo (Whisper cuesta ~$0.04 por hora de audio, con mínimo de 10 s por frase). Con «Automático», si el Worker todavía no tiene el endpoint /stt o falla la red, se usa el dictado de Chrome sin que hagas nada. El dictado de Chrome también envía el audio a los servidores de Google.</small>
         </div>
         <label class="check"><input type="checkbox" id="setHandsFree"><span>Escucha continua (reanudar sola)</span></label>
         <label class="check"><input type="checkbox" id="setPermisivo"><span>Modo permisivo (responde sin decir «Viernes»)</span></label>
@@ -805,6 +813,7 @@ var DEFAULT_CFG = {
   model: "openai/gpt-oss-120b",
   voice: "es-MX-DaliaNeural",
   lang: "es-MX",
+  sttEngine: "auto",
   rate: 1,
   autoSpeak: true,
   showHeard: true,
@@ -1114,6 +1123,7 @@ function afterSpeech(token){
   if(micOn && !cfg.handsFree){
     micOn = false;
     try{ $("btnMic").classList.remove("active"); }catch(e){}
+    if(typeof sttDesactivar === "function") sttDesactivar();
     if(typeof stopVAD === "function") stopVAD();
     updateLiveBar();
   }
@@ -1366,13 +1376,14 @@ function readSSE(body, onDelta){
 
 <script>
 /* ─────────────────────────── RECONOCIMIENTO DE VOZ ───────────────────────────
-   v15.2 · Escucha más tolerante: ventana de gracia tras responder (acepta
-   voz cercana aunque no sea pregunta), frases de reparación («repite», «no
-   entendí», «más despacio»…), no cerrar el seguimiento por una sola frase
+   v15.3 · Whisper large v3 turbo (Groq) como motor principal de dictado, con
+   MediaRecorder sobre el micrófono del VAD y respaldo automático al dictado
+   de Chrome si el Worker no tiene /stt o falla la red. Se conserva el
+   dictado de Chrome (v13–v15.2): escucha tolerante, ventana de gracia tras
+   responder, frases de reparación, seguimiento sin cerrar por una frase
    ambigua, rechazo por cambio de voz solo con huella activa, commits de
-   parciales más pacientes, margen de eco más corto y captura de proximidad
-   más sensible durante la voz. Se conserva la cola de preguntas (v15.0) y
-   el vigilante del dictado (v15.1). */
+   parciales pacientes, margen de eco corto, cola de preguntas (v15.0) y
+   vigilante del dictado (v15.1). */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var rec = null;
 var recRunning = false;
@@ -1411,6 +1422,25 @@ var colaOida = [];        // preguntas llegadas mientras pensaba o hablaba
 var colaTimer = null;
 var recLastEvtAt = Date.now();  // último evento real del dictado (v15.1)
 
+/* ── Whisper large v3 turbo (Groq) · v15.3 ───────────────────────────────
+   Motor principal de dictado: MediaRecorder sobre el mismo micrófono del VAD,
+   segmentos por voz con 350 ms de pre-roll y 650 ms de silencio, cola
+   secuencial de hasta 6 clips y respaldo automático al dictado de Chrome. */
+var sttActivo = false;       // Whisper dirige la escucha
+var sttWhisperFallo = false; // /stt falló: no reintentar hasta reactivar
+var sttRec = null;           // MediaRecorder activo
+var sttRecMime = "";         // tipo de audio grabado
+var sttChunks = [];          // anillo de trozos {blob, at} de 250 ms
+var sttEnVoz = false;        // hay un segmento de voz en curso
+var sttVozFrames = 0;        // frames de voz sostenida durante la respuesta
+var sttHablaDesde = 0;       // inicio de la voz sostenida (barge-in)
+var sttSegStart = 0;         // inicio del segmento (incluye pre-roll)
+var sttSegAt = 0;            // inicio real del segmento (corte forzado)
+var sttUltVoz = 0;           // último frame con voz en el segmento
+var sttPendientes = [];      // clips esperando transcripción
+var sttEnviando = false;     // hay una transcripción en curso
+var sttGen = 0;              // generación: invalida respuestas viejas
+
 function recInit(){
   if(rec || !SR) return;
   rec = new SR();
@@ -1433,6 +1463,10 @@ function recInit(){
 }
 
 function recStart(){
+  if(sttQuiereWhisper() && sttPuedeWhisper()){
+    sttActivar();
+    return;
+  }
   if(!SR){
     toast("Este navegador no permite dictado por voz. Usa el teclado (botón izquierdo).", "error", 8000);
     return;
@@ -1469,6 +1503,12 @@ function estaOcupada(){
 function mantenerEscucha(){
   clearTimeout(interimTimer);
   heardInterim = "";
+  if(sttActivo){
+    if(!micOn) return;
+    if(!vad.stream || !vad.active) startVAD();
+    else sttGrabadorIniciar();
+    return;
+  }
   if(!SR || (!micArmed && !recRunning)) return;
   recWant = true;
   if(!recRunning) scheduleRestart(80);
@@ -1476,6 +1516,7 @@ function mantenerEscucha(){
 
 function scheduleRestart(ms){
   clearTimeout(recRestartTimer);
+  if(sttActivo) return;
   var espera = Math.max(ms || 300, recBackoffUntil - Date.now());
   recRestartTimer = setTimeout(function(){
     if(!recWant || recRunning) return;
@@ -1493,6 +1534,11 @@ function scheduleRestart(ms){
    activo; si no lo está, lo reinicio. Si lleva 75 s sin ningún evento y
    Viernes no está ocupada, reciclo la sesión para que vuelva a oír. */
 var recVigia = setInterval(function(){
+  if(sttActivo){
+    if(micOn && vad.stream && !sttRec) sttGrabadorIniciar();
+    recLastEvtAt = Date.now();
+    return;
+  }
   if(!SR) return;
   if(!micOn || !recWant || onHold){ recLastEvtAt = Date.now(); return; }
   if(estaOcupada()){ recLastEvtAt = Date.now(); return; }
@@ -1510,6 +1556,13 @@ var recVigia = setInterval(function(){
 document.addEventListener("visibilitychange", function(){
   if(document.hidden) return;
   recLastEvtAt = Date.now();
+  if(sttActivo){
+    if(micOn){
+      if(!vad.stream || !vad.active) startVAD();
+      else if(!sttRec) sttGrabadorIniciar();
+    }
+    return;
+  }
   if(micOn && recWant){
     recNetFails = 0;
     recBackoffUntil = 0;
@@ -1796,6 +1849,7 @@ function cancelarVoz(){
   lastSpokenKey = "";
   colaOida = [];
   clearTimeout(colaTimer);
+  if(sttActivo && typeof sttDescartarCola === "function") sttDescartarCola();
   if(micOn){
     recWant = true;
     setState("listening", "Te escucho…");
@@ -1821,6 +1875,7 @@ function enableMic(){
   recNetFails = 0;
   recBackoffUntil = 0;
   recNetWarnAt = 0;
+  sttWhisperFallo = false;
   recStart();
   setTimeout(function(){ if(micOn) startVAD(); }, 350);
   $("btnMic").classList.add("active");
@@ -1848,6 +1903,7 @@ function disableMic(){
   turnProfileAt = 0;
   colaOida = [];
   clearTimeout(colaTimer);
+  if(typeof sttDesactivar === "function") sttDesactivar();
   recPause();
   stopVAD();
   if(typeof arrival === "undefined" || !arrival.active) releaseWakeLock();
@@ -1865,6 +1921,7 @@ function onRecError(e){
     micOn = false;
     micArmed = false;
     recWant = false;
+    if(typeof sttDesactivar === "function") sttDesactivar();
     $("btnMic").classList.remove("active");
     setState("error", "Micrófono bloqueado");
     toast("Permiso de micrófono denegado. Actívalo en los ajustes del navegador.", "error", 8000);
@@ -2006,6 +2063,282 @@ function onRecResult(e){
   }
 }
 
+/* ─────────────────────── WHISPER (GROQ) · v15.3 ───────────────────────
+   Graba la voz del usuario en segmentos (habla → silencio) con el mismo
+   micrófono del VAD y los envía al Worker (/stt) para transcribirlos con
+   Whisper large v3 turbo. Si el endpoint no existe o falla, vuelve solo al
+   dictado de Chrome. El texto final sigue el mismo camino que onRecResult. */
+function sttPuedeWhisper(){
+  return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia &&
+    (window.AudioContext || window.webkitAudioContext) && window.FormData && window.Blob &&
+    typeof fetch === "function" && proxyBase());
+}
+function sttQuiereWhisper(){
+  if(cfg.sttEngine === "chrome") return false;
+  if(sttWhisperFallo) return false;
+  return true;
+}
+function sttResetSegmento(){
+  sttEnVoz = false;
+  sttVozFrames = 0;
+  sttHablaDesde = 0;
+  sttSegStart = 0;
+  sttSegAt = 0;
+  sttUltVoz = 0;
+}
+function sttLimpiarCola(){
+  sttGen++;
+  sttPendientes = [];
+  sttEnviando = false;
+  sttResetSegmento();
+  sttChunks = [];
+}
+function sttDescartarCola(){
+  sttGen++;
+  sttPendientes = [];
+  sttEnviando = false;
+  sttResetSegmento();
+}
+function sttGrabadorDetener(){
+  var r = sttRec;
+  sttRec = null;
+  if(r){
+    try{ r.ondataavailable = null; r.onstop = null; r.onerror = null; }catch(e){}
+    try{ if(r.state && r.state !== "inactive") r.stop(); }catch(e){}
+  }
+  sttChunks = [];
+  sttResetSegmento();
+}
+function sttDesactivar(){
+  sttActivo = false;
+  sttGrabadorDetener();
+  sttLimpiarCola();
+}
+function sttFallbackChrome(motivo){
+  sttWhisperFallo = true;
+  sttDesactivar();
+  log("Whisper no disponible (" + (motivo || "sin detalle") + "); cambio al dictado de Chrome");
+  if(cfg.sttEngine === "whisper"){
+    toast("Whisper no está disponible; uso el dictado de Chrome.", "warn", 5000);
+  }
+  if(micOn){
+    recStart();
+    if(!SR) setState("error", "Micrófono sin dictado");
+  }
+}
+function sttActivar(){
+  if(sttActivo && vad.stream && vad.active && sttRec) return;
+  sttActivo = true;
+  sttLimpiarCola();
+  recWant = false;
+  clearTimeout(recRestartTimer);
+  clearTimeout(interimTimer);
+  heardInterim = "";
+  if(rec){ try{ rec.abort(); }catch(e){} }
+  recRunning = false;
+  if(!vad.stream) startVAD();
+  else sttGrabadorIniciar();
+  log("Reconocimiento: Whisper large v3 turbo (Groq) · respaldo: Chrome");
+}
+function sttGrabadorIniciar(){
+  if(!sttActivo || !vad.stream || !window.MediaRecorder) return;
+  if(sttRec && sttRec.state && sttRec.state !== "inactive") return;
+  var tipos = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+  var mime = "";
+  for(var i = 0; i < tipos.length; i++){
+    try{ if(MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(tipos[i])){ mime = tipos[i]; break; } }catch(e){}
+  }
+  try{
+    sttRec = mime ? new MediaRecorder(vad.stream, { mimeType: mime }) : new MediaRecorder(vad.stream);
+  }catch(e){
+    try{ sttRec = new MediaRecorder(vad.stream); }
+    catch(e2){
+      log("No pude iniciar el grabador: " + ((e2 && e2.message) || e2));
+      sttRec = null;
+      sttFallbackChrome("grabador");
+      return;
+    }
+  }
+  sttRecMime = sttRec.mimeType || mime || "audio/webm";
+  sttChunks = [];
+  sttResetSegmento();
+  sttRec.ondataavailable = function(ev){
+    if(!ev || !ev.data || !ev.data.size) return;
+    sttChunks.push({ blob: ev.data, at: Date.now() });
+    var max = sttEnVoz ? 240 : 40;
+    if(sttChunks.length > max + 16) sttChunks.splice(0, sttChunks.length - max);
+  };
+  sttRec.onerror = function(ev){
+    var msg = (ev && ev.error && ev.error.message) || "error de grabación";
+    log("Grabador Whisper: " + msg);
+  };
+  sttRec.onstop = function(){ if(sttRec === this) sttRec = null; };
+  try{
+    sttRec.start(250);
+    log("Whisper grabando · " + sttRecMime);
+  }catch(e){
+    log("No pude iniciar el grabador: " + ((e && e.message) || e));
+    sttRec = null;
+    sttFallbackChrome("grabador");
+  }
+}
+function sttFinalizarSegmento(now){
+  if(!sttEnVoz) return;
+  var start = sttSegStart;
+  var dur = now - sttSegAt;
+  var maxAt = now - 1100;
+  var partes = [], quedan = [];
+  for(var i = 0; i < sttChunks.length; i++){
+    var c = sttChunks[i];
+    if(!c) continue;
+    if(c.at >= start - 250 && c.at <= now + 50) partes.push(c.blob);
+    if(c.at >= maxAt) quedan.push(c);
+  }
+  sttChunks = quedan.slice(-16);
+  sttResetSegmento();
+  if(!partes.length || dur < 250) return;
+  var total = 0;
+  for(var j = 0; j < partes.length; j++) total += (partes[j].size || 0);
+  if(total < 600) return;
+  var blob = new Blob(partes, { type: sttRecMime || "audio/webm" });
+  sttEnviarClip(blob);
+}
+function sttEnviarClip(blob){
+  if(!sttActivo || !blob || !blob.size) return;
+  if(sttPendientes.length >= 6){
+    sttPendientes.shift();
+    log("Whisper: cola llena, descarto el clip más antiguo");
+  }
+  sttPendientes.push({ blob: blob, gen: sttGen });
+  sttProcesarPendientes();
+}
+function transcribirWhisper(blob){
+  var fd = new FormData();
+  var ext = /mp4/.test(sttRecMime) ? "mp4" : /ogg/.test(sttRecMime) ? "ogg" : "webm";
+  fd.append("file", blob, "voz." + ext);
+  fd.append("model", "whisper-large-v3-turbo");
+  var idioma = String(cfg.lang || "es").slice(0, 2).toLowerCase();
+  fd.append("language", idioma || "es");
+  var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+  var tmo = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 20000) : null;
+  return fetch(proxyBase() + "/stt", {
+    method: "POST",
+    body: fd,
+    cache: "no-store",
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    if(tmo) clearTimeout(tmo);
+    if(!r.ok){
+      return r.text().catch(function(){ return ""; }).then(function(t){
+        throw new Error("HTTP " + r.status + (t ? " · " + String(t).replace(/\s+/g, " ").slice(0, 120) : ""));
+      });
+    }
+    return r.json();
+  }, function(e){
+    if(tmo) clearTimeout(tmo);
+    throw e;
+  }).then(function(j){
+    if(!j || typeof j.text !== "string") throw new Error("Respuesta sin texto");
+    return j.text;
+  });
+}
+function sttProcesarPendientes(){
+  if(sttEnviando || !sttActivo) return;
+  var item = null;
+  while(sttPendientes.length){
+    var cand = sttPendientes.shift();
+    if(!cand || cand.gen !== sttGen) continue;
+    item = cand;
+    break;
+  }
+  if(!item) return;
+  sttEnviando = true;
+  transcribirWhisper(item.blob).then(function(txt){
+    if(item.gen !== sttGen) return;
+    sttEnviando = false;
+    if(sttActivo && txt) onWhisperResult(txt);
+    sttProcesarPendientes();
+  }).catch(function(e){
+    if(item.gen !== sttGen) return;
+    sttEnviando = false;
+    if(!sttActivo) return;
+    var msg = (e && e.message) || String(e);
+    log("Whisper falló: " + msg);
+    sttFallbackChrome(msg);
+  });
+}
+function onWhisperResult(texto){
+  var t = String(texto || "").trim();
+  if(!t) return;
+  recLastEvtAt = Date.now();
+  if(esEco(t)){ log("Whisper: descarto eco: " + t); return; }
+  if(esCancelacion(t)){ setHeard(t); cancelarVoz(); return; }
+  if(esPausa(t) && (estaOcupada() || speaking)){ setHeard(t); holdSession(); return; }
+  if(estaOcupada()){
+    if(pendingConfirm && esSiNoTexto(norm(t)) && vozCercaDeMi()){
+      setHeard(t);
+      interrumpirConTexto(t);
+      return;
+    }
+    if(cfg.bargeIn && cfg.interruptSpeech && esInterrupcionValida(t, true)){
+      setHeard(t);
+      interrumpirConTexto(t);
+      return;
+    }
+    var capturada = false;
+    try{ capturada = encolarOida(t); }
+    catch(e){
+      capturada = false;
+      log("No pude guardar la pregunta en cola: " + ((e && e.message) || e));
+    }
+    if(!capturada && !speaking && t.length >= 3 &&
+       cfg.addressedOnly !== false && pareceParaMi(t) === 0){
+      convUntil = 0;
+      ignoreRestUntil = Date.now() + REST_MS;
+    }
+    return;
+  }
+  heardInterim = "";
+  commitHeard(t);
+}
+function sttPasoVAD(now, voz){
+  if(!sttActivo || !sttRec || sttRec.state === "inactive") return;
+  var habla = !!voz;
+  if(speaking){
+    // Mientras Viernes habla, el umbral sube para no grabar su propio eco;
+    // pido voz clara sostenida ~150 ms para aceptar una interrupción.
+    habla = vad.level > Math.max(0.13, vad.thr * 1.2);
+    if(habla){
+      if(!sttHablaDesde) sttHablaDesde = now;
+      sttVozFrames++;
+    } else {
+      sttVozFrames = 0;
+      sttHablaDesde = 0;
+    }
+    habla = habla && sttHablaDesde && (now - sttHablaDesde >= 150);
+  } else {
+    sttVozFrames = 0;
+    sttHablaDesde = 0;
+  }
+  if(habla){
+    if(!sttEnVoz){
+      sttEnVoz = true;
+      sttSegStart = now - 350;
+      sttSegAt = now;
+      sttUltVoz = now;
+    }
+    sttUltVoz = now;
+  } else if(sttEnVoz){
+    if(now - sttUltVoz >= 650){
+      sttFinalizarSegmento(now);
+      return;
+    }
+  }
+  if(sttEnVoz && now - sttSegAt >= 18000){
+    sttFinalizarSegmento(now);
+  }
+}
+
 /* ¿Dos transcripciones son la misma frase? El dictado suele entregar un
    parcial y luego el final con alguna palabra cambiada; sin esto se podía
    responder dos veces a la misma frase. */
@@ -2086,6 +2419,7 @@ function commitHeard(text){
    cuanto hay silencio (más natural que esperar al dictado) y permite que el
    usuario interrumpa a Viernes hablando (barge-in). */
 var vad = { stream:null, ctx:null, analyser:null, data:null, freqData:null, raf:0, active:false,
+  starting:false, gen:0,
   level:0, voiceAt:0, voiceMs:0, thinkMs:0, noise:0.02, thr:0.09,
   utt:{ frames:[], last:0, peak:0 }, lastVoiceAt:0, settings:null,
   cal:null, calUntil:0 };
@@ -2095,9 +2429,16 @@ function resetVadUtt(){
 }
 
 function startVAD(){
-  if(vad.stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  if(vad.stream || vad.starting || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  var g = ++vad.gen;
+  vad.starting = true;
   navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } })
     .then(function(stream){
+      vad.starting = false;
+      if(g !== vad.gen){
+        try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+        return;
+      }
       vad.stream = stream;
       var ctx = ensureAudio();
       var src = ctx.createMediaStreamSource(stream);
@@ -2120,12 +2461,18 @@ function startVAD(){
       loopVAD();
       var eco = vad.settings && vad.settings.echoCancellation !== false ? "sí" : "no confirmada";
       log("VAD activo · umbral " + (cfg.adaptiveVAD ? "adaptativo" : "fijo") + " · cancelación de eco: " + eco);
+      if(sttActivo) sttGrabadorIniciar();
     }).catch(function(e){
+      vad.starting = false;
       log("VAD no disponible: " + ((e && e.message) || e));
+      if(sttActivo) sttFallbackChrome("sin micrófono");
     });
 }
 
 function stopVAD(){
+  vad.gen++;
+  vad.starting = false;
+  if(typeof sttGrabadorDetener === "function") sttGrabadorDetener();
   vad.active = false;
   try{ cancelAnimationFrame(vad.raf); }catch(e){}
   if(vad.stream){
@@ -2327,7 +2674,6 @@ function loopVAD(){
   var lvl = clamp(Math.sqrt(sum / n) * 3.6, 0, 1);
   vad.level = vad.level * 0.6 + lvl * 0.4;
   updateLevel(vad.level);
-  if(onHold) return;
 
   var now = Date.now();
   if(cfg.adaptiveVAD){
@@ -2339,6 +2685,12 @@ function loopVAD(){
   }
   var voz = vad.level > vad.thr;
   if(voz) vad.voiceAt = now;
+  if(onHold){
+    // En pausa el VAD normal no procesa turnos, pero Whisper debe seguir
+    // oyendo para poder reanudar con «continúa» o cancelar con «cancela».
+    if(sttActivo) sttPasoVAD(now, voz);
+    return;
+  }
 
   // Forma del espectro de la frase en curso (huella de voz). Durante la voz
   // de Viernes capturo con un umbral algo más bajo (v15.2) para no perder
@@ -2355,6 +2707,7 @@ function loopVAD(){
     if(forma && vad.utt.frames.length < 240) vad.utt.frames.push(forma);
     if(forma && vad.cal && now < vad.calUntil && vad.cal.length < 600) vad.cal.push(forma);
   }
+  if(sttActivo) sttPasoVAD(now, voz);
   if(vad.cal && now >= vad.calUntil) finalizarCalibracionVoz();
 
   var umbralInterrupcion = Math.max(0.3, vad.thr * 2);
@@ -2363,7 +2716,7 @@ function loopVAD(){
   // reconocimiento de voz, la interrupción se valida por palabras y huella
   // en onRecResult; así el eco del altavoz, la TV o un golpe no cortan la
   // respuesta a media frase.
-  if(!SR && cfg.bargeIn && speaking && vad.level > umbralInterrupcion &&
+  if(!SR && !sttActivo && cfg.bargeIn && speaking && vad.level > umbralInterrupcion &&
      vozCercaDeMi() && vozEsMia() !== false && now - speechStartedAt > 900){
     vad.voiceMs += 16;
     if(vad.voiceMs > 700){
@@ -5812,6 +6165,7 @@ function updateLiveBar(){
 function holdSession(){
   if(onHold) return;
   onHold = true;
+  if(sttActivo && typeof sttDescartarCola === "function") sttDescartarCola();
   try{ stopSpeaking(true); }catch(e){}
   clearCaption();
   hideChips();
@@ -7693,7 +8047,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.2",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.3",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7907,7 +8261,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v15.2 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.3 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -8745,9 +9099,10 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v15.2 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.3 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
+  add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
   add("Voz del sistema: " + (window.speechSynthesis ? "sí" : "no"));
   add("MediaDevices: " + (navigator.mediaDevices ? "sí" : "no"));
@@ -8770,7 +9125,11 @@ function selfTest(){
   add("Probando…");
 
   var p1 = fetch(proxyBase() + "/ping", { cache:"no-store" })
-    .then(function(r){ add("Proxy /ping: HTTP " + r.status); })
+    .then(function(r){
+      return r.json().catch(function(){ return null; }).then(function(j){
+        add("Proxy /ping: HTTP " + r.status + (j && j.stt ? " · Whisper /stt disponible" : " · Whisper /stt NO disponible (usa Chrome)"));
+      });
+    })
     .catch(function(e){ add("Proxy /ping: ERROR " + e.message); });
 
   var p2 = fetch(proxyBase() + "/", {
@@ -8809,6 +9168,7 @@ function cargarCfgUI(){
     $("setVoice").value = cfg.voice;
   }
   if($("setLang")) $("setLang").value = cfg.lang;
+  if($("setSttEngine")) $("setSttEngine").value = cfg.sttEngine || "auto";
   if($("setRate")) $("setRate").value = cfg.rate;
   if($("rateVal")) $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
   if($("setAutoSpeak")) $("setAutoSpeak").checked = !!cfg.autoSpeak;
@@ -8902,6 +9262,15 @@ function wire(){
   bindText("setLock", "lock");
   if($("setVoice")) $("setVoice").addEventListener("change", function(){ cfg.voice = this.value; saveCfg(); });
   if($("setLang")) $("setLang").addEventListener("change", function(){ cfg.lang = this.value; saveCfg(); if(rec){ rec.lang = cfg.lang; } });
+  if($("setSttEngine")) $("setSttEngine").addEventListener("change", function(){
+    var v = this.value;
+    if(v !== "auto" && v !== "whisper" && v !== "chrome") v = "auto";
+    cfg.sttEngine = v;
+    saveCfg();
+    sttWhisperFallo = false;
+    log("Reconocimiento de voz: " + v);
+    if(micOn){ disableMic(); enableMic(); }
+  });
   if($("setRate")) $("setRate").addEventListener("input", function(){
     cfg.rate = clamp(parseFloat(this.value) || 1, .6, 1.6);
     $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
@@ -10809,7 +11178,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v15.2 iniciado · dictado: " + (SR ? "sí" : "no") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v15.3 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
