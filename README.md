@@ -2,9 +2,21 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.4>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.5>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v15.5
+
+- 🎧 **Escucha live full-duplex**: el micrófono nunca se cierra, igual que en Gemini Live o Muse Voice. Puedes hablar encima de Viernes sin decir «Viernes» y la respuesta se corta en ese mismo instante, sin esperar a que se transcriba la frase ni a que conteste el servidor.
+- ⚡ **Corte local e inmediato**: un detector de *barge-in* separado del VAD normal mide el eco real que entra por el micrófono (el umbral sube despacio y baja al instante). Cuando tu voz destaca por encima del altavoz, la reproducción se pausa en unos 100 ms, más una prueba de eco de 190 ms.
+- 🔉 **Prueba de eco antes de cortar**: al detectar voz, el volumen de Viernes baja un instante a 0,18. Si el nivel del micrófono cae con él, era su propio altavoz: se descarta y la respuesta sigue sin que notes nada. Si el nivel se mantiene, eres tú.
+- ⏯ **Sigue donde se quedó**: la voz no se silencia, se **pausa** guardando el punto exacto (offset del buffer o del sintetizador). Si la transcripción resulta ser eco, charla ajena o un «mmm», la respuesta se reanuda justo ahí en vez de empezar de nuevo.
+- 🗣 **Tu interrupción es el turno**: lo que digas al cortar se conserva como pregunta. «Para», «cancela» y «pausa» detienen la respuesta; «repite», «oye», «más alto» o «¿cómo?» piden la reparación; cualquier otra frase pasa a ser el nuevo turno.
+- 🤫 **«Mmm», «ajá», «ok» no toman el turno**: las señales de acompañamiento confirman que te oye, pero no cortan la respuesta, como en una llamada real.
+- 🔁 **Reanudación de seguridad**: si la red tarda en devolver la transcripción o no llega, la respuesta continúa sola tras unos segundos de silencio, salvo que sigas hablando.
+- 🛠 **Nuevo ajuste**: **Ajustes → Interacción → Escucha live** (activado por defecto). Al desactivarlo vuelve el comportamiento anterior, que exigía un nivel fijo de voz mientras Viernes hablaba.
+- 🎚 **Cancelación de eco reforzada**: `googEchoCancellation`, `googAutoGainControl`, `googNoiseSuppression` y `googHighpassFilter` en el micrófono, más la ganancia única de toda la voz que permite la prueba de volumen.
 
 ## ✨ Lo nuevo en v15.4
 
@@ -369,7 +381,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
 ```
 
-> **Importante (v15.3):** si ya tenías el Worker desplegado, vuelve a pegar el `proxy-worker.js` actualizado y pulsa **Deploy** para habilitar `POST /stt` (Whisper). Mientras no lo hagas, la app usa el dictado de Chrome automáticamente; en **Ajustes → Pruebas** el diagnóstico de `/ping` te dice si el Worker ya anuncia `Whisper /stt disponible`. La v15.4 no cambia el Worker: si `/ping` ya responde con `stt: true`, no hay que volver a desplegar nada.
+> **Importante (v15.3):** si ya tenías el Worker desplegado, vuelve a pegar el `proxy-worker.js` actualizado y pulsa **Deploy** para habilitar `POST /stt` (Whisper). Mientras no lo hagas, la app usa el dictado de Chrome automáticamente; en **Ajustes → Pruebas** el diagnóstico de `/ping` te dice si el Worker ya anuncia `Whisper /stt disponible`. La v15.4 y la v15.5 no cambian el Worker: si `/ping` ya responde con `stt: true`, no hay que volver a desplegar nada.
 
 El Worker solo acepta peticiones desde los orígenes permitidos (GitHub Pages y localhost).
 
