@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.3>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.4>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+
+## ✨ Lo nuevo en v15.4
+
+- 🔁 **Se acabó el bucle de respuestas**: el eco de la propia voz que el micrófono vuelve a captar ya no se confunde con una pregunta. El filtro compara **palabras** (con tolerancia a una palabra cambiada o añadida por Whisper) contra lo que Viernes está o acaba de decir, no substrings de cualquier respuesta anterior. Antes, un eco corto o una palabra suelta bastaban para que volviera a contestar lo mismo una y otra vez.
+- ✋ **Ahora sí se puede interrumpir**: «para», «espera», «cancela», «repite», «más alto», «oye», «perdón», «¿cómo?» o «te equivocaste» cortan la voz. Antes el filtro de eco iba primero y descartaba estas frases si aparecían en cualquier parte de la respuesta que estaba leyendo.
+- 🗣 **Vocativo «Viernes, …»**: «Viernes, para», «Viernes, pausa» o «Viernes, continúa» funcionan igual que sin la palabra clave.
+- 🎚 **Interjecciones y reparaciones**: «oye», «perdón», «no» paran la voz y dejan la escucha abierta sin responder todavía; «repite», «otra vez», «más alto», «más despacio» piden la reparación en el acto. Una pregunta de una palabra («¿qué?», «¿cómo?») solo se toma como tuya si trae signos de interrogación, para no confundirla con el eco de una pregunta de Viernes.
+- 🤫 **Menos ruido y menos falsos turnos**: un segmento con menos de 220 ms de voz real ya no se envía a Whisper (golpes, chasquidos o el eco del altavoz ya no inventan frases).
+- ⏳ **Límite por minuto de Groq**: un `429` por minuto espera 12 s y sigue con Whisper; ya no cae al dictado de Chrome por el resto de la sesión. Solo un límite diario justifica el respaldo.
+- 🧹 **Eco tras responder**: también se descarta en el cierre por silencio del VAD, en parciales y en el dictado de Chrome, también con altavoz.
 
 ## ✨ Lo nuevo en v15.3
 
@@ -359,7 +369,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
 ```
 
-> **Importante (v15.3):** si ya tenías el Worker desplegado, vuelve a pegar el `proxy-worker.js` actualizado y pulsa **Deploy** para habilitar `POST /stt` (Whisper). Mientras no lo hagas, la app usa el dictado de Chrome automáticamente; en **Ajustes → Pruebas** el diagnóstico de `/ping` te dice si el Worker ya anuncia `Whisper /stt disponible`.
+> **Importante (v15.3):** si ya tenías el Worker desplegado, vuelve a pegar el `proxy-worker.js` actualizado y pulsa **Deploy** para habilitar `POST /stt` (Whisper). Mientras no lo hagas, la app usa el dictado de Chrome automáticamente; en **Ajustes → Pruebas** el diagnóstico de `/ping` te dice si el Worker ya anuncia `Whisper /stt disponible`. La v15.4 no cambia el Worker: si `/ping` ya responde con `stt: true`, no hay que volver a desplegar nada.
 
 El Worker solo acepta peticiones desde los orígenes permitidos (GitHub Pages y localhost).
 

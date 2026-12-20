@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.3</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.4</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -943,6 +943,10 @@ var speakToken = 0;
 var speaking = false;
 var speechStartedAt = 0;
 var ultimaVozTexto = "";
+/* Lo que Viernes está diciendo (o acaba de decir), normalizado, para
+   reconocer su propio eco cuando el micrófono lo vuelve a captar. */
+var ttsDicho = "";
+var ttsDichoAt = 0;
 var speechWatchdog = null;
 
 /* Vigila que la voz avance. Si la reproducción se queda colgada (red,
@@ -1139,7 +1143,7 @@ function afterSpeech(token){
   // respuesta y que el dictado aún no había cerrado como final.
   try{
     if(micOn && heardInterim && Date.now() - heardInterimAt < 4000 &&
-       capturableMientrasOcupada(heardInterim)){
+       !esEco(heardInterim) && capturableMientrasOcupada(heardInterim)){
       encolarOida(heardInterim);
       heardInterim = "";
     }
@@ -1182,6 +1186,8 @@ function speak(texto, voz){
   if(typeof resetVadUtt === "function") resetVadUtt();
   speechStartedAt = Date.now();
   ultimaVozTexto = texto.slice(-900);
+  ttsDicho = norm(texto).slice(-3200);
+  ttsDichoAt = Date.now();
   setCaption(texto);
   setState("thinking", "Preparando la voz…");
   mantenerEscucha();
@@ -1222,6 +1228,8 @@ function streamSpeechStart(voz){
   if(typeof resetVadUtt === "function") resetVadUtt();
   speechStartedAt = Date.now();
   ultimaVozTexto = "";
+  ttsDicho = "";
+  ttsDichoAt = Date.now();
   setState("thinking", "Pensando…");
   mantenerEscucha();
   sp = { active:true, token:token, items:[], pos:0, busy:false, ended:false, resolve:null, done:null, voz:voz || cfg.voice || "es-MX-DaliaNeural", spokenText:"" };
@@ -1240,6 +1248,8 @@ function streamSpeechPush(texto){
   }
   ultimaVozTexto = (ultimaVozTexto + " " + limpio).slice(-1200);
   sp.spokenText = (sp.spokenText + " " + limpio).slice(-1800);
+  ttsDicho = (ttsDicho + " " + norm(limpio)).slice(-3200);
+  ttsDichoAt = Date.now();
   setCaption(limpio);
   var audio = null;
   if(cfg.autoSpeak){
@@ -1376,6 +1386,11 @@ function readSSE(body, onDelta){
 
 <script>
 /* ─────────────────────────── RECONOCIMIENTO DE VOZ ───────────────────────────
+   v15.4 · anti-eco por tokens (no por substring) contra lo que Viernes acaba
+   de decir, interrupciones cortas («para», «repite», «oye», «¿cómo?») que
+   cortan antes del filtro de eco, vocativo «Viernes, …» en cancelar, pausar
+   y reanudar, mínimo de 220 ms de voz real por segmento y límite 429 por
+   minuto de Groq sin caer al dictado de Chrome.
    v15.3 · Whisper large v3 turbo (Groq) como motor principal de dictado, con
    MediaRecorder sobre el micrófono del VAD y respaldo automático al dictado
    de Chrome si el Worker no tiene /stt o falla la red. Se conserva el
@@ -1437,6 +1452,8 @@ var sttHablaDesde = 0;       // inicio de la voz sostenida (barge-in)
 var sttSegStart = 0;         // inicio del segmento (incluye pre-roll)
 var sttSegAt = 0;            // inicio real del segmento (corte forzado)
 var sttUltVoz = 0;           // último frame con voz en el segmento
+var sttVozMs = 0;            // milisegundos reales de voz en el segmento
+var sttEsperaHasta = 0;      // límite por minuto de Groq: no enviar antes
 var sttPendientes = [];      // clips esperando transcripción
 var sttEnviando = false;     // hay una transcripción en curso
 var sttGen = 0;              // generación: invalida respuestas viejas
@@ -1584,12 +1601,27 @@ function pttActive(){
 /* ─────────────────────────── CANCELAR POR VOZ ───────────────────────────
    Primero se comprueba antes de la palabra clave y antes de cualquier filtro:
    «cancela» debe detener la voz o el pensamiento aunque Viernes esté hablando. */
+/* Quita el vocativo con el que empieza una orden hablada: «Viernes, para»,
+   «oye Viernes, espera», «Viernes por favor pausa». El resto de filtros
+   (cancelar, pausar, reanudar) comparan contra la frase sin vocativo. */
+function sinVocativo(n){
+  var x = String(n || "").trim();
+  for(var i = 0; i < 3; i++){
+    var y = x.replace(/^(oye|oiga|eh|ey|por favor)\s+/, "")
+             .replace(/^(viernes|vienes|biernes|birnes|virnes|vierne|viernez)\s*/, "")
+             .replace(/\s+(por favor|please)$/, "");
+    if(y === x) break;
+    x = y;
+  }
+  return x;
+}
 function esCancelacionSola(n){
+  n = sinVocativo(n);
   return /^(cancela|cancelalo|cancelala|cancelame|cancelar|cancela eso|cancela esto|cancelalo ya|detente|deten|parate|silencio|callate|callese|basta|basta ya|ya basta|aborta|abortalo|alto|stop|para|deja de hablar|deja de responder|no sigas|para ya|un momento|espera|esperate|oye espera)$/.test(n);
 }
 
 function esCancelacion(texto){
-  var n = norm(texto);
+  var n = sinVocativo(norm(texto));
   if(!n) return false;
   // «cancela el recordatorio» es un comando de agenda, no una interrupción.
   if(/\b(recordatorio|recordatorios|alarma|alarmas|temporizador|timers?|nota|notas|tarea|tareas|evento|eventos|agenda|habilidad|habilidades|instruccion|instrucciones|dato|datos|traduccion|modo)\b/.test(n)) return false;
@@ -1606,28 +1638,62 @@ function esCancelacion(texto){
 
 /* Pausa/reanudación estilo Gemini Live: «pausa» no borra el contexto. */
 function esPausa(texto){
-  var n = norm(texto);
+  var n = sinVocativo(norm(texto));
   return /^(pausa|pausa un momento|ponte en pausa|haz una pausa|en pausa|hold|espera un segundo|un segundo)$/.test(n);
 }
 function esReanudar(texto){
-  var n = norm(texto);
+  var n = sinVocativo(norm(texto));
   return /^(continua|continua por favor|sigue|sigue por favor|reanuda|reanudar|vuelve|adelante|sigamos|puedes seguir|ya puedes seguir|ya|listo|dale|ok continua|vale continua)$/.test(n);
+}
+function tokensDe(texto){
+  var n = norm(texto);
+  return n ? n.split(" ").filter(Boolean) : [];
+}
+/* ¿El candidato coincide con un trozo de lo hablado? Tolera una palabra
+   añadida o cambiada por Whisper y no confunde coincidencias dentro de
+   otra palabra. Antes bastaba `indexOf` sobre todo lo dicho, y una
+   interrupción corta como «para» o «¿cómo?» se descartaba como eco si
+   aparecía en cualquier parte de la respuesta anterior. */
+function ecoSolapa(cand, spoken){
+  if(!cand.length || !spoken.length) return false;
+  var L = cand.length;
+  if(L === 1) return spoken.indexOf(cand[0]) >= 0;
+  function ratio(win){
+    var cuenta = {}, comunes = 0, i;
+    for(i = 0; i < win.length; i++) cuenta[win[i]] = (cuenta[win[i]] || 0) + 1;
+    for(i = 0; i < cand.length; i++){
+      var w = cand[i];
+      if(cuenta[w] > 0){ comunes++; cuenta[w]--; }
+    }
+    return comunes / Math.max(cand.length, win.length);
+  }
+  for(var i = 0; i < spoken.length; i++){
+    for(var size = L; size <= L + 1; size++){
+      if(i + size > spoken.length) break;
+      if(ratio(spoken.slice(i, i + size)) >= 0.72) return true;
+    }
+    if(L >= 4 && i + L - 1 <= spoken.length){
+      if(ratio(spoken.slice(i, i + L - 1)) >= 0.75) return true;
+    }
+  }
+  return false;
 }
 function esEco(texto){
   var n = norm(texto);
-  if(!n || n.length < 4) return false;
-  // Un «sí»/«no» suelto nunca es eco cuando Viernes ya terminó de hablar:
-  // es una respuesta del usuario a una confirmación o a una pregunta.
-  if(!speaking && esSiNoTexto(n)) return false;
-  // Solo puede ser eco de algo que acabo de decir. Un texto viejo (por
-  // ejemplo, una respuesta anterior que mencionaba «cancela») no debe
-  // bloquear una orden nueva del usuario.
-  if(!speaking && Date.now() - lastSpeakEnd > 7000) return false;
-  var hablado = norm(ultimaVozTexto + " " + lastSpokenKey + " " + lastAnswer);
-  if(hablado && hablado.indexOf(n) >= 0) return true;
-  // Frases de una o dos palabras que ya dije hace poco suelen ser eco del altavoz.
-  if(n.split(" ").length <= 2 && hablado.indexOf(n) >= 0) return true;
-  return false;
+  if(!n || n.length < 2) return false;
+  // Una frase que empieza por «Viernes» es una llamada o interrupción
+  // explícita: el eco de la propia voz no la incluye.
+  if(/\b(viernes|vienes|biernes|birnes|virnes|vierne|viernez)\b/.test(n)) return false;
+  // Un «sí»/«no» que responde a una confirmación pendiente no es eco.
+  if(esSiNoTexto(n) && pendingConfirm) return false;
+  var ahora = Date.now();
+  if(!speaking && ahora - Math.max(lastSpeakEnd || 0, ttsDichoAt || 0) > 9500) return false;
+  var hablado = ttsDicho || "";
+  if(speaking && typeof sp !== "undefined" && sp && sp.active && sp.spokenText){
+    hablado += " " + norm(sp.spokenText);
+  }
+  if(!hablado) return false;
+  return ecoSolapa(tokensDe(n), tokensDe(hablado));
 }
 /* ¿La frase parece dirigida a Viernes? 0 = charla de otras personas,
    1 = podría ser para ella, 2 = pregunta u orden clara. Sin la palabra
@@ -1706,6 +1772,9 @@ function capturableMientrasOcupada(texto){
   // Pregunta u orden clara: se guarda aunque el VAD llegue tarde (mientras
   // Viernes habla el nivel del micrófono puede estar enmascarado).
   if(dirigida >= 2) return vozEsMia() !== false;
+  // Frases para pedir turno o corregirla («oye…», «te equivocaste»): solo
+  // con voz cercana, para que la TV no llene la cola.
+  if(esInterrupcionDirigida(t)) return vozCercaDeMi() && vozEsMia() !== false;
   // Frases ambiguas o respuestas cortas: exijo voz cercana y, si hay
   // huella grabada, que sea la tuya. Así la TV no llena la cola.
   if(!vozCercaDeMi()) return false;
@@ -1766,19 +1835,60 @@ function programarCola(ms){
   colaTimer = setTimeout(procesarCola, ms || 1100);
 }
 
+/* ¿La frase pide turno o corrige a Viernes sin decir «Viernes»? Sirve para
+   interrumpir de forma natural: «oye, espera», «perdón, otra cosa»,
+   «te equivocaste», «¿me puedes repetir eso?». */
+function esInterrupcionDirigida(texto){
+  var n = norm(texto);
+  if(!n) return false;
+  var np = n.split(" ").filter(Boolean).length;
+  if(/^(oye|oiga|eh|ey|perdon|perdoname|disculpa|disculpame|mira|mire|escucha|escuchame|atiendeme|ven|a ver)\b/.test(n)) return true;
+  if(np <= 18 && /\b(repite|repiteme|repitelo|repitemelo|otra vez|de nuevo|no entendi|no te entendi|no te escuche|no escuche|no oi|no te oi|mas despacio|habla mas despacio|mas alto|no es eso|eso no es|no era eso|como dices|que dijiste|que dices|explicame mejor|explicamelo mejor|me lo explicas|a que te refieres|no me quedo claro|no entendi nada|estas segura|estas seguro|te equivocaste|te confundiste|estas mal|eso esta mal|eso no es cierto|no es cierto|no es correcto|no es asi|te pregunte|ya te dije|te dije que|como te dije|me dijiste|me respondiste|tu respuesta|otra pregunta|otra cosa|de otra forma|no era asi)\b/.test(n)) return true;
+  var raw = String(texto || "");
+  if(/[?¿]/.test(raw) && np <= 30) return true;
+  if(np <= 24 && /\b(me (puedes|podrias|dices|digas|explicas|ayudas)|puedes (decirme|ayudarme|explicarme|darme)|quiero (saber|preguntar|preguntarte)|tengo una pregunta|una pregunta|te pregunto)\b/.test(n)) return true;
+  return false;
+}
+/* Interjecciones con las que se pide la palabra: paran a Viernes y la dejan
+   escuchando, sin responder todavía. Incluye preguntas de una sola palabra
+   («¿qué?», «¿cómo?»), que antes se perdían como eco. */
+function esSoloAtencion(n){
+  return /^(oye|oiga|eh|ey|perdon|perdoname|disculpa|disculpame|mira|mire|escucha|escuchame|atiendeme|nada|no|no no|ven|momento|que|como|cuando|donde|quien|cual|cuanto|cuanta|cuantos|cuantas|por que|porque)$/.test(norm(n));
+}
+/* Órdenes cortas que deben cortar la voz aunque compartan palabras con la
+   respuesta: pedir repetición, hablar más alto o más despacio. */
+function esReparacionBreve(n){
+  return /^(repite|repitelo|repiteme|repiteme eso|otra vez|de nuevo|dilo otra vez|que dijiste|como dijiste|mas despacio|habla mas despacio|mas alto|no entendi|no te entendi|no te escuche)$/.test(norm(n));
+}
+/* Interrupción de una o dos palabras que debe cortar la voz antes que el
+   filtro de eco: «para», «repite», «más alto», «oye». Un «¿qué?» o «¿cómo?»
+   suelto se confunde a menudo con el eco de una pregunta de Viernes, así que
+   solo lo acepto si la transcripción trae signos de interrogación. */
+function esInterrupcionBreve(texto){
+  var x = norm(texto);
+  if(!x) return false;
+  if(esReparacionBreve(x)) return true;
+  if(!esSoloAtencion(x)) return false;
+  if(/^(que|como|cuando|donde|quien|cual|cuanto|cuanta|cuantos|cuantas)$/.test(x) &&
+     !/[?¿]/.test(String(texto || ""))) return false;
+  return true;
+}
+
 function esInterrupcionValida(texto, esFinal){
   var n = norm(texto);
   if(!n) return false;
-  // Solo «Viernes» o una frase claramente dirigida a ella puede cortar.
-  // La charla entre otras personas nunca interrumpe.
+  // Solo «Viernes», una frase claramente dirigida a ella o una petición de
+  // turno («oye», «perdón», «te equivocaste») puede cortar. La charla entre
+  // otras personas nunca interrumpe.
   var w = detectarWake(texto);
+  var pedirTurno = esInterrupcionDirigida(texto);
   if(!w.tiene){
     if(Date.now() < ignoreRestUntil) return false;
-    if(pareceParaMi(texto) < 2) return false;
+    if(!pedirTurno && pareceParaMi(texto) < 2) return false;
   }
-  if(/^(si|sí|no|ok|vale|mhm|aja|ajá|claro|ya|bien|exacto|correcto|entiendo|de acuerdo|perfecto|gracias|hola)$/.test(n)) return false;
+  if(/^(si|sí|no|ok|vale|mhm|aja|ajá|claro|ya|bien|exacto|correcto|entiendo|de acuerdo|perfecto|gracias|hola)$/.test(n) && !esSoloAtencion(n)) return false;
   var palabras = n.split(" ").filter(Boolean).length;
-  if(palabras < 2 && n.length < 8) return false;
+  if(palabras < 2 && n.length < 8 && !pedirTurno) return false;
   if(esEco(texto)) return false;
   if(Date.now() - lastBargeAt < 1000) return false;
   if(!esFinal && vad.active && vad.level < (cfg.adaptiveVAD ? Math.max(0.08, vad.thr * 0.85) : 0.1)) return false;
@@ -1821,10 +1931,21 @@ function interrumpirConTexto(texto){
   lastHeardKey = "";
   lastHeardAt = 0;
   lastSpokenKey = "";
+  var atencion = esSoloAtencion(n);
   toast("Te escucho.", "ok", 1200);
   log("Interrupción por voz: " + texto);
   setTimeout(function(){
-    if(!estaOcupada()) commitHeard(texto);
+    if(estaOcupada()) return;
+    if(atencion){
+      // Solo pidió turno («oye», «perdón», «no»): no respondo todavía, abro
+      // la escucha para que diga su frase completa sin repetir «Viernes».
+      armPushToTalk(12000);
+      convUntil = Date.now() + 12000;
+      ignoreRestUntil = 0;
+      setState(micOn ? "listening" : "idle", "Te escucho…");
+      return;
+    }
+    commitHeard(texto);
   }, 170);
 }
 
@@ -2006,6 +2127,22 @@ function onRecResult(e){
     // Full-duplex práctico: si el usuario dice una frase real mientras
     // Viernes habla o piensa, la tratamos como interrupción y nuevo turno.
     if(cfg.bargeIn && cfg.interruptSpeech){
+      // Órdenes cortas («para», «repite», «más alto», «¿cómo?»): cortan
+      // antes del filtro de eco, que las descartaba por coincidir con la
+      // respuesta que se estaba leyendo.
+      if(finalTxt.trim() && esInterrupcionBreve(finalTxt) &&
+         vozCercaDeMi() && vozEsMia() !== false && Date.now() - lastBargeAt >= 1000){
+        setHeard(finalTxt);
+        interrumpirConTexto(finalTxt);
+        return;
+      }
+      // «Oye», «perdón», «no»: paran la voz y dejan la escucha abierta.
+      if(finalTxt.trim() && esSoloAtencion(norm(finalTxt)) && !esEco(finalTxt) &&
+         vozCercaDeMi() && vozEsMia() !== false && Date.now() - lastBargeAt >= 1000){
+        setHeard(finalTxt);
+        interrumpirConTexto(finalTxt);
+        return;
+      }
       if(finalTxt.trim() && esInterrupcionValida(finalTxt, true)){
         setHeard(finalTxt);
         interrumpirConTexto(finalTxt);
@@ -2048,8 +2185,10 @@ function onRecResult(e){
     return;
   }
   if(finalTxt.trim()){
+    var ft = finalTxt.trim();
+    if(esEco(ft)){ log("Eco descartado: " + ft); return; }
     heardInterim = "";
-    commitHeard(finalTxt.trim());
+    commitHeard(ft);
   } else if(interTxt.trim()){
     var parcial = interTxt.trim();
     heardInterim = parcial;
@@ -2059,7 +2198,10 @@ function onRecResult(e){
     var snapshot = parcial;
     // v15.2: espero algo más antes de dar por cerrada una frase que solo
     // llegó como parcial, para no responder a una pregunta truncada.
-    interimTimer = setTimeout(function(){ commitHeard(snapshot); }, 1600);
+    interimTimer = setTimeout(function(){
+      if(esEco(snapshot)){ log("Eco descartado: " + snapshot); return; }
+      commitHeard(snapshot);
+    }, 1600);
   }
 }
 
@@ -2085,11 +2227,13 @@ function sttResetSegmento(){
   sttSegStart = 0;
   sttSegAt = 0;
   sttUltVoz = 0;
+  sttVozMs = 0;
 }
 function sttLimpiarCola(){
   sttGen++;
   sttPendientes = [];
   sttEnviando = false;
+  sttEsperaHasta = 0;
   sttResetSegmento();
   sttChunks = [];
 }
@@ -2185,7 +2329,7 @@ function sttGrabadorIniciar(){
 function sttFinalizarSegmento(now){
   if(!sttEnVoz) return;
   var start = sttSegStart;
-  var dur = now - sttSegAt;
+  var vozMs = sttVozMs;
   var maxAt = now - 1100;
   var partes = [], quedan = [];
   for(var i = 0; i < sttChunks.length; i++){
@@ -2196,7 +2340,10 @@ function sttFinalizarSegmento(now){
   }
   sttChunks = quedan.slice(-16);
   sttResetSegmento();
-  if(!partes.length || dur < 250) return;
+  // Antes bastaba con que hubiera trozos: un golpe o el eco del altavoz
+  // duraba lo suficiente para enviarse y Whisper inventaba una frase.
+  // Ahora exijo voz real (no silencio) de al menos ~220 ms.
+  if(!partes.length || vozMs < 220) return;
   var total = 0;
   for(var j = 0; j < partes.length; j++) total += (partes[j].size || 0);
   if(total < 600) return;
@@ -2244,6 +2391,7 @@ function transcribirWhisper(blob){
 }
 function sttProcesarPendientes(){
   if(sttEnviando || !sttActivo) return;
+  if(Date.now() < sttEsperaHasta) return;
   var item = null;
   while(sttPendientes.length){
     var cand = sttPendientes.shift();
@@ -2264,6 +2412,15 @@ function sttProcesarPendientes(){
     if(!sttActivo) return;
     var msg = (e && e.message) || String(e);
     log("Whisper falló: " + msg);
+    // Un 429 por minuto no significa que Whisper esté roto: si caigo a
+    // Chrome, pierdo el motor bueno para el resto de la sesión. Espero y
+    // sigo con Whisper. Solo un límite diario (RPD) justifica el respaldo.
+    if(/HTTP 429|rate.?limit|too many/i.test(msg) && !/\bRPD\b|per day|por dia/i.test(msg)){
+      sttEsperaHasta = Date.now() + 12000;
+      log("Whisper: límite por minuto; reintento en 12 s");
+      setTimeout(sttProcesarPendientes, 12000);
+      return;
+    }
     sttFallbackChrome(msg);
   });
 }
@@ -2271,19 +2428,38 @@ function onWhisperResult(texto){
   var t = String(texto || "").trim();
   if(!t) return;
   recLastEvtAt = Date.now();
-  if(esEco(t)){ log("Whisper: descarto eco: " + t); return; }
-  if(esCancelacion(t)){ setHeard(t); cancelarVoz(); return; }
-  if(esPausa(t) && (estaOcupada() || speaking)){ setHeard(t); holdSession(); return; }
+  var n = norm(t);
+  // Primero lo que debe funcionar aunque Viernes acabe de decir la misma
+  // palabra: cancelar, pausar y responder a una confirmación pendiente.
+  // Antes el filtro de eco iba delante y «para» o «¿cómo?» se perdían
+  // porque aparecían en cualquier parte de su respuesta.
+  if(pendingConfirm && esSiNoTexto(n) && vozCercaDeMi() && vozEsMia() !== false){
+    setHeard(t);
+    interrumpirConTexto(t);
+    return;
+  }
+  if(esCancelacion(t) && (!esEco(t) || esCancelacionSola(n))){ setHeard(t); cancelarVoz(); return; }
+  if(esPausa(t) && (estaOcupada() || speaking) && !esEco(t)){ setHeard(t); holdSession(); return; }
   if(estaOcupada()){
-    if(pendingConfirm && esSiNoTexto(norm(t)) && vozCercaDeMi()){
+    // Una orden corta («para», «repite», «oye», «¿cómo?») corta la voz
+    // aunque comparta palabras con lo que Viernes está diciendo: antes el
+    // filtro de eco la descartaba y parecía que no se podía interrumpir.
+    if(cfg.bargeIn && esInterrupcionBreve(t) && vozCercaDeMi() && vozEsMia() !== false){
       setHeard(t);
       interrumpirConTexto(t);
       return;
     }
-    if(cfg.bargeIn && cfg.interruptSpeech && esInterrupcionValida(t, true)){
-      setHeard(t);
-      interrumpirConTexto(t);
-      return;
+    if(esEco(t)){ log("Whisper: descarto eco: " + t); return; }
+    if(cfg.bargeIn && cfg.interruptSpeech){
+      var soloAtencion = esSoloAtencion(n);
+      var corta = soloAtencion ?
+        (vozCercaDeMi() && vozEsMia() !== false) :
+        esInterrupcionValida(t, true);
+      if(corta){
+        setHeard(t);
+        interrumpirConTexto(t);
+        return;
+      }
     }
     var capturada = false;
     try{ capturada = encolarOida(t); }
@@ -2298,6 +2474,7 @@ function onWhisperResult(texto){
     }
     return;
   }
+  if(esEco(t)){ log("Whisper: descarto eco: " + t); return; }
   heardInterim = "";
   commitHeard(t);
 }
@@ -2326,6 +2503,11 @@ function sttPasoVAD(now, voz){
       sttSegStart = now - 350;
       sttSegAt = now;
       sttUltVoz = now;
+      sttVozMs = 0;
+    } else {
+      // Tiempo real de voz dentro del segmento (para descartar ruidos).
+      var dtVoz = now - sttUltVoz;
+      if(dtVoz > 0 && dtVoz <= 120) sttVozMs += dtVoz;
     }
     sttUltVoz = now;
   } else if(sttEnVoz){
@@ -2741,7 +2923,12 @@ function loopVAD(){
   var silencioMin = palabrasParcial >= 3 ? 1100 : 850;
   if(micOn && !speaking && heardInterim && !voz &&
      now - Math.max(vad.voiceAt, heardInterimAt) > silencioMin && now - lastCommitAt > 900){
-    commitHeard(heardInterim);
+    if(esEco(heardInterim)){
+      log("Eco descartado: " + heardInterim);
+      heardInterim = "";
+    } else {
+      commitHeard(heardInterim);
+    }
   }
 }
 
@@ -8047,7 +8234,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.3",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.4",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -8261,7 +8448,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v15.3 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.4 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -9099,7 +9286,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v15.3 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v15.4 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
@@ -9108,6 +9295,8 @@ function selfTest(){
   add("MediaDevices: " + (navigator.mediaDevices ? "sí" : "no"));
   add("Geolocalización: " + (navigator.geolocation ? "soportada" : "NO soportada"));
   add("VAD / interrupción: " + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? (cfg.bargeIn ? "activo" : "desactivado") : "NO disponible"));
+  add("Anti-eco: por tokens sobre lo hablado en los últimos 9,5 s" +
+      (cfg.interruptSpeech ? " · frases dirigidas y órdenes cortas («para», «repite», «oye») interrumpen" : " · solo «cancela» interrumpe"));
   var micEco = vad.settings ? (vad.settings.echoCancellation !== false ? "cancelado" : "sin confirmar") : "se activa con el micrófono";
   var micRuido = vad.settings ? (vad.settings.noiseSuppression !== false ? "suprimido" : "sin confirmar") : "se activa con el micrófono";
   add("Micrófono: eco " + micEco + " · ruido " + micRuido);
@@ -11178,7 +11367,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v15.3 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v15.4 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
