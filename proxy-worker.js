@@ -353,7 +353,9 @@ export default {
 
     // ── PING: diagnóstico para el Ajustes de la app. ?web=1 pruebe la búsqueda real ──
     if (url.pathname === "/ping" && request.method === "GET") {
-      const out = { ok: true, kv: !!kv, pin: !!pinSrv, mem: (env && env.VIERNES_D1) ? "d1" : "kv", stt: true };
+      const out = { ok: true, kv: !!kv, pin: !!pinSrv, mem: (env && env.VIERNES_D1) ? "d1" : "kv", stt: true,
+        live: !!((env && env.GEMINI_API_KEY) || (request.env && request.env.GEMINI_API_KEY)) };
+      if (out.live) out.liveModel = "gemini-live-1";
       if (url.searchParams.get("web") === "1") {
         out.web = await buscarWeb("precio del dólar hoy en México")
           .then((b2) => ({ disponible: true, fuente: b2.fuente, resultados: b2.items.length, titulo: b2.items[0] && b2.items[0].titulo }))
@@ -417,6 +419,54 @@ export default {
         return new Response(txt, { status: r.status, headers: rh });
       } catch (e) {
         return jsonStt({ error: "Error de STT: " + ((e && e.message) || e) }, 502);
+      }
+    }
+
+    // ── GEMINI LIVE: token efímero para voz nativa (v16.0) · POST /live-token ──
+    // La clave GEMINI_API_KEY vive solo en el Worker. El navegador recibe un
+    // token de un solo uso (1 minuto para abrir sesión, 30 min de conexión) y
+    // se conecta directo a Google por WebSocket cifrado.
+    if (url.pathname === "/live-token") {
+      const originLive = request.headers.get("Origin") || "*";
+      const permitidoLive = ((env && env.VIERNES_ORIGIN) || (request.env && request.env.VIERNES_ORIGIN)) || "";
+      const okLive =
+        !permitidoLive ||
+        permitidoLive.split(",").some((d) => d.trim() && originLive.includes(d.trim())) ||
+        originLive.includes("localhost") ||
+        originLive.includes("127.0.0.1");
+      const hLive = cors(originLive, okLive);
+      const jsonLive = (obj, status) => {
+        hLive.set("Content-Type", "application/json");
+        return new Response(JSON.stringify(obj), { status: status || 200, headers: hLive });
+      };
+      if (request.method !== "POST") return jsonLive({ error: "Usa POST" }, 405);
+      if (!okLive) return jsonLive({ error: "Origen no autorizado" }, 403);
+      const gemKey = ((env && env.GEMINI_API_KEY) || (request.env && request.env.GEMINI_API_KEY) || "");
+      if (!gemKey) {
+        return jsonLive({ error: "sin_clave", detalle: "Configure GEMINI_API_KEY en el Worker (secreto de Cloudflare)" }, 503);
+      }
+      try {
+        const ahora = Date.now();
+        const cuerpo = {
+          uses: 1,
+          expireTime: new Date(ahora + 30 * 60 * 1000).toISOString(),
+          newSessionExpireTime: new Date(ahora + 60 * 1000).toISOString(),
+        };
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": gemKey },
+          body: JSON.stringify(cuerpo),
+        });
+        const txt = await r.text();
+        let j = null;
+        try { j = JSON.parse(txt); } catch (e) {}
+        if (!r.ok || !j || !j.name) {
+          try { await bitacoraAdd("live", "token falló HTTP " + r.status + ": " + txt.slice(0, 160)); } catch (e) {}
+          return jsonLive({ error: "gemini_token", detalle: (j && j.error && j.error.message) || txt.slice(0, 200) || ("HTTP " + r.status) }, 502);
+        }
+        return jsonLive({ ok: true, token: j.name, model: "gemini-live-1", expiresAt: cuerpo.expireTime, newSessionExpireTime: cuerpo.newSessionExpireTime }, 200);
+      } catch (e) {
+        return jsonLive({ error: "gemini_token", detalle: (e && e.message) || String(e) }, 502);
       }
     }
 

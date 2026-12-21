@@ -2,9 +2,22 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=15.5>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.0>
 
-Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda la clave de Groq y genera la voz.
+Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.0
+
+- 🎙 **Motor realtime opcional: Gemini Live 1**. En **Ajustes → Interacción → Motor de conversación en vivo** puedes elegir **Gemini Live 1** (voz nativa full-duplex de Google) o dejar el **Viernes actual** (Whisper + Groq + voz Edge), que sigue siendo el valor por defecto. Con Gemini, Viernes escucha y habla a la vez, con emoción, pausas naturales, cambio de idioma y barge-in del propio servidor.
+- 🔑 **Token efímero, clave solo en el Worker**: nuevo endpoint `POST /live-token` en `proxy-worker.js`. Lee el secreto `GEMINI_API_KEY`, pide a Google un token de un solo uso (`uses: 1`, 30 min de sesión, 1 min para abrirla) y el navegador se conecta directo a Google por WebSocket (`BidiGenerateContentConstrained`). La clave nunca llega al navegador.
+- 🧰 **Mismos poderes que Viernes**: Gemini Live 1 usa la herramienta `consultar_asistente` (modo `BLOCKING`). Cuando la petición necesita datos o acciones reales, Gemini llama a Viernes; el cerebro de Viernes se ejecuta **en silencio** (sin voz Edge) y devuelve el resultado, que Gemini convierte en respuesta hablada. Cubre agenda, recordatorios, listas, tareas, memoria, perfil, clima, ubicación, lugares cercanos, noticias, búsqueda web, visión, cámara, traducción y el resto de habilidades. La charla general la responde Gemini directo para no gastar tiempo.
+- 🗣 **Voz y personalidad**: la voz se elige en Ajustes (Aoede recomendada, Kore, Leda, Zephyr, Callirrhoe, Autonoe) y el idioma se fuerza a español de México (`es-MX`). El prompt pide hablar en femenino, con frases cortas, sin markdown y con Honestidad; solo responde si le hablan a ella. La transcripción de entrada y salida se muestra en los subtítulos.
+- ⏯ **Control de sesión**: VAD automático de Google ajustado para español (sensibilidad alta de inicio, baja de fin, 450 ms de silencio), pausa/reanudación, silenciar con un toque en el orbe o con «cancela» (vacía el audio recibido y descarta el resto del turno sin cerrar el WebSocket), reconexión con `sessionResumption` + `GoAway` y recuperación ante caídas (3 reintentos y luego respaldo).
+- 🔁 **Respaldo automático**: si falta `GEMINI_API_KEY` (`sin_clave`, 503), Gemini se desactiva 10 min y avisa; si falla el token, la autenticación, la cuota o la conexión, se desactiva 2 min y **Viernes vuelve solo al motor actual** (Whisper/Chrome + Groq + Edge), reabre el micrófono y sigue escuchando. Nunca te quedas sin escucha.
+- 🩺 **Diagnóstico**: Ajustes → Interacción muestra el estado (`geminiStatus`), el botón **Probar Gemini Live** abre una sesión real y comprueba `setupComplete`; `/ping` anuncia `live: true` y `liveModel: "gemini-live-1"` cuando el Worker ya tiene la clave; Ajustes → Pruebas añade el motor en vivo y el estado de `/live-token`.
+- 🔌 **Requiere redesplegar el Worker**: pega de nuevo `proxy-worker.js` en Cloudflare y pulsa **Deploy**. Sin ese paso la app sigue funcionando con el motor de Viernes y el estado te dirá que falta la clave.
+- 💰 **Coste y privacidad**: con Gemini Live activo, el audio continuo del micrófono y el audio de la voz viajan cifrados entre tu navegador y Google, y Google los procesa para conversar (el plan gratuito puede usar el contenido para mejorar sus servicios; la conexión directa no pasa por el Worker de Viernes). Los precios de pago de Gemini Live 1 son ~$3 por millón de tokens de audio de entrada (~$0.005/min) y ~$12 por millón de salida (~$0.018/min). Con el motor de Viernes, el audio de cada frase solo va al Worker/Groq para transcribirlo, con el coste menor de Whisper. Detalles en **Privacidad y datos**.
+- ⚠️ **Prueba real pendiente en la Surface Go**: la lógica del módulo (setup, tool bridge, audio PCM, barge-in, pausas, reconexión, respaldo y ajustes) está verificada con pruebas locales; el audio real con Gemini exige una clave de Google AI Studio, el Worker desplegado y micrófono físico. Ajusta sensibilidad de silencio o voz según lo que oigas.
 
 ## ✨ Lo nuevo en v15.5
 
@@ -352,8 +365,9 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 
 ## 🔒 Privacidad y datos
 
-- La clave de Groq vive **solo en el Worker**, nunca en la página.
-- Con el **micrófono activo y Whisper seleccionado** (o en Automático), el audio de cada frase se envía al Worker y a Groq únicamente para transcribirlo; Groq lo procesa y no se guarda en tu navegador ni en el Worker. El coste aproximado es de ~$0.04 por hora de audio (mínimo 10 s por petición). Si cambias a **Dictado de Chrome**, el audio lo procesa el servicio de voz de Google. El VAD, la huella de voz y la detección de proximidad siguen siendo locales.
+- La clave de Groq y la de Gemini viven **solo en el Worker**, nunca en la página.
+- **Con Gemini Live 1 activo**, el micrófono no se corta por frases: el audio continuo (PCM 16 kHz) viaja cifrado por WebSocket directo del navegador a Google, y la voz sintetizada (PCM 24 kHz) vuelve por el mismo canal. El Worker solo emite el token efímero con `GEMINI_API_KEY`; no ve ni almacena el audio. Google procesa el audio para la conversación: en el **plan gratuito** de la API puede usar el contenido para mejorar sus servicios, así que si te importa la confidencialidad usa el nivel de pago o vuelve al motor de Viernes para charlas sensibles. El puente a herramientas envía a Google solo el texto de `peticion` y el resultado textual de Viernes; las notas, tareas, agenda y demás siguen guardadas en tu navegador y nunca se suben salvo en ese texto necesario para responder.
+- Con el **motor de Viernes** y **Whisper seleccionado** (o en Automático), el audio de cada frase se envía al Worker y a Groq únicamente para transcribirlo; Groq lo procesa y no se guarda en tu navegador ni en el Worker. El coste aproximado es de ~$0.04 por hora de audio (mínimo 10 s por petición). Si cambias a **Dictado de Chrome**, el audio lo procesa el servicio de voz de Google. El VAD, la huella de voz y la detección de proximidad siguen siendo locales. Si Gemini Live falla y cae al respaldo, se aplica este mismo esquema por frase.
 - La conversación se envía a Groq para generar la respuesta; la voz Edge se genera en el Worker. La consolidación del perfil reutiliza ese mismo cerebro unas pocas veces por sesión.
 - Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
@@ -368,20 +382,23 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 
 ## 🚀 Puesta en marcha
 
-### 1. Worker proxy (Groq + voz + Whisper)
+### 1. Worker proxy (Groq + voz + Whisper + Gemini Live)
 
 1. Crea una cuenta gratis en [dash.cloudflare.com](https://dash.cloudflare.com).
 2. **Workers & Pages → Create → Create Worker**.
 3. Pega el contenido completo de `proxy-worker.js`.
 4. En *Variables* añade el secreto `GROQ_API_KEY` con tu clave de [console.groq.com/keys](https://console.groq.com/keys).
-5. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`).
-6. Pon esa URL en `config.js`:
+5. **Opcional (Gemini Live)** — crea una clave en [Google AI Studio](https://aistudio.google.com/apikey) (tiene nivel gratuito con límites) y añádela como secreto `GEMINI_API_KEY` en el mismo Worker. Sin este secreto todo funciona igual con el motor de Viernes; Gemini solo se desactiva y lo indica en Ajustes y en `/ping` (`live: false`).
+6. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`).
+7. Pon esa URL en `config.js`:
 
 ```js
 window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
 ```
 
-> **Importante (v15.3):** si ya tenías el Worker desplegado, vuelve a pegar el `proxy-worker.js` actualizado y pulsa **Deploy** para habilitar `POST /stt` (Whisper). Mientras no lo hagas, la app usa el dictado de Chrome automáticamente; en **Ajustes → Pruebas** el diagnóstico de `/ping` te dice si el Worker ya anuncia `Whisper /stt disponible`. La v15.4 y la v15.5 no cambian el Worker: si `/ping` ya responde con `stt: true`, no hay que volver a desplegar nada.
+> **Importante (v16.0):** el Worker ahora incluye `POST /live-token` (token efímero de Gemini) y `/ping` informa `live: true` / `liveModel`. Si ya lo tenías desplegado, vuelve a pegar el `proxy-worker.js` completo y pulsa **Deploy**; si no, la app sigue usando el motor de Viernes sin romperse. Las versiones v15.3–v15.5 ya pedían `POST /stt` (Whisper); la v16.0 añade lo de Gemini sin cambiar `/stt` ni `/tts-edge`.
+>
+> Cómo comprobar Gemini: en **Ajustes → Interacción**, el estado debe decir que el Worker tiene `GEMINI_API_KEY` y el botón **Probar Gemini Live** debe responder «Conexión correcta con gemini-live-1 · voz Aoede». Después elige **Gemini Live 1** en «Motor de conversación en vivo», activa el micrófono y habla. Si Gemini falla, volverá sola al motor de Viernes.
 
 El Worker solo acepta peticiones desde los orígenes permitidos (GitHub Pages y localhost).
 
@@ -400,6 +417,7 @@ El micrófono necesita **HTTPS** o **localhost**:
 
 - **Chrome y Edge** son los navegadores recomendados; sin Whisper solo ellos tienen dictado por voz y en otros navegadores funciona el texto.
 - **Whisper necesita conexión y el Worker actualizado** con `POST /stt`. Si falla, Viernes cae al dictado de Chrome; el audio de cada frase se sube a Groq y se factura ~$0.04 por hora (mínimo 10 s por petición). El primer uso tras cambiar de motor puede tardar un poco más mientras se abre el micrófono.
+- **Gemini Live 1** necesita conexión, el Worker actualizado con `/live-token` y el secreto `GEMINI_API_KEY`; su plan gratuito tiene límites de uso y puede usar el contenido para mejorar servicios (el de pago cuesta ~$0.005/min de audio de entrada y ~$0.018/min de salida). El WebSocket se cierra por inactividad tras ~120 s sin audio del cliente y Google puede pedir reconexión (`GoAway`) cada ~57 min: la app reconecta sola y, si falla, cae al motor de Viernes. Si el micrófono está bloqueado o no hay audio, revisa permisos y que la página esté en HTTPS/localhost. La voz y el acento dependen de la voz elegida; `es-MX` fuerza español mexicano. La primera prueba real con audio debe hacerse en la Surface Go.
 - La pestaña debe estar abierta; si el sistema la suspende, la escucha se pausa.
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
 - El modelo de visión `qwen/qwen3.8-27b` depende de tu cuenta de Groq; si falla o vacías el campo, Viernes lee el texto con OCR local y no envía imágenes.
@@ -423,7 +441,7 @@ viernes-asistente/
 ├── muse-skills.json      # catálogo abierto de 901 habilidades Muse
 ├── config.js             # URL pública del Worker
 ├── config.local.js       # clave local opcional (no se sube)
-├── proxy-worker.js       # Groq + búsqueda web + voz Edge + memoria
+├── proxy-worker.js       # Groq + búsqueda web + voz Edge + Whisper + token Gemini Live + memoria
 ├── manifest.webmanifest  # PWA: nombre, íconos y modo standalone
 ├── sw.js                 # service worker mínimo para poder instalarla (sin caché)
 ├── icon.svg              # ícono
@@ -439,6 +457,9 @@ viernes-asistente/
 | El micrófono pide permiso cada vez | Abriste `file://` o cambiaste de puerto | Usa `localhost` o HTTPS y el mismo origen |
 | Dice que el dictado se cortó | El servicio de voz de Chrome falló un momento | Sigue reintentando solo; si es constante, escribe con el teclado o revisa la conexión |
 | Whisper no parece usarse y cae a Chrome | El Worker desplegado aún no tiene `/stt` o falló la red | Pega el `proxy-worker.js` actualizado en Cloudflare y pulsa **Deploy**; en Ajustes → Pruebas, `/ping` debe decir «Whisper /stt disponible» |
+| «falta GEMINI_API_KEY» / Gemini Live no conecta | El Worker no tiene el secreto, no se redesplegó o la clave es inválida | Añade `GEMINI_API_KEY` en Cloudflare, pega de nuevo `proxy-worker.js` y pulsa **Deploy**; comprueba que `/ping` diga `live: true` y usa **Probar Gemini Live** |
+| Gemini Live se corta o cae al motor de Viernes | Cuota/límite del plan, token caducado, red o `GoAway` | Espera a que reintente; se desactiva 2 min y vuelve solo al motor de Viernes. Revisa la cuota en Google AI Studio; el plan gratuito tiene límites |
+| Gemini responde pero no ejecuta agenda o listas | La petición no se entendió como acción | Pídelo explícitamente («consulta mi agenda de hoy», «agrega leche a la lista»); el puente silencioso llama a Viernes y devuelve el resultado |
 | No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
 | No reconoce a una persona registrada | Poca luz, ángulo, distancia o umbral exigente | Baja la exigencia a 0.55–0.60, mira de frente a ~1 m y repite el registro |

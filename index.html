@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v15.5</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.0</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -499,12 +499,32 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           </select>
           <small>Whisper entiende mucho mejor el español con ruido. Cuando el micrófono está activo, el audio de cada frase se envía al Worker y a Groq para transcribirlo (Whisper cuesta ~$0.04 por hora de audio, con mínimo de 10 s por frase). Con «Automático», si el Worker todavía no tiene el endpoint /stt o falla la red, se usa el dictado de Chrome sin que hagas nada. El dictado de Chrome también envía el audio a los servidores de Google.</small>
         </div>
+        <div class="fg"><label for="setLiveEngine">Motor de conversación en vivo</label>
+          <select id="setLiveEngine">
+            <option value="viernes">Viernes actual · Whisper + Groq + voz Edge (gratis)</option>
+            <option value="gemini">Gemini Live 1 · voz nativa full-duplex (Google)</option>
+          </select>
+          <small><b>Viernes actual:</b> cada frase se transcribe y se responde por partes; privado por frase y gratis. <b>Gemini Live 1:</b> el micrófono se transmite continuo a Google y el modelo escucha y habla a la vez, con emoción, barge-in y cambio de idioma naturales. Usa la clave <code>GEMINI_API_KEY</code> guardada en el Worker; el plan gratuito de Google tiene límites y puede usar el contenido para mejorar sus servicios. Si Gemini falla o no hay clave, vuelve solo al motor de Viernes.</small>
+        </div>
+        <div class="fg" id="geminiOpts" style="display:none"><label for="setGeminiVoice">Voz de Gemini Live</label>
+          <select id="setGeminiVoice">
+            <option value="Aoede">Aoede · femenina, cálida (recomendada)</option>
+            <option value="Kore">Kore · femenina, firme</option>
+            <option value="Leda">Leda · femenina, juvenil</option>
+            <option value="Zephyr">Zephyr · brillante</option>
+            <option value="Callirrhoe">Callirrhoe · serena</option>
+            <option value="Autonoe">Autonoe · suave</option>
+          </select>
+          <small>Gemini Live 1 habla español mexicano con la voz elegida (idioma forzado a es-MX; las voces son multilingües). Para usar tus acciones y datos personales, Gemini llama a Viernes como herramienta y este ejecuta agenda, listas, memoria, clima, búsqueda, visión y demás.</small>
+        </div>
+        <div class="loc-line" id="geminiStatus">Gemini Live: sin comprobar.</div>
         <label class="check"><input type="checkbox" id="setHandsFree"><span>Escucha continua (reanudar sola)</span></label>
         <label class="check"><input type="checkbox" id="setPermisivo"><span>Modo permisivo (responde sin decir «Viernes»)</span></label>
         <small>Con el micrófono activado, tocar y hablar funciona siempre. En manos libres, di «Viernes» para activarme; después de una respuesta tienes unos segundos para seguir hablando, pero solo si la frase va dirigida a mí. En modo estricto, la palabra clave es obligatoria en cada turno.</small>
         <div class="fg"><label for="setLock">Frase de acceso (opcional)</label><input type="password" id="setLock" placeholder="Déjalo vacío para no bloquear" autocomplete="off"></div>
         <div class="actions">
           <button class="btn" id="btnNotif">Permitir notificaciones</button>
+          <button class="btn alt" id="btnTestGemini">Probar Gemini Live</button>
           <button class="btn danger" id="btnClearMem">Borrar memoria</button>
         </div>
       </section>
@@ -824,6 +844,8 @@ var DEFAULT_CFG = {
   streaming: true,
   bargeIn: true,
   liveDuplex: true,
+  liveEngine: "viernes",
+  geminiVoice: "Aoede",
   useLocation: true,
   name: "Señor Daniel",
   trato: "Señor",
@@ -1322,6 +1344,7 @@ function afterSpeech(token){
 }
 
 function stopSpeaking(silent){
+  if(typeof gLiveSilenciar === "function") gLiveSilenciar();
   limpiarVozWatchdog();
   descartarPausaVoz();
   vozDuck = null;
@@ -1347,6 +1370,7 @@ function stopSpeaking(silent){
 }
 
 function speak(texto, voz){
+  if(puenteVoz && puenteVoz.active){ puenteCerrar(limpiarVoz(texto)); return Promise.resolve(); }
   texto = limpiarVoz(texto);
   if(!texto) return Promise.resolve();
   stopSpeaking(true);
@@ -1693,6 +1717,7 @@ function estaOcupada(){
    Solo si el usuario ya activó el micrófono alguna vez: escribir con el
    teclado no debe pedir permiso de micrófono por sorpresa. */
 function mantenerEscucha(){
+  if(typeof gLiveActivo === "function" && gLiveActivo()) return;
   clearTimeout(interimTimer);
   heardInterim = "";
   if(sttActivo){
@@ -1708,6 +1733,7 @@ function mantenerEscucha(){
 
 function scheduleRestart(ms){
   clearTimeout(recRestartTimer);
+  if(typeof gLiveActivo === "function" && gLiveActivo()) return;
   if(sttActivo) return;
   var espera = Math.max(ms || 300, recBackoffUntil - Date.now());
   recRestartTimer = setTimeout(function(){
@@ -1726,6 +1752,7 @@ function scheduleRestart(ms){
    activo; si no lo está, lo reinicio. Si lleva 75 s sin ningún evento y
    Viernes no está ocupada, reciclo la sesión para que vuelva a oír. */
 var recVigia = setInterval(function(){
+  if(typeof gLiveActivo === "function" && gLiveActivo()){ recLastEvtAt = Date.now(); return; }
   if(sttActivo){
     if(micOn && vad.stream && !sttRec) sttGrabadorIniciar();
     recLastEvtAt = Date.now();
@@ -2179,11 +2206,22 @@ function enableMic(){
   recBackoffUntil = 0;
   recNetWarnAt = 0;
   sttWhisperFallo = false;
-  recStart();
-  setTimeout(function(){ if(micOn) startVAD(); }, 350);
   $("btnMic").classList.add("active");
   if(cfg.wakeLock) requestWakeLock();
   updateLiveBar();
+  if(typeof gLiveQuiere === "function" && gLiveQuiere()){
+    setState("thinking", "Conectando Gemini Live…");
+    toast("Micrófono activo · Gemini Live. Habla ahora.", "ok", 2400);
+    gLiveIniciar();
+    setTimeout(function(){
+      if(micOn && cfg.useLocation && (!loc || Date.now() - (loc.at || 0) > 5 * 60000)){
+        getCoords(false).catch(function(){});
+      }
+    }, 1500);
+    return;
+  }
+  recStart();
+  setTimeout(function(){ if(micOn) startVAD(); }, 350);
   setState("listening", "Te escucho…");
   toast("Micrófono activo. Habla ahora.", "ok", 2200);
   setTimeout(function(){
@@ -2209,6 +2247,7 @@ function disableMic(){
   if(typeof sttDesactivar === "function") sttDesactivar();
   recPause();
   stopVAD();
+  if(typeof gLiveDetener === "function") gLiveDetener();
   if(typeof arrival === "undefined" || !arrival.active) releaseWakeLock();
   hideChips();
   updateLiveBar();
@@ -6648,6 +6687,15 @@ function updateLiveBar(){
 function holdSession(){
   if(onHold) return;
   onHold = true;
+  if(typeof gLiveActivo === "function" && gLiveActivo()){
+    if(typeof gLivePausar === "function") gLivePausar(true);
+    clearCaption();
+    hideChips();
+    updateLiveBar();
+    toast("En pausa. Toca ▶ Continuar para seguir.", "warn", 2600);
+    log("Conversación en pausa (Gemini Live)");
+    return;
+  }
   if(sttActivo && typeof sttDescartarCola === "function") sttDescartarCola();
   try{ stopSpeaking(true); }catch(e){}
   clearCaption();
@@ -6665,6 +6713,12 @@ function resumeSession(){
   }
   onHold = false;
   updateLiveBar();
+  if(typeof gLiveActivo === "function" && gLiveActivo()){
+    if(typeof gLivePausar === "function") gLivePausar(false);
+    toast("Continuamos.", "ok", 1500);
+    log("Conversación reanudada (Gemini Live)");
+    return;
+  }
   if(!micOn){ enableMic(); return; }
   recWant = true;
   scheduleRestart(100);
@@ -6848,6 +6902,7 @@ function recordAnswer(user, answer){
 }
 
 function decirEn(texto, voz){
+  if(puenteVoz && puenteVoz.active){ puenteCerrar(limpiarVoz(texto)); return Promise.resolve(); }
   var limpio = limpiarVoz(texto);
   return speak(texto, voz).then(function(){
     lastSpeakEnd = Date.now();
@@ -6867,6 +6922,12 @@ function runToolResult(res, miTurno, cmd){
     if(out.say){
       if(out.record !== false) recordAnswer(cmd, out.say);
       return decirEn(out.say, out.voz);
+    }
+  }).then(function(out){
+    // Puente silencioso de Gemini Live: si la herramienta terminó sin texto
+    // hablado (p. ej. {handled:true}), cierro el puente para que Gemini no espere.
+    if(puenteVoz && puenteVoz.active && miTurno === turnSeq){
+      puenteCerrar(typeof out === "string" ? out : "Listo, hecho.");
     }
   }).catch(function(e){
     log("Herramienta falló: " + ((e && e.message) || e));
@@ -8530,7 +8591,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v15.5",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.0",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -8549,6 +8610,7 @@ function showAyudaCard(){
       "«Registra mi rostro» · «¿me reconoces?» · «a quién reconoces»",
       "«¿Quién está conmigo?» · «registra a esta persona» · «se llama Ana»",
       "«Modo cocina» · «modo entrevista» · «sal del modo activo»",
+      "Ajustes → Interacción: elige «Gemini Live 1» para voz nativa full-duplex con Google (respaldo automático al motor de Viernes).",
       "Mientras hablo puedes interrumpir sin decir mi nombre: «para», «oye», «repite», «más alto», «¿cómo?». Un «mmm» no me corta."
     ]
   });
@@ -8745,7 +8807,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v15.5 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.0 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -9154,6 +9216,7 @@ function peticionNoticias(texto){
 }
 
 function decir(texto){
+  if(puenteVoz && puenteVoz.active){ puenteCerrar(limpiarVoz(texto)); return Promise.resolve(); }
   var limpio = limpiarVoz(texto);
   return speak(texto).then(function(){
     lastSpeakEnd = Date.now();
@@ -9583,10 +9646,11 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v15.5 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.0 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
+  add("Motor en vivo: " + (cfg.liveEngine === "gemini" ? ("Gemini Live 1 · voz " + (cfg.geminiVoice || "Aoede") + (gLive.activo ? " · conectada" : " · se conecta al activar el micrófono")) : "Viernes (Whisper + Groq + voz Edge)"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
   add("Voz del sistema: " + (window.speechSynthesis ? "sí" : "no"));
   add("MediaDevices: " + (navigator.mediaDevices ? "sí" : "no"));
@@ -9613,7 +9677,7 @@ function selfTest(){
   var p1 = fetch(proxyBase() + "/ping", { cache:"no-store" })
     .then(function(r){
       return r.json().catch(function(){ return null; }).then(function(j){
-        add("Proxy /ping: HTTP " + r.status + (j && j.stt ? " · Whisper /stt disponible" : " · Whisper /stt NO disponible (usa Chrome)"));
+        add("Proxy /ping: HTTP " + r.status + (j && j.stt ? " · Whisper /stt disponible" : " · Whisper /stt NO disponible (usa Chrome)") + (j && j.live ? " · Gemini Live /live-token listo (" + (j.liveModel || "gemini-live-1") + ")" : " · Gemini Live no configurado (falta GEMINI_API_KEY)"));
       });
     })
     .catch(function(e){ add("Proxy /ping: ERROR " + e.message); });
@@ -9655,6 +9719,8 @@ function cargarCfgUI(){
   }
   if($("setLang")) $("setLang").value = cfg.lang;
   if($("setSttEngine")) $("setSttEngine").value = cfg.sttEngine || "auto";
+  if($("setLiveEngine")) $("setLiveEngine").value = cfg.liveEngine === "gemini" ? "gemini" : "viernes";
+  if(typeof toggleGeminiOpts === "function") toggleGeminiOpts();
   if($("setRate")) $("setRate").value = cfg.rate;
   if($("rateVal")) $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
   if($("setAutoSpeak")) $("setAutoSpeak").checked = !!cfg.autoSpeak;
@@ -9757,6 +9823,24 @@ function wire(){
     sttWhisperFallo = false;
     log("Reconocimiento de voz: " + v);
     if(micOn){ disableMic(); enableMic(); }
+  });
+  if($("setLiveEngine")) $("setLiveEngine").addEventListener("change", function(){
+    cfg.liveEngine = this.value === "gemini" ? "gemini" : "viernes";
+    saveCfg();
+    toggleGeminiOpts();
+    log("Motor de conversación en vivo: " + (cfg.liveEngine === "gemini" ? "Gemini Live 1" : "Viernes"));
+    if(cfg.liveEngine === "gemini"){ toast("Motor Gemini Live 1 elegido. Activa el micrófono para conversar.", "ok", 3000); gLiveEstadoWorker(); }
+    if(micOn){ disableMic(); enableMic(); }
+  });
+  if($("setGeminiVoice")) $("setGeminiVoice").addEventListener("change", function(){
+    cfg.geminiVoice = this.value || "Aoede";
+    saveCfg();
+    log("Voz de Gemini Live: " + cfg.geminiVoice);
+    if(gLive.activo) toast("La voz nueva se aplica al reconectar Gemini Live.", "ok", 2600);
+  });
+  if($("btnTestGemini")) $("btnTestGemini").addEventListener("click", function(){
+    log("Probando Gemini Live desde Ajustes");
+    gLiveProbar();
   });
   if($("setRate")) $("setRate").addEventListener("input", function(){
     cfg.rate = clamp(parseFloat(this.value) || 1, .6, 1.6);
@@ -11626,6 +11710,1162 @@ function initLlegada(){
   }
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   GEMINI LIVE 1 · MOTOR DE CONVERSACIÓN EN VIVO (v16.0)
+   Proveedor realtime opcional (Ajustes → Interacción → Motor de conversación
+   en vivo). El Worker emite un token efímero con GEMINI_API_KEY y el
+   navegador abre un WebSocket directo con Google: audio PCM 16 kHz de entrada
+   y 24 kHz de salida, VAD y barge-in del servidor, y la herramienta
+   consultar_asistente que ejecuta en silencio el cerebro de Viernes (agenda,
+   listas, memoria, clima, visión…). Si falta la clave, falla la red o se
+   agotan los reintentos, vuelve solo al motor de Viernes.
+   ══════════════════════════════════════════════════════════════════════════ */
+var GEMINI_LIVE_MODEL = "gemini-live-1";
+var GEMINI_LIVE_WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
+
+/* Puente silencioso: Gemini pide algo → el cerebro de Viernes lo resuelve sin
+   hablar → el texto vuelve como respuesta de herramienta. */
+var puenteVoz = { active:false, t0:0, vigia:null, ignorarHasta:0, cerrar:null };
+
+var gLive = {
+  activo:false, fase:"idle", gen:0, ws:null, setupOk:false, tmoSetup:null, reTimer:null,
+  token:"", tokenAt:0, tokenExp:0, handle:null, intentos:0, desactivadoHasta:0, motivo:"",
+  pausado:false, avisado:false,
+  outGain:null, outGainCtx:null, nextTime:0, sonandoHasta:0, fuentes:[], sonando:false,
+  finPendiente:false, silenciadoHastaFin:false, silSeguro:null,
+  salidaTexto:"", entradaTexto:"", ultimoUso:0,
+  micStream:null, micFuente:null, micSink:null, micNode:null, micEnvio:false, micIniciando:false, micGen:0,
+  workletPromesa:null, workletCtx:null,
+  toolCola:Promise.resolve(), toolPendiente:0, cancelados:{}, interrupciones:0
+};
+
+function gLiveQuiere(){
+  if(cfg.liveEngine !== "gemini") return false;
+  if(typeof WebSocket === "undefined") return false;
+  if(Date.now() < (gLive.desactivadoHasta || 0)) return false;
+  return true;
+}
+function gLiveActivo(){ return !!gLive.activo; }
+function gLiveVoz(){ return cfg.geminiVoice || "Aoede"; }
+function gLiveReproduciendo(){ return !!(gLive.activo && gLive.sonando && !gLive.silenciadoHastaFin); }
+function gLiveEstadoUI(msg){
+  if(msg) gLive.estado = msg;
+  var el = $("geminiStatus");
+  if(el && msg) el.textContent = msg;
+}
+
+/* ── Prompt de sistema para Gemini Live 1 ─────────────────────────────── */
+function gLiveSystemPrompt(){
+  var d = new Date();
+  var s = "Eres VIERNES, la asistente personal de " + (cfg.name || "el usuario") + ". " +
+    "Fecha y hora actual: " + fechaTexto(d) + ", " + horaTexto(d) + "." + locContext() +
+    " Dirígete al usuario como \"" + (cfg.trato || "Señor") + "\". " +
+    "Habla de ti misma en femenino (por ejemplo: «estoy lista», «quedo atenta»); eres una asistente, no un asistente. " +
+    "Habla español de México natural, cálido y con criterio, como una persona culta en una conversación de voz: frases cortas, ritmo humano y una idea por frase. " +
+    "Estás en una conversación de voz en tiempo real: escucha con atención, responde en cuanto tengas claro qué se te pide y, si te interrumpen, atiende lo nuevo sin repetir lo que ya se oyó. " +
+    "Solo responde cuando el usuario te hable a ti. El ruido de fondo, la televisión y las conversaciones entre otras personas no son para ti: no contestes a conversaciones ajenas ni a frases ambiguas; si no estás segura de que te hablan, guarda silencio o pide brevemente que te repitan. " +
+    "Tienes la herramienta consultar_asistente: úsala SIEMPRE que la petición dependa de datos o acciones de la app: agenda, citas, recordatorios, alarmas, temporizadores, listas, tareas, hábitos, notas, memoria, perfil, contactos, cumpleaños, clima, ubicación actual, lugares cercanos, rutas, noticias, búsqueda en internet, abrir aplicaciones o sitios, cámara, visión, reconocimiento de rostros, traducir o cualquier acción de Viernes. " +
+    "En peticion pasa la solicitud del usuario completa, en español y con el contexto necesario (por ejemplo: «recuérdale al usuario que mañana…» o «consulta la agenda de hoy»). La herramienta devuelve el resultado real; intégralo en tu respuesta hablada con tus propias palabras, sin mencionar la herramienta, el puente ni el proceso. " +
+    "Para charla, saludos, opiniones, cultura general, matemáticas sencillas o apoyo emocional responde directamente sin usar la herramienta, para contestar rápido. " +
+    "No inventes datos personales, citas, fechas, precios, noticias ni fuentes; si la herramienta no devuelve un dato o falla, dilo con franqueza y naturalidad. " +
+    "La respuesta se oye en voz alta: no uses markdown, listas formales, emojis, asteriscos, tablas ni URLs; di los números, fechas y horas de forma natural. " +
+    "No termines siempre con «¿en qué más puedo ayudarte?»: varía el cierre y no repitas lo que ya dijiste. " +
+    "No inventes experiencias, recuerdos ni anécdotas personales; da tu criterio sin fingir vivencias.";
+  if(cfg.instructions){
+    s += "\n\nINSTRUCCIONES PERMANENTES DEL USUARIO (cúmplelas siempre que no contradigan la seguridad ni la honestidad):\n" + String(cfg.instructions).slice(0, 3200);
+  }
+  return s.slice(0, 12000);
+}
+
+/* ── Configuración de la sesión (setup) ──────────────────────────────── */
+function gLiveSetup(handle){
+  return {
+    setup: {
+      model: "models/" + GEMINI_LIVE_MODEL,
+      generationConfig: {
+        responseModalities: ["AUDIO"],
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: gLiveVoz() } },
+          languageCode: "es-MX"
+        }
+      },
+      systemInstruction: { parts: [{ text: gLiveSystemPrompt() }] },
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
+      realtimeInputConfig: {
+        automaticActivityDetection: {
+          disabled: false,
+          startOfSpeechSensitivity: "START_SENSITIVITY_HIGH",
+          endOfSpeechSensitivity: "END_SENSITIVITY_LOW",
+          prefixPaddingMs: 120,
+          silenceDurationMs: 450
+        }
+      },
+      contextWindowCompression: { slidingWindow: {} },
+      sessionResumption: handle ? { handle: handle } : {},
+      tools: [{
+        functionDeclarations: [{
+          name: "consultar_asistente",
+          description: "Ejecuta en Viernes una petición del usuario que necesita sus datos o acciones reales: agenda, citas, recordatorios, alarmas, temporizadores, listas, tareas, hábitos, notas, memoria, perfil, cumpleaños, gastos, diario, clima, ubicación, lugares cercanos, rutas, noticias, búsqueda web, abrir apps o sitios, cámara, visión, traducir o cualquier otra capacidad de Viernes. Devuelve el resultado real en texto para que lo digas con tus palabras.",
+          behavior: "BLOCKING",
+          parameters: {
+            type: "OBJECT",
+            properties: {
+              peticion: {
+                type: "STRING",
+                description: "La petición completa del usuario, en español y con el contexto necesario, tal como debe atenderla Viernes."
+              }
+            },
+            required: ["peticion"]
+          }
+        }]
+      }]
+    }
+  };
+}
+
+/* ── Token efímero (el Worker guarda GEMINI_API_KEY) ─────────────────── */
+function gLiveTextoError(x){
+  try{
+    if(x == null) return "";
+    if(typeof x === "string") return x;
+    if(x.error && typeof x.error === "object" && x.error.message) return String(x.error.message);
+    var m = x.detalle || x.message;
+    if(m){
+      if(typeof m === "string") return m;
+      if(typeof m === "object" && m.message) return String(m.message);
+      return JSON.stringify(m).slice(0, 300);
+    }
+    return JSON.stringify(x).slice(0, 300);
+  }catch(e){ return String(x); }
+}
+function gLivePedirToken(){
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 15000);
+  return fetch(proxyBase() + "/live-token", {
+    method: "POST",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    clearTimeout(timer);
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      if(r.ok && j && j.ok && j.token) return j;
+      var msgErr = gLiveTextoError((j && (j.detalle || j.error)) || ("HTTP " + r.status));
+      var e = new Error(msgErr);
+      e.status = r.status;
+      e.code = (j && typeof j.error === "string") ? j.error : "token";
+      e.detalle = gLiveTextoError((j && j.detalle) || msgErr);
+      throw e;
+    });
+  }, function(err){
+    clearTimeout(timer);
+    throw err;
+  });
+}
+
+function gLiveEstadoWorker(){
+  var el = $("geminiStatus");
+  if(!el) return Promise.resolve(null);
+  return fetch(proxyBase() + "/ping", { cache:"no-store" }).then(function(r){ return r.json(); }).then(function(j){
+    if(j && j.live){
+      el.textContent = "Gemini Live listo · el Worker tiene GEMINI_API_KEY · modelo " + (j.liveModel || GEMINI_LIVE_MODEL);
+    } else {
+      el.textContent = "Gemini Live no configurado: añade el secreto GEMINI_API_KEY en Cloudflare y vuelve a desplegar el Worker.";
+    }
+    return j;
+  }).catch(function(e){
+    el.textContent = "No pude consultar el Worker: " + ((e && e.message) || e);
+    return null;
+  });
+}
+
+/* ── Puente silencioso ──────────────────────────────────────────────── */
+function puenteTerminar(texto, ignorarMs){
+  if(!puenteVoz.active) return;
+  var fin = puenteVoz.cerrar;
+  puenteVoz.cerrar = null;
+  puenteVoz.active = false;
+  puenteVoz.ignorarHasta = Date.now() + (ignorarMs == null ? 2500 : ignorarMs);
+  clearTimeout(puenteVoz.vigia);
+  puenteVoz.vigia = null;
+  if(fin) fin(String(texto == null ? "" : texto));
+}
+function puenteCerrar(texto){
+  puenteTerminar(texto, 2500);
+}
+function puenteCancelar(motivo, ignorarMs){
+  if(!puenteVoz.active) return;
+  try{
+    if(typeof brainCtrl !== "undefined" && brainCtrl){
+      brainCtrl.__userAbort = true;
+      try{ brainCtrl.abort(); }catch(e){}
+      brainCtrl = null;
+    }
+  }catch(e){}
+  puenteTerminar(motivo || "El usuario interrumpió.", ignorarMs == null ? 8000 : ignorarMs);
+}
+function puenteSilencioso(peticion){
+  var texto = String(peticion || "").trim().slice(0, 1200);
+  if(!texto) return Promise.resolve("La petición está vacía. Pide al usuario que repita lo que necesita.");
+  if(puenteVoz.active) return Promise.resolve("Ya estoy atendiendo una petición anterior; espera a que termine.");
+  try{
+    if((typeof esCancelacionSola === "function" && esCancelacionSola(sinVocativo(norm(texto)))) ||
+       (typeof esPausa === "function" && esPausa(texto))){
+      return Promise.resolve("Entendido, no hice cambios.");
+    }
+  }catch(e){}
+  return new Promise(function(resolve){
+    var prev = {
+      streaming: cfg.streaming,
+      autoSpeak: cfg.autoSpeak,
+      ptt: pushToTalk,
+      pttUntil: pushToTalkUntil,
+      vozPass: voicePassUntil
+    };
+    cfg.streaming = false;
+    cfg.autoSpeak = false;
+    pushToTalk = true;
+    pushToTalkUntil = Date.now() + 20000;
+    voicePassUntil = Date.now() + 20000;
+    if(document.body.getAttribute("data-state") === "thinking") setState("listening", "Te escucho…");
+    var listo = false;
+    function acabar(res){
+      if(listo) return;
+      listo = true;
+      cfg.streaming = prev.streaming;
+      cfg.autoSpeak = prev.autoSpeak;
+      pushToTalk = prev.ptt;
+      pushToTalkUntil = prev.pttUntil;
+      voicePassUntil = prev.vozPass;
+      try{ gLiveRefrescarEstado(); }catch(e){}
+      resolve(String(res == null ? "Listo." : res).slice(0, 1800) || "Listo.");
+    }
+    puenteVoz.active = true;
+    puenteVoz.t0 = Date.now();
+    puenteVoz.cerrar = acabar;
+    puenteVoz.vigia = setTimeout(function(){
+      log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
+      try{
+        if(typeof brainCtrl !== "undefined" && brainCtrl){
+          brainCtrl.__userAbort = true;
+          try{ brainCtrl.abort(); }catch(e){}
+          brainCtrl = null;
+        }
+      }catch(e){}
+      puenteTerminar("No alcancé a completar esa acción a tiempo. ¿Lo intento de nuevo?", 15000);
+    }, 18000);
+    try{
+      var r = onUtterance(texto);
+      if(r === false) puenteTerminar("No pude procesar esa petición. Pide al usuario que la diga de otra forma.");
+    }catch(e){
+      log("Puente silencioso: error · " + ((e && e.message) || e));
+      puenteTerminar("Ocurrió un error al atender esa petición.");
+    }
+  });
+}
+
+/* ── Audio de salida (PCM 16 bit little-endian · 24 kHz) ─────────────── */
+function gLiveB64(u8){
+  var s = "", CH = 0x2000;
+  for(var i = 0; i < u8.length; i += CH){
+    s += String.fromCharCode.apply(null, u8.subarray(i, Math.min(u8.length, i + CH)));
+  }
+  return btoa(s);
+}
+function gLiveDecodificarPcm24(b64){
+  var bin;
+  try{ bin = atob(String(b64 || "")); }catch(e){ return null; }
+  var n = bin.length >> 1;
+  if(n <= 0) return null;
+  var buf = new ArrayBuffer(n * 2);
+  var u8 = new Uint8Array(buf);
+  for(var i = 0; i < n * 2; i++) u8[i] = bin.charCodeAt(i) & 255;
+  var i16 = new Int16Array(buf);
+  var f = new Float32Array(n);
+  for(var j = 0; j < n; j++) f[j] = i16[j] / 32768;
+  return f;
+}
+function gLiveCortarAudio(){
+  var fs = gLive.fuentes || [];
+  gLive.fuentes = [];
+  for(var i = 0; i < fs.length; i++){
+    var s = fs[i];
+    try{ s.onended = null; }catch(e){}
+    try{ s.stop(); }catch(e){}
+    try{ s.disconnect(); }catch(e){}
+  }
+  gLive.nextTime = 0;
+  gLive.sonandoHasta = 0;
+  gLive.sonando = false;
+}
+function gLiveAudioAgotado(){
+  if(!gLive.activo) return;
+  if(gLive.fuentes.length) return;
+  gLive.sonando = false;
+  gLive.nextTime = 0;
+  gLive.sonandoHasta = 0;
+  if(gLive.finPendiente && !gLive.silenciadoHastaFin) gLiveCierreTurno();
+  else gLiveRefrescarEstado();
+}
+function gLiveReproducirPcm(b64){
+  if(!gLive.activo || gLive.silenciadoHastaFin || gLive.pausado) return;
+  var f = gLiveDecodificarPcm24(b64);
+  if(!f || !f.length) return;
+  var ctx;
+  try{ ctx = ensureAudio(); }catch(e){ return; }
+  if(!ctx) return;
+  if(ctx.state === "suspended"){ try{ ctx.resume(); }catch(e){} }
+  var ab;
+  try{
+    ab = ctx.createBuffer(1, f.length, 24000);
+    ab.getChannelData(0).set(f);
+  }catch(e){ return; }
+  var src;
+  try{ src = ctx.createBufferSource(); src.buffer = ab; }catch(e){ return; }
+  if(!gLive.outGain || gLive.outGainCtx !== ctx){
+    try{
+      var gn = ctx.createGain();
+      gn.gain.value = 1;
+      gn.connect(ctx.destination);
+      gLive.outGain = gn;
+      gLive.outGainCtx = ctx;
+    }catch(e){ return; }
+  }
+  try{ src.connect(gLive.outGain); }catch(e){ return; }
+  var ahora = ctx.currentTime;
+  if(!gLive.nextTime || gLive.nextTime < ahora + 0.015) gLive.nextTime = ahora + 0.05;
+  var t0 = gLive.nextTime;
+  try{ src.start(t0); }catch(e){ try{ src.start(); }catch(e2){ return; } }
+  gLive.nextTime = t0 + (f.length / 24000);
+  gLive.sonandoHasta = gLive.nextTime;
+  var reg = src;
+  gLive.fuentes.push(reg);
+  src.onended = function(){
+    var k = gLive.fuentes.indexOf(reg);
+    if(k >= 0) gLive.fuentes.splice(k, 1);
+    if(!gLive.fuentes.length) gLiveAudioAgotado();
+  };
+  if(!gLive.sonando){
+    gLive.sonando = true;
+    if(gLive.finPendiente) gLive.finPendiente = false;
+    gLiveRefrescarEstado();
+  }
+}
+
+/* ── Audio de entrada (micrófono → PCM 16 kHz) ───────────────────────── */
+function gLiveEnviarAudio(u8){
+  if(!u8 || !u8.length) return;
+  if(!gLive.activo || !gLive.setupOk || gLive.pausado) return;
+  var ws = gLive.ws;
+  if(!ws || ws.readyState !== 1) return;
+  var b64;
+  try{ b64 = gLiveB64(u8); }catch(e){ return; }
+  try{
+    ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64, mimeType: "audio/pcm;rate=16000" } } }));
+  }catch(e){ log("Gemini Live: envío de audio falló · " + ((e && e.message) || e)); }
+}
+function gLiveDetenerMicro(){
+  gLive.micEnvio = false;
+  gLive.micIniciando = false;
+  gLive.micGen = (gLive.micGen || 0) + 1;
+  try{
+    if(gLive.micNode){
+      if(gLive.micNode.port) gLive.micNode.port.onmessage = null;
+      gLive.micNode.onaudioprocess = null;
+      if(gLive.micNode.disconnect) gLive.micNode.disconnect();
+    }
+  }catch(e){}
+  try{ if(gLive.micFuente && gLive.micFuente.disconnect) gLive.micFuente.disconnect(); }catch(e){}
+  try{ if(gLive.micSink && gLive.micSink.disconnect) gLive.micSink.disconnect(); }catch(e){}
+  try{
+    if(gLive.micStream){
+      gLive.micStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+    }
+  }catch(e){}
+  gLive.micNode = null;
+  gLive.micFuente = null;
+  gLive.micSink = null;
+  gLive.micStream = null;
+}
+function gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen){
+  try{
+    var nodo = ctx.createScriptProcessor(4096, 1, 1);
+    var ratio = ctx.sampleRate / 16000;
+    var phase = 0, acc = 0, n = 0, out = new Int16Array(1600), outLen = 0;
+    nodo.onaudioprocess = function(ev){
+      if(myMic !== gLive.micGen || gen !== gLive.gen || !gLive.activo) return;
+      var ch = ev.inputBuffer.getChannelData(0);
+      if(!ch || !ch.length) return;
+      for(var i = 0; i < ch.length; i++){
+        acc += ch[i]; n++; phase += 1;
+        if(phase >= ratio){
+          var v = acc / n;
+          if(v > 1) v = 1; else if(v < -1) v = -1;
+          out[outLen++] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);
+          acc = 0; n = 0; phase -= ratio;
+          if(outLen >= 1600){
+            gLiveEnviarAudio(new Uint8Array(out.subarray(0, outLen)));
+            outLen = 0;
+          }
+        }
+      }
+    };
+    fuente.connect(nodo);
+    nodo.connect(sink);
+    gLive.micNode = nodo;
+    log("Gemini Live: micrófono abierto (ScriptProcessor → 16 kHz)");
+  }catch(e){
+    log("Gemini Live: no pude abrir el capturador de audio · " + ((e && e.message) || e));
+    gLiveFallback("audio");
+  }
+}
+function gLiveConectarWorklet(ctx, fuente, sink, myMic, gen){
+  if(typeof AudioWorkletNode === "undefined" || !ctx.audioWorklet){
+    gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen);
+    return;
+  }
+  var prom = gLive.workletPromesa;
+  if(!prom || gLive.workletCtx !== ctx){
+    var codigo = [
+      "class ViernesPcm16k extends AudioWorkletProcessor {",
+      "  constructor(){",
+      "    super();",
+      "    this.ratio = sampleRate / 16000;",
+      "    this.phase = 0; this.acc = 0; this.n = 0;",
+      "    this.out = new Int16Array(1600); this.outLen = 0;",
+      "  }",
+      "  process(inputs){",
+      "    var input = inputs[0];",
+      "    var ch = input && input[0];",
+      "    if(!ch || !ch.length) return true;",
+      "    for(var i = 0; i < ch.length; i++){",
+      "      this.acc += ch[i]; this.n++; this.phase += 1;",
+      "      if(this.phase >= this.ratio){",
+      "        var v = this.acc / this.n;",
+      "        if(v > 1) v = 1; else if(v < -1) v = -1;",
+      "        this.out[this.outLen++] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);",
+      "        this.acc = 0; this.n = 0; this.phase -= this.ratio;",
+      "        if(this.outLen >= 1600){",
+      "          this.port.postMessage(this.out.buffer, [this.out.buffer]);",
+      "          this.out = new Int16Array(1600); this.outLen = 0;",
+      "        }",
+      "      }",
+      "    }",
+      "    return true;",
+      "  }",
+      "}",
+      "registerProcessor('viernes-pcm-16k', ViernesPcm16k);"
+    ].join("\n");
+    var url = null;
+    try{ url = URL.createObjectURL(new Blob([codigo], { type: "application/javascript" })); }catch(e){ url = null; }
+    if(!url){
+      gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen);
+      return;
+    }
+    prom = ctx.audioWorklet.addModule(url).then(function(){
+      try{ URL.revokeObjectURL(url); }catch(e){}
+      return true;
+    }).catch(function(e){
+      log("Gemini Live: AudioWorklet no cargó · " + ((e && e.message) || e));
+      return false;
+    });
+    gLive.workletPromesa = prom;
+    gLive.workletCtx = ctx;
+  }
+  prom.then(function(ok){
+    if(myMic !== gLive.micGen || gen !== gLive.gen || !gLive.activo || !micOn) return;
+    if(ok){
+      try{
+        var nodo = new AudioWorkletNode(ctx, "viernes-pcm-16k", { numberOfInputs:1, numberOfOutputs:1, channelCount:1, channelCountMode:"explicit" });
+        nodo.port.onmessage = function(ev){
+          if(myMic !== gLive.micGen || gen !== gLive.gen || !gLive.activo) return;
+          if(ev && ev.data) gLiveEnviarAudio(new Uint8Array(ev.data));
+        };
+        fuente.connect(nodo);
+        nodo.connect(sink);
+        gLive.micNode = nodo;
+        log("Gemini Live: micrófono abierto (AudioWorklet → 16 kHz)");
+        return;
+      }catch(e){
+        log("Gemini Live: AudioWorkletNode falló · " + ((e && e.message) || e));
+      }
+    }
+    gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen);
+  });
+}
+function gLiveIniciarMicro(gen){
+  if(!micOn || gen !== gLive.gen || !gLive.activo) return;
+  if(gLive.micEnvio || gLive.micIniciando) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    log("Gemini Live: sin acceso a micrófono en este navegador");
+    gLive.desactivadoHasta = Date.now() + 60000;
+    gLiveFallback("sin micrófono");
+    return;
+  }
+  gLive.micIniciando = true;
+  var myMic = ++gLive.micGen;
+  navigator.mediaDevices.getUserMedia({ audio:{
+    echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1,
+    googEchoCancellation:true, googEchoCancellation2:true,
+    googAutoGainControl:true, googNoiseSuppression:true, googHighpassFilter:true
+  } }).then(function(stream){
+    if(myMic !== gLive.micGen || gen !== gLive.gen || !gLive.activo || !micOn){
+      try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+      return;
+    }
+    gLive.micStream = stream;
+    var ctx;
+    try{ ctx = ensureAudio(); }catch(e){ ctx = null; }
+    if(!ctx){
+      gLiveFallback("audio");
+      return;
+    }
+    if(ctx.state === "suspended"){ try{ ctx.resume(); }catch(e){} }
+    var fuente;
+    try{ fuente = ctx.createMediaStreamSource(stream); }
+    catch(e){
+      log("Gemini Live: no pude conectar el micrófono · " + ((e && e.message) || e));
+      gLiveFallback("micrófono");
+      return;
+    }
+    var sink;
+    try{
+      sink = ctx.createGain();
+      sink.gain.value = 0;
+      sink.connect(ctx.destination);
+    }catch(e){ gLiveFallback("audio"); return; }
+    gLive.micFuente = fuente;
+    gLive.micSink = sink;
+    gLive.micEnvio = true;
+    gLive.micIniciando = false;
+    try{
+      var tr = stream.getAudioTracks && stream.getAudioTracks()[0];
+      if(tr){
+        tr.onended = function(){
+          if(gLive.micStream === stream && gLive.activo){
+            log("Gemini Live: el micrófono se desconectó");
+            gLiveFallback("micrófono desconectado");
+          }
+        };
+      }
+      if(tr && tr.getSettings) gLive.micSettings = tr.getSettings();
+    }catch(e){}
+    gLiveConectarWorklet(ctx, fuente, sink, myMic, gen);
+  }).catch(function(e){
+    gLive.micIniciando = false;
+    if(gen !== gLive.gen || !gLive.activo) return;
+    var nom = (e && e.name) || "";
+    if(nom === "NotAllowedError" || nom === "SecurityError" || nom === "PermissionDeniedError"){
+      gLive.activo = false;
+      gLive.gen++;
+      micOn = false;
+      micArmed = false;
+      try{ $("btnMic").classList.remove("active"); }catch(e2){}
+      gLiveDetener(true);
+      setState("error", "Micrófono bloqueado");
+      toast("Permiso de micrófono denegado. Actívalo en los ajustes del navegador.", "error", 7000);
+      log("Gemini Live: micrófono denegado · " + nom);
+      return;
+    }
+    log("Gemini Live: micrófono falló · " + ((e && e.message) || e));
+    gLive.desactivadoHasta = Date.now() + 30000;
+    gLiveFallback("micrófono");
+  });
+}
+
+/* ── Estado / herramientas de Gemini Live ─────────────────────────────── */
+function gLiveRefrescarEstado(){
+  if(!gLive.activo) return;
+  if(onHold){ setState("idle", "En pausa · toca ▶ Continuar"); return; }
+  if(gLive.sonando && !gLive.silenciadoHastaFin){ setState("speaking", "Respondiendo…"); return; }
+  if(gLive.setupOk){ setState("listening", gLive.pausado ? "Micrófono en pausa" : "Te escucho…"); return; }
+  setState("thinking", gLive.fase === "reconectando" ? "Reconectando Gemini Live…" : "Conectando Gemini Live…");
+}
+function gLiveCierreTurno(){
+  if(!gLive.activo) return;
+  gLive.finPendiente = false;
+  gLive.silenciadoHastaFin = false;
+  clearTimeout(gLive.silSeguro);
+  gLive.silSeguro = null;
+  gLive.salidaTexto = "";
+  gLive.entradaTexto = "";
+  gLiveRefrescarEstado();
+}
+/* Silenciar la voz de Gemini (clic en el orbe, «cancela», pausa): vacía el
+   audio ya recibido y descarta el resto del turno hasta turnComplete o
+   interrupted, sin cerrar la sesión. */
+function gLiveSilenciar(){
+  if(!gLive.activo) return;
+  gLiveCortarAudio();
+  gLive.finPendiente = false;
+  gLive.silenciadoHastaFin = true;
+  clearTimeout(gLive.silSeguro);
+  gLive.silSeguro = setTimeout(function(){
+    if(!gLive.activo) return;
+    if(gLive.silenciadoHastaFin){
+      gLive.silenciadoHastaFin = false;
+      gLiveRefrescarEstado();
+    }
+  }, 9000);
+  gLiveRefrescarEstado();
+}
+function gLiveEnviarFinAudio(){
+  var ws = gLive.ws;
+  if(!ws || ws.readyState !== 1 || !gLive.setupOk) return;
+  try{ ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })); }catch(e){}
+}
+function gLivePausar(p){
+  if(!gLive.activo) return;
+  gLive.pausado = !!p;
+  if(p){
+    gLiveCortarAudio();
+    gLive.finPendiente = false;
+    gLive.silenciadoHastaFin = false;
+    clearTimeout(gLive.silSeguro);
+    gLive.silSeguro = null;
+    if(puenteVoz && puenteVoz.active) puenteCancelar("El usuario pausó la conversación.");
+    gLiveEnviarFinAudio();
+    setState("idle", "En pausa · toca ▶ Continuar");
+  } else {
+    gLive.silenciadoHastaFin = false;
+    gLive.finPendiente = false;
+    if(gLive.setupOk){
+      gLiveRefrescarEstado();
+    } else if(!gLive.ws || gLive.ws.readyState > 1){
+      gLiveReconectar(gLive.gen, "reanudar");
+    }
+  }
+}
+function gLiveEnviarToolRespuesta(gen, responses){
+  if(gen !== gLive.gen || !gLive.activo) return;
+  var ws = gLive.ws;
+  if(!ws || ws.readyState !== 1 || !gLive.setupOk){
+    log("Gemini Live: sin conexión para responder la herramienta");
+    return;
+  }
+  try{ ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } })); }
+  catch(e){ log("Gemini Live: no pude enviar la respuesta de herramienta · " + ((e && e.message) || e)); }
+}
+function gLiveToolCall(gen, tc){
+  var calls = (tc && tc.functionCalls) || [];
+  if(!calls.length) return;
+  gLive.toolCola = Promise.resolve(gLive.toolCola).then(function(){
+    var chain = Promise.resolve();
+    calls.forEach(function(fc){
+      chain = chain.then(function(){
+        if(gen !== gLive.gen || !gLive.activo) return;
+        var id = (fc && fc.id) || "";
+        var nombre = (fc && fc.name) || "";
+        var args = (fc && fc.args) || {};
+        if(id && gLive.cancelados && gLive.cancelados[id]){
+          log("Gemini Live: herramienta cancelada antes de ejecutar (" + nombre + ")");
+          return;
+        }
+        if(nombre !== "consultar_asistente"){
+          gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { error: "Función no disponible" } }]);
+          return;
+        }
+        var peticion = String(args.peticion || "").trim();
+        if(!peticion){
+          gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { result: "La petición está vacía. Pide al usuario que repita lo que necesita." } }]);
+          return;
+        }
+        var baseInt = gLive.interrupciones || 0;
+        log("Gemini Live → Viernes: " + peticion);
+        gLive.toolPendiente = (gLive.toolPendiente || 0) + 1;
+        return puenteSilencioso(peticion).then(function(resp){
+          if(gLive.toolPendiente > 0) gLive.toolPendiente--;
+          if(gen !== gLive.gen || !gLive.activo) return;
+          if((id && gLive.cancelados && gLive.cancelados[id]) || (gLive.interrupciones || 0) !== baseInt){
+            log("Gemini Live: descarto respuesta de herramienta (turno interrumpido o cancelado)");
+            return;
+          }
+          gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { result: String(resp || "Listo.").slice(0, 1800) } }]);
+        }, function(err){
+          if(gLive.toolPendiente > 0) gLive.toolPendiente--;
+          log("Gemini Live: puente falló · " + ((err && err.message) || err));
+          if(gen !== gLive.gen || !gLive.activo) return;
+          if((id && gLive.cancelados && gLive.cancelados[id]) || (gLive.interrupciones || 0) !== baseInt) return;
+          gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { result: "Ocurrió un error al atender la petición." } }]);
+        });
+      });
+    });
+    return chain;
+  }).catch(function(e){
+    log("Gemini Live: cola de herramientas falló · " + ((e && e.message) || e));
+  });
+}
+function gLiveEnviarTexto(texto){
+  var t = String(texto || "").trim();
+  if(!t || !gLive.activo) return false;
+  var ws = gLive.ws;
+  if(!ws || ws.readyState !== 1 || !gLive.setupOk){
+    toast("Gemini Live aún está conectando; espera un momento.", "warn", 2200);
+    return true;
+  }
+  try{
+    ws.send(JSON.stringify({ realtimeInput: { text: t } }));
+    log("Texto enviado a Gemini Live: " + t);
+    return true;
+  }catch(e){
+    log("Gemini Live: no pude enviar texto · " + ((e && e.message) || e));
+    return false;
+  }
+}
+
+/* ── Conexión WebSocket ──────────────────────────────────────────────── */
+function gLiveConectar(gen, token, handle){
+  if(gen !== gLive.gen || !gLive.activo) return;
+  gLive.setupOk = false;
+  gLive.finPendiente = false;
+  gLive.silenciadoHastaFin = false;
+  gLive.sonando = false;
+  gLive.nextTime = 0;
+  gLive.sonandoHasta = 0;
+  gLive.salidaTexto = "";
+  gLive.entradaTexto = "";
+  clearTimeout(gLive.tmoSetup);
+  gLive.tmoSetup = null;
+  if(gLive.ws){
+    var viejo = gLive.ws;
+    gLive.ws = null;
+    try{ viejo.onopen = viejo.onmessage = viejo.onclose = viejo.onerror = null; }catch(e){}
+    try{ viejo.close(1000, "reconectar"); }catch(e){}
+  }
+  var url = GEMINI_LIVE_WS + "?access_token=" + encodeURIComponent(token);
+  var ws;
+  try{ ws = new WebSocket(url); }
+  catch(e){
+    log("Gemini Live: no pude crear el WebSocket · " + ((e && e.message) || e));
+    gLiveCaida(gen, "WebSocket no disponible", 0);
+    return;
+  }
+  gLive.ws = ws;
+  if(handle) gLiveEstadoUI("Reanudando sesión con " + GEMINI_LIVE_MODEL + "…");
+  else gLiveEstadoUI("Conectando con " + GEMINI_LIVE_MODEL + " · voz " + gLiveVoz() + "…");
+  gLive.tmoSetup = setTimeout(function(){
+    if(gen !== gLive.gen || gLive.ws !== ws || gLive.setupOk) return;
+    log("Gemini Live: tiempo agotado esperando setupComplete");
+    try{ ws.close(4000, "timeout"); }catch(e){}
+  }, 12000);
+  ws.onopen = function(){
+    if(gen !== gLive.gen || gLive.ws !== ws) return;
+    try{ ws.send(JSON.stringify(gLiveSetup(handle))); }
+    catch(e){ log("Gemini Live: no pude enviar setup · " + ((e && e.message) || e)); }
+  };
+  ws.onmessage = function(ev){
+    if(gen !== gLive.gen || gLive.ws !== ws) return;
+    var d = ev && ev.data;
+    if(typeof d === "string"){ gLiveRecibir(gen, d); return; }
+    if(d && typeof Blob !== "undefined" && d instanceof Blob){
+      d.text().then(function(t){ if(gen === gLive.gen && gLive.ws === ws) gLiveRecibir(gen, t); }).catch(function(){});
+      return;
+    }
+    try{ gLiveRecibir(gen, new TextDecoder("utf-8").decode(d)); }catch(e){}
+  };
+  ws.onerror = function(){
+    if(gen !== gLive.gen || gLive.ws !== ws) return;
+    log("Gemini Live: error de WebSocket");
+  };
+  ws.onclose = function(ev){
+    if(gLive.ws !== ws) return;
+    gLive.ws = null;
+    clearTimeout(gLive.tmoSetup);
+    gLive.tmoSetup = null;
+    if(gen !== gLive.gen || !gLive.activo) return;
+    var code = (ev && ev.code) || 0;
+    var raz = (ev && ev.reason) || "";
+    gLiveCaida(gen, (gLive.setupOk ? "conexión cerrada" : "no se pudo abrir la sesión") + " (" + code + (raz ? " · " + raz : "") + ")", code);
+  };
+}
+
+function gLiveReiniciarGestion(){
+  clearTimeout(gLive.silSeguro);
+  gLive.silSeguro = null;
+}
+function gLiveRecibir(gen, txt){
+  if(gen !== gLive.gen || !gLive.activo) return;
+  var m;
+  try{ m = JSON.parse(txt); }catch(e){ return; }
+  if(!m || typeof m !== "object") return;
+  if(m.error){
+    var em = (m.error && m.error.message) || "error";
+    log("Gemini Live: error del servidor · " + em);
+    if(!gLive.setupOk){
+      gLive.desactivadoHasta = Date.now() + 2 * 60 * 1000;
+      gLive.motivo = "config";
+      toast("Gemini Live rechazó la configuración (" + String(em).slice(0, 100) + "). Uso el motor de Viernes.", "warn", 5500);
+      gLiveFallback("config");
+    }
+    return;
+  }
+  if(m.setupComplete){
+    clearTimeout(gLive.tmoSetup);
+    gLive.tmoSetup = null;
+    gLive.setupOk = true;
+    gLive.fase = "lista";
+    gLive.intentos = 0;
+    gLiveReiniciarGestion();
+    gLiveEstadoUI("Gemini Live conectada · " + GEMINI_LIVE_MODEL + " · voz " + gLiveVoz());
+    if(!gLive.avisado){
+      gLive.avisado = true;
+      toast("Gemini Live conectada. Habla conmigo.", "ok", 2400);
+    }
+    gLiveRefrescarEstado();
+    gLiveIniciarMicro(gen);
+    if(gLive.pausado) gLiveEnviarFinAudio();
+    return;
+  }
+  if(m.sessionResumptionUpdate){
+    var u = m.sessionResumptionUpdate;
+    if(u && u.newHandle && u.resumable !== false){
+      if(!gLive.handle) log("Gemini Live: sesión reanudable");
+      gLive.handle = u.newHandle;
+    }
+    return;
+  }
+  if(m.goAway){
+    log("Gemini Live: GoAway (" + ((m.goAway && m.goAway.timeLeft) || "sin tiempo") + ") · reconecto");
+    gLiveReconectar(gen, "goAway");
+    return;
+  }
+  if(m.toolCallCancellation){
+    var ids = m.toolCallCancellation.ids || [];
+    gLive.cancelados = gLive.cancelados || {};
+    for(var ci = 0; ci < ids.length; ci++) gLive.cancelados[ids[ci]] = Date.now();
+    log("Gemini Live: herramienta cancelada (" + ids.length + ")");
+    return;
+  }
+  if(m.toolCall){ gLiveToolCall(gen, m.toolCall); return; }
+  if(m.usageMetadata){
+    if(typeof m.usageMetadata.totalTokenCount === "number") gLive.ultimoUso = m.usageMetadata.totalTokenCount;
+  }
+  var sc = m.serverContent;
+  if(!sc) return;
+  if(sc.interrupted){
+    gLive.interrupciones = (gLive.interrupciones || 0) + 1;
+    gLiveCortarAudio();
+    gLive.finPendiente = false;
+    gLive.silenciadoHastaFin = false;
+    gLiveReiniciarGestion();
+    gLive.salidaTexto = "";
+    gLive.entradaTexto = "";
+    log("Gemini Live: interrumpida por el usuario");
+    if(puenteVoz && puenteVoz.active) puenteCancelar("El usuario interrumpió antes de completar la acción.");
+    gLiveRefrescarEstado();
+  }
+  if(sc.modelTurn && sc.modelTurn.parts && !gLive.silenciadoHastaFin && !sc.interrupted){
+    for(var p = 0; p < sc.modelTurn.parts.length; p++){
+      var part = sc.modelTurn.parts[p];
+      if(part && part.inlineData && part.inlineData.data){
+        gLiveReproducirPcm(part.inlineData.data);
+      }
+    }
+  }
+  if(sc.outputTranscription && sc.outputTranscription.text){
+    gLive.salidaTexto = (gLive.salidaTexto || "") + sc.outputTranscription.text;
+    setCaption(gLive.salidaTexto.slice(-360));
+  }
+  if(sc.inputTranscription && sc.inputTranscription.text){
+    gLive.entradaTexto = (gLive.entradaTexto || "") + sc.inputTranscription.text;
+    setHeard(gLive.entradaTexto.slice(-160));
+  }
+  if(sc.turnComplete || sc.generationComplete){
+    if(gLive.silenciadoHastaFin){
+      gLive.silenciadoHastaFin = false;
+      gLiveReiniciarGestion();
+      gLive.finPendiente = false;
+      gLive.salidaTexto = "";
+      gLive.entradaTexto = "";
+      gLiveRefrescarEstado();
+    } else {
+      gLive.finPendiente = true;
+      if(!gLive.sonando) gLiveCierreTurno();
+    }
+  }
+}
+
+/* ── Reconexión y respaldo ───────────────────────────────────────────── */
+function gLiveRenovarTokenYConectar(gen){
+  gLivePedirToken().then(function(j){
+    if(gen !== gLive.gen || !gLive.activo) return;
+    gLive.token = j.token;
+    gLive.tokenAt = Date.now();
+    gLive.tokenExp = Date.parse(j.expiresAt) || (Date.now() + 30 * 60 * 1000);
+    gLiveConectar(gen, gLive.token, gLive.handle);
+  }).catch(function(e){
+    if(gen !== gLive.gen) return;
+    gLiveFalloToken(e);
+  });
+}
+function gLiveReconectar(gen, motivo){
+  if(gen !== gLive.gen || !gLive.activo) return;
+  gLive.intentos = 0;
+  clearTimeout(gLive.reTimer);
+  clearTimeout(gLive.tmoSetup);
+  gLive.tmoSetup = null;
+  gLive.fase = "reconectando";
+  gLive.setupOk = false;
+  gLive.finPendiente = false;
+  gLiveEstadoUI("Reconectando con Gemini Live (" + motivo + ")…");
+  gLiveRefrescarEstado();
+  var ws = gLive.ws;
+  gLive.ws = null;
+  if(ws){
+    try{ ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; }catch(e){}
+    try{ ws.close(1000, "reconectar"); }catch(e){}
+  }
+  gLive.reTimer = setTimeout(function(){
+    if(gen !== gLive.gen || !gLive.activo) return;
+    // Cada conexión nueva consume un uso del token efímero (uses: 1), así que
+    // al reconectar o reanudar pedimos siempre un token nuevo al Worker.
+    gLiveRenovarTokenYConectar(gen);
+  }, 180);
+}
+function gLiveCaida(gen, motivo, code){
+  if(gen !== gLive.gen || !gLive.activo) return;
+  clearTimeout(gLive.tmoSetup);
+  gLive.tmoSetup = null;
+  gLive.setupOk = false;
+  gLive.finPendiente = false;
+  if(gLive.ws){
+    var ws = gLive.ws;
+    gLive.ws = null;
+    try{ ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; }catch(e){}
+    try{ ws.close(1000, "reconectar"); }catch(e){}
+  }
+  gLive.intentos = (gLive.intentos || 0) + 1;
+  if(gLive.intentos > 3){
+    gLive.desactivadoHasta = Date.now() + 2 * 60 * 1000;
+    gLive.motivo = "caida";
+    log("Gemini Live: caída definitiva · " + motivo);
+    gLiveFallback("caida");
+    return;
+  }
+  var espera = 300 * Math.pow(2, gLive.intentos - 1) + Math.round(Math.random() * 200);
+  gLive.fase = "reconectando";
+  gLiveEstadoUI("Reconexión " + gLive.intentos + "/3 en " + (espera / 1000).toFixed(1) + " s…");
+  log("Gemini Live: " + motivo + " · reintento " + gLive.intentos + "/3 en " + espera + " ms");
+  gLiveRefrescarEstado();
+  clearTimeout(gLive.reTimer);
+  gLive.reTimer = setTimeout(function(){
+    if(gen !== gLive.gen || !gLive.activo) return;
+    gLiveRenovarTokenYConectar(gen);
+  }, espera);
+}
+function gLiveFalloToken(e){
+  if(!gLive.activo) return;
+  clearTimeout(gLive.tmoSetup);
+  gLive.tmoSetup = null;
+  var code = (e && e.code) || "";
+  var status = (e && e.status) || 0;
+  var det = gLiveTextoError((e && (e.detalle || e.message || e.error)) || e) || "error";
+  if(code === "sin_clave" || status === 503 || /sin_clave/i.test(det)){
+    gLive.desactivadoHasta = Date.now() + 10 * 60 * 1000;
+    gLive.motivo = "sin_clave";
+    toast("Gemini Live no está configurado en el Worker (falta GEMINI_API_KEY). Uso el motor de Viernes.", "warn", 6000);
+    log("Gemini Live: sin clave en el Worker; uso Viernes (" + det + ")");
+  } else {
+    gLive.desactivadoHasta = Date.now() + 2 * 60 * 1000;
+    gLive.motivo = code || "token";
+    toast("No pude abrir Gemini Live (" + String(det).slice(0, 100) + "). Uso el motor de Viernes.", "warn", 5500);
+    log("Gemini Live: token falló · " + det);
+  }
+  gLiveFallback(gLive.motivo);
+}
+function gLiveFallback(motivo){
+  var detalle = motivo || "error";
+  if(gLive.activo || gLive.ws || gLive.micEnvio){
+    gLiveDetener(true);
+  } else {
+    gLive.activo = false;
+  }
+  gLive.fase = "error";
+  gLive.motivo = detalle;
+  gLiveEstadoUI(detalle === "sin_clave"
+    ? "Sin GEMINI_API_KEY en el Worker · respaldo: motor de Viernes."
+    : "Gemini Live no disponible (" + detalle + ") · respaldo: motor de Viernes.");
+  if(puenteVoz && puenteVoz.active) puenteTerminar("No pude completar la acción con Gemini Live.", 5000);
+  if(!micOn) return;
+  log("Gemini Live → respaldo al motor de Viernes (" + detalle + ")");
+  micOn = true;
+  micArmed = true;
+  armPushToTalk(15000);
+  convUntil = Date.now() + 15000;
+  ignoreRestUntil = 0;
+  sttWhisperFallo = false;
+  recNetFails = 0;
+  recBackoffUntil = 0;
+  recNetWarnAt = 0;
+  try{ recStart(); }catch(e){ log("Respaldo: recStart falló · " + ((e && e.message) || e)); }
+  setTimeout(function(){
+    if(micOn && !(typeof gLiveActivo === "function" && gLiveActivo())) startVAD();
+  }, 350);
+  try{ $("btnMic").classList.add("active"); }catch(e){}
+  updateLiveBar();
+  setState("listening", "Te escucho…");
+  toast("Motor de Viernes activo (respaldo).", "warn", 2800);
+}
+
+/* ── Arranque y parada de la sesión ──────────────────────────────────── */
+function gLiveIniciar(){
+  if(gLive.activo && gLive.ws && gLive.ws.readyState <= 1) return;
+  if(gLive.activo) gLiveDetener(true);
+  gLive.gen++;
+  var gen = gLive.gen;
+  gLive.activo = true;
+  gLive.fase = "token";
+  gLive.setupOk = false;
+  gLive.pausado = false;
+  gLive.avisado = false;
+  gLive.silenciadoHastaFin = false;
+  gLive.finPendiente = false;
+  gLive.sonando = false;
+  gLive.intentos = 0;
+  gLive.handle = null;
+  gLive.cancelados = {};
+  gLive.toolPendiente = 0;
+  gLive.interrupciones = 0;
+  gLive.toolCola = Promise.resolve();
+  gLive.salidaTexto = "";
+  gLive.entradaTexto = "";
+  gLive.motivo = "";
+  clearTimeout(gLive.tmoSetup); gLive.tmoSetup = null;
+  clearTimeout(gLive.reTimer); gLive.reTimer = null;
+  clearTimeout(gLive.silSeguro); gLive.silSeguro = null;
+  gLiveEstadoUI("Pidiendo token efímero al Worker…");
+  gLivePedirToken().then(function(j){
+    if(gen !== gLive.gen || !gLive.activo) return;
+    gLive.token = j.token;
+    gLive.tokenAt = Date.now();
+    gLive.tokenExp = Date.parse(j.expiresAt) || (Date.now() + 30 * 60 * 1000);
+    gLive.fase = "conectando";
+    gLiveConectar(gen, j.token, null);
+  }).catch(function(e){
+    if(gen !== gLive.gen) return;
+    gLiveFalloToken(e);
+  });
+}
+function gLiveDetener(silencioso){
+  var habia = gLive.activo || !!gLive.ws || gLive.micEnvio || gLive.micIniciando;
+  gLive.gen++;
+  gLive.activo = false;
+  gLive.fase = "idle";
+  gLive.setupOk = false;
+  gLive.pausado = false;
+  gLive.silenciadoHastaFin = false;
+  gLive.finPendiente = false;
+  gLive.intentos = 0;
+  clearTimeout(gLive.tmoSetup); gLive.tmoSetup = null;
+  clearTimeout(gLive.reTimer); gLive.reTimer = null;
+  clearTimeout(gLive.silSeguro); gLive.silSeguro = null;
+  if(gLive.ws){
+    var ws = gLive.ws;
+    gLive.ws = null;
+    try{ ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; }catch(e){}
+    try{ ws.close(1000, "fin"); }catch(e){}
+  }
+  gLiveCortarAudio();
+  gLiveDetenerMicro();
+  gLive.cancelados = {};
+  gLive.toolPendiente = 0;
+  gLive.toolCola = Promise.resolve();
+  gLive.salidaTexto = "";
+  gLive.entradaTexto = "";
+  if(puenteVoz && puenteVoz.active) puenteTerminar("Sesión de voz terminada.", 1500);
+  if(habia) gLiveEstadoUI("Gemini Live desconectada.");
+  if(!silencioso){ /* disableMic pinta el estado final */ }
+}
+
+/* ── Prueba de conexión desde Ajustes ────────────────────────────────── */
+function gLiveProbar(){
+  if(gLive.activo){
+    toast("Gemini Live ya está conectada en esta sesión.", "ok", 2400);
+    gLiveEstadoUI("Gemini Live conectada · " + GEMINI_LIVE_MODEL + " · voz " + gLiveVoz());
+    return;
+  }
+  gLiveEstadoUI("Comprobando el Worker…");
+  gLivePedirToken().then(function(j){
+    gLiveEstadoUI("Token recibido · abriendo sesión de prueba con " + (j.model || GEMINI_LIVE_MODEL) + "…");
+    return new Promise(function(resolve, reject){
+      var ws = null;
+      var terminado = false;
+      var t0 = Date.now();
+      var tmo = setTimeout(function(){ fin(false, "tiempo agotado esperando setupComplete"); }, 15000);
+      function fin(ok, msg){
+        if(terminado) return;
+        terminado = true;
+        clearTimeout(tmo);
+        if(ws){
+          try{ ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; }catch(e){}
+          try{ ws.close(1000, "prueba"); }catch(e){}
+        }
+        if(ok) resolve(msg); else reject(new Error(msg));
+      }
+      function procesar(txt){
+        var m;
+        try{ m = JSON.parse(txt); }catch(e){ return; }
+        if(!m) return;
+        if(m.error){ fin(false, (m.error && m.error.message) || "error del servidor"); return; }
+        if(m.setupComplete){
+          fin(true, "Conexión correcta con " + (j.model || GEMINI_LIVE_MODEL) + " · voz " + gLiveVoz() + " · " + (Date.now() - t0) + " ms");
+          return;
+        }
+        if(m.goAway) fin(true, "Conexión aceptada por " + (j.model || GEMINI_LIVE_MODEL) + " · " + (Date.now() - t0) + " ms");
+      }
+      try{ ws = new WebSocket(GEMINI_LIVE_WS + "?access_token=" + encodeURIComponent(j.token)); }
+      catch(e){ fin(false, "WebSocket no disponible"); return; }
+      ws.onopen = function(){
+        try{ ws.send(JSON.stringify(gLiveSetup(null))); }
+        catch(e){ fin(false, "no pude enviar la configuración"); }
+      };
+      ws.onmessage = function(ev){
+        var d = ev && ev.data;
+        if(typeof d === "string"){ procesar(d); return; }
+        if(d && typeof Blob !== "undefined" && d instanceof Blob){
+          d.text().then(function(t){ if(!terminado) procesar(t); }).catch(function(){});
+          return;
+        }
+        try{ if(!terminado) procesar(new TextDecoder("utf-8").decode(d)); }catch(e){}
+      };
+      ws.onerror = function(){ /* el cierre trae el detalle */ };
+      ws.onclose = function(ev){
+        if(!terminado) fin(false, "conexión cerrada antes de completar (" + ((ev && ev.code) || 0) + ((ev && ev.reason) ? " · " + ev.reason : "") + ")");
+      };
+    });
+  }).then(function(msg){
+    gLiveEstadoUI("Prueba OK · " + msg);
+    toast("Gemini Live: prueba correcta.", "ok", 3500);
+    log("Gemini Live: prueba OK · " + msg);
+  }).catch(function(e){
+    var det = gLiveTextoError((e && (e.detalle || e.message || e.error)) || e) || "error";
+    if((e && (e.code === "sin_clave" || e.status === 503)) || /sin_clave/i.test(det)){
+      gLiveEstadoUI("Sin clave: añade GEMINI_API_KEY como secreto en Cloudflare y vuelve a desplegar el Worker.");
+      toast("Falta GEMINI_API_KEY en el Worker.", "warn", 5500);
+    } else {
+      gLiveEstadoUI("Prueba falló · " + String(det).slice(0, 200));
+      toast("Gemini Live no respondió: " + String(det).slice(0, 120), "warn", 5500);
+    }
+    log("Gemini Live: prueba falló · " + det);
+  });
+}
+function toggleGeminiOpts(){
+  var gem = cfg.liveEngine === "gemini";
+  var box = $("geminiOpts");
+  if(box) box.style.display = gem ? "" : "none";
+  var sel = $("setLiveEngine");
+  if(sel) sel.value = gem ? "gemini" : "viernes";
+  var vs = $("setGeminiVoice");
+  if(vs){
+    var tiene = false;
+    for(var i = 0; i < vs.options.length; i++){ if(vs.options[i].value === cfg.geminiVoice){ tiene = true; break; } }
+    if(!tiene){ cfg.geminiVoice = DEFAULT_CFG.geminiVoice; saveCfg(); }
+    vs.value = cfg.geminiVoice;
+  }
+}
+
 /* ─────────────────────────── ARRANQUE ─────────────────────────── */
 var inited = false;
 function init(){
@@ -11669,7 +12909,8 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v15.5 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v16.0 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · motor vivo: " + (cfg.liveEngine === "gemini" ? ("Gemini Live 1 / " + (cfg.geminiVoice || "Aoede")) : "Viernes") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 
 if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
