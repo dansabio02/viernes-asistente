@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.1</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.2</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -501,10 +501,9 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         </div>
         <div class="fg"><label for="setLiveEngine">Motor de conversación en vivo</label>
           <select id="setLiveEngine">
-            <option value="viernes">Viernes actual · Whisper + Groq + voz Edge (gratis)</option>
             <option value="gemini">Gemini Live 1 · voz nativa full-duplex (Google)</option>
           </select>
-          <small><b>Viernes actual:</b> cada frase se transcribe y se responde por partes; privado por frase y gratis. <b>Gemini Live 1:</b> el micrófono se transmite continuo a Google y el modelo escucha y habla a la vez, con emoción, barge-in y cambio de idioma naturales. Usa la clave <code>GEMINI_API_KEY</code> guardada en el Worker; el plan gratuito de Google tiene límites y puede usar el contenido para mejorar sus servicios. Si Gemini falla o no hay clave, vuelve solo al motor de Viernes.</small>
+          <small><b>Gemini Live 1:</b> el micrófono se transmite continuo a Google y el modelo escucha y habla a la vez, con emoción, barge-in y cambio de idioma naturales. Es el único motor de voz: si la conexión se cae, Viernes pide un token nuevo, reanuda la sesión y sigue escuchando sola; no cambia al motor anterior. Usa la clave <code>GEMINI_API_KEY</code> guardada en el Worker; el plan gratuito de Google tiene límites y puede usar el contenido para mejorar sus servicios.</small>
         </div>
         <div class="fg" id="geminiOpts" style="display:none"><label for="setGeminiVoice">Voz de Gemini Live</label>
           <select id="setGeminiVoice">
@@ -844,7 +843,7 @@ var DEFAULT_CFG = {
   streaming: true,
   bargeIn: true,
   liveDuplex: true,
-  liveEngine: "viernes",
+  liveEngine: "gemini",
   geminiVoice: "Aoede",
   useLocation: true,
   name: "Señor Daniel",
@@ -889,6 +888,12 @@ var DEFAULT_CFG = {
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
+// v16.2: Gemini Live es el único motor de voz. Migramos ajustes guardados de
+// versiones anteriores para que nadie se quede en el motor clásico.
+if(cfg.liveEngine !== "gemini"){
+  cfg.liveEngine = "gemini";
+  saveJSON(CFG_KEY, cfg);
+}
 if(!cfg.arrival || typeof cfg.arrival !== "object") cfg.arrival = {};
 Object.keys(DEFAULT_CFG.arrival).forEach(function(k){ if(cfg.arrival[k] === undefined) cfg.arrival[k] = DEFAULT_CFG.arrival[k]; });
 if(!cfg.identity || typeof cfg.identity !== "object") cfg.identity = {};
@@ -2209,7 +2214,15 @@ function enableMic(){
   $("btnMic").classList.add("active");
   if(cfg.wakeLock) requestWakeLock();
   updateLiveBar();
-  if(typeof gLiveQuiere === "function" && gLiveQuiere()){
+  if(cfg.liveEngine === "gemini"){
+    if(typeof WebSocket === "undefined"){
+      micOn = false;
+      micArmed = false;
+      try{ $("btnMic").classList.remove("active"); }catch(e){}
+      setState("error", "Gemini Live no disponible");
+      toast("Este navegador no permite WebSocket. Abre Viernes en Chrome o Edge actualizado.", "error", 6500);
+      return;
+    }
     setState("thinking", "Conectando Gemini Live…");
     toast("Micrófono activo · Gemini Live. Habla ahora.", "ok", 2400);
     gLiveIniciar();
@@ -8664,7 +8677,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.1",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.2",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -8683,7 +8696,7 @@ function showAyudaCard(){
       "«Registra mi rostro» · «¿me reconoces?» · «a quién reconoces»",
       "«¿Quién está conmigo?» · «registra a esta persona» · «se llama Ana»",
       "«Modo cocina» · «modo entrevista» · «sal del modo activo»",
-      "Ajustes → Interacción: elige «Gemini Live 1» para voz nativa full-duplex con Google (respaldo automático al motor de Viernes).",
+      "Ajustes → Interacción: Gemini Live 1 es el único motor de voz; se reconecta solo con token nuevo y sin cambiar al motor anterior.",
       "Mientras hablo puedes interrumpir sin decir mi nombre: «para», «oye», «repite», «más alto», «¿cómo?». Un «mmm» no me corta."
     ]
   });
@@ -8880,7 +8893,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.1 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.2 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -9719,11 +9732,11 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.1 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.2 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
-  add("Motor en vivo: " + (cfg.liveEngine === "gemini" ? ("Gemini Live 1 · voz " + (cfg.geminiVoice || "Aoede") + (gLive.activo ? " · conectada" : " · se conecta al activar el micrófono")) : "Viernes (Whisper + Groq + voz Edge)"));
+  add("Motor en vivo: Gemini Live 1 · voz " + (cfg.geminiVoice || "Aoede") + (gLive.activo ? " · conectada" : " · se conecta al activar el micrófono"));
   add("AudioContext: " + ((window.AudioContext || window.webkitAudioContext) ? "soportado" : "NO"));
   add("Voz del sistema: " + (window.speechSynthesis ? "sí" : "no"));
   add("MediaDevices: " + (navigator.mediaDevices ? "sí" : "no"));
@@ -9792,7 +9805,7 @@ function cargarCfgUI(){
   }
   if($("setLang")) $("setLang").value = cfg.lang;
   if($("setSttEngine")) $("setSttEngine").value = cfg.sttEngine || "auto";
-  if($("setLiveEngine")) $("setLiveEngine").value = cfg.liveEngine === "gemini" ? "gemini" : "viernes";
+  if($("setLiveEngine")) $("setLiveEngine").value = "gemini";
   if(typeof toggleGeminiOpts === "function") toggleGeminiOpts();
   if($("setRate")) $("setRate").value = cfg.rate;
   if($("rateVal")) $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
@@ -9898,12 +9911,13 @@ function wire(){
     if(micOn){ disableMic(); enableMic(); }
   });
   if($("setLiveEngine")) $("setLiveEngine").addEventListener("change", function(){
-    cfg.liveEngine = this.value === "gemini" ? "gemini" : "viernes";
+    cfg.liveEngine = "gemini";
+    this.value = "gemini";
     saveCfg();
     toggleGeminiOpts();
-    log("Motor de conversación en vivo: " + (cfg.liveEngine === "gemini" ? "Gemini Live 1" : "Viernes"));
-    if(cfg.liveEngine === "gemini"){ toast("Motor Gemini Live 1 elegido. Activa el micrófono para conversar.", "ok", 3000); gLiveEstadoWorker(); }
-    if(micOn){ disableMic(); enableMic(); }
+    log("Motor de conversación en vivo: Gemini Live 1 (único)");
+    toast("Motor Gemini Live 1 activo. Activa el micrófono para conversar.", "ok", 3000);
+    gLiveEstadoWorker();
   });
   if($("setGeminiVoice")) $("setGeminiVoice").addEventListener("change", function(){
     cfg.geminiVoice = this.value || "Aoede";
@@ -11790,14 +11804,14 @@ function initLlegada(){
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   GEMINI LIVE 1 · MOTOR DE CONVERSACIÓN EN VIVO (v16.0, activo en v16.1)
-   Proveedor realtime opcional (Ajustes → Interacción → Motor de conversación
-   en vivo). El Worker emite un token efímero con GEMINI_API_KEY y el
-   navegador abre un WebSocket directo con Google: audio PCM 16 kHz de entrada
-   y 24 kHz de salida, VAD y barge-in del servidor, y la herramienta
-   consultar_asistente que ejecuta en silencio el cerebro de Viernes (agenda,
-   listas, memoria, clima, visión…). Si falta la clave, falla la red o se
-   agotan los reintentos, vuelve solo al motor de Viernes.
+   GEMINI LIVE 1 · ÚNICO MOTOR DE CONVERSACIÓN EN VIVO (v16.0, único desde v16.2)
+   El Worker emite un token efímero con GEMINI_API_KEY y el navegador abre
+   un WebSocket directo con Google: audio PCM 16 kHz de entrada y 24 kHz de
+   salida, VAD y barge-in del servidor, y la herramienta consultar_asistente
+   que ejecuta en silencio el cerebro de Viernes (agenda, listas, memoria,
+   clima, visión…). Si la conexión se cae, se agota la sesión o falla el
+   token, pide un token nuevo con backoff y reanuda la sesión sin límite de
+   intentos: nunca cambia al motor clásico de Viernes.
    ══════════════════════════════════════════════════════════════════════════ */
 var GEMINI_LIVE_MODEL = "gemini-live-1";
 var GEMINI_LIVE_WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
@@ -11808,8 +11822,8 @@ var puenteVoz = { active:false, t0:0, vigia:null, ignorarHasta:0, cerrar:null };
 
 var gLive = {
   activo:false, fase:"idle", gen:0, ws:null, setupOk:false, tmoSetup:null, reTimer:null,
-  token:"", tokenAt:0, tokenExp:0, handle:null, intentos:0, desactivadoHasta:0, motivo:"",
-  pausado:false, avisado:false,
+  token:"", tokenAt:0, tokenExp:0, handle:null, intentos:0, motivo:"",
+  pausado:false, avisado:false, pidiendoToken:false, micRetry:null, ultimoAviso:0,
   outGain:null, outGainCtx:null, nextTime:0, sonandoHasta:0, fuentes:[], sonando:false,
   finPendiente:false, silenciadoHastaFin:false, silSeguro:null,
   salidaTexto:"", entradaTexto:"", ultimoUso:0,
@@ -11821,7 +11835,6 @@ var gLive = {
 function gLiveQuiere(){
   if(cfg.liveEngine !== "gemini") return false;
   if(typeof WebSocket === "undefined") return false;
-  if(Date.now() < (gLive.desactivadoHasta || 0)) return false;
   return true;
 }
 function gLiveActivo(){ return !!gLive.activo; }
@@ -12197,7 +12210,7 @@ function gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen){
     log("Gemini Live: micrófono abierto (ScriptProcessor → 16 kHz)");
   }catch(e){
     log("Gemini Live: no pude abrir el capturador de audio · " + ((e && e.message) || e));
-    gLiveFallback("audio");
+    gLiveFalloLocal("audio");
   }
 }
 function gLiveConectarWorklet(ctx, fuente, sink, myMic, gen){
@@ -12279,8 +12292,12 @@ function gLiveIniciarMicro(gen){
   if(gLive.micEnvio || gLive.micIniciando) return;
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     log("Gemini Live: sin acceso a micrófono en este navegador");
-    gLive.desactivadoHasta = Date.now() + 60000;
-    gLiveFallback("sin micrófono");
+    gLiveDetener(true);
+    micOn = false;
+    micArmed = false;
+    try{ $("btnMic").classList.remove("active"); }catch(e){}
+    setState("error", "Micrófono no disponible");
+    toast("Este navegador no permite acceder al micrófono. Abre Viernes en Chrome o Edge.", "error", 6500);
     return;
   }
   gLive.micIniciando = true;
@@ -12298,7 +12315,7 @@ function gLiveIniciarMicro(gen){
     var ctx;
     try{ ctx = ensureAudio(); }catch(e){ ctx = null; }
     if(!ctx){
-      gLiveFallback("audio");
+      gLiveFalloLocal("audio");
       return;
     }
     if(ctx.state === "suspended"){ try{ ctx.resume(); }catch(e){} }
@@ -12306,7 +12323,7 @@ function gLiveIniciarMicro(gen){
     try{ fuente = ctx.createMediaStreamSource(stream); }
     catch(e){
       log("Gemini Live: no pude conectar el micrófono · " + ((e && e.message) || e));
-      gLiveFallback("micrófono");
+      gLiveFalloLocal("micrófono");
       return;
     }
     var sink;
@@ -12314,7 +12331,7 @@ function gLiveIniciarMicro(gen){
       sink = ctx.createGain();
       sink.gain.value = 0;
       sink.connect(ctx.destination);
-    }catch(e){ gLiveFallback("audio"); return; }
+    }catch(e){ gLiveFalloLocal("audio"); return; }
     gLive.micFuente = fuente;
     gLive.micSink = sink;
     gLive.micEnvio = true;
@@ -12325,7 +12342,7 @@ function gLiveIniciarMicro(gen){
         tr.onended = function(){
           if(gLive.micStream === stream && gLive.activo){
             log("Gemini Live: el micrófono se desconectó");
-            gLiveFallback("micrófono desconectado");
+            gLiveFalloLocal("micrófono desconectado");
           }
         };
       }
@@ -12349,8 +12366,7 @@ function gLiveIniciarMicro(gen){
       return;
     }
     log("Gemini Live: micrófono falló · " + ((e && e.message) || e));
-    gLive.desactivadoHasta = Date.now() + 30000;
-    gLiveFallback("micrófono");
+    gLiveFalloLocal("micrófono");
   });
 }
 
@@ -12573,10 +12589,13 @@ function gLiveRecibir(gen, txt){
     var em = (m.error && m.error.message) || "error";
     log("Gemini Live: error del servidor · " + em);
     if(!gLive.setupOk){
-      gLive.desactivadoHasta = Date.now() + 2 * 60 * 1000;
-      gLive.motivo = "config";
-      toast("Gemini Live rechazó la configuración (" + String(em).slice(0, 100) + "). Uso el motor de Viernes.", "warn", 5500);
-      gLiveFallback("config");
+      gLive.handle = null;
+      gLiveEstadoUI("Gemini Live rechazó la configuración (" + String(em).slice(0, 90) + ") · reintentando…");
+      if(Date.now() - (gLive.ultimoAviso || 0) > 60000){
+        gLive.ultimoAviso = Date.now();
+        toast("Gemini Live rechazó la configuración (" + String(em).slice(0, 100) + "). Reintentaré con Gemini Live.", "warn", 6000);
+      }
+      gLiveCaida(gen, "config: " + String(em).slice(0, 80), 0);
     }
     return;
   }
@@ -12599,7 +12618,9 @@ function gLiveRecibir(gen, txt){
   }
   if(m.sessionResumptionUpdate){
     var u = m.sessionResumptionUpdate;
-    if(u && u.newHandle && u.resumable !== false){
+    if(u && u.resumable === false){
+      gLive.handle = null;
+    } else if(u && u.newHandle){
       if(!gLive.handle) log("Gemini Live: sesión reanudable");
       gLive.handle = u.newHandle;
     }
@@ -12666,23 +12687,47 @@ function gLiveRecibir(gen, txt){
   }
 }
 
-/* ── Reconexión y respaldo ───────────────────────────────────────────── */
-function gLiveRenovarTokenYConectar(gen){
-  gLivePedirToken().then(function(j){
+/* ── Reconexión permanente (sin motor de respaldo) ───────────────────── */
+function gLiveEsperaReintento(){
+  var n = Math.max(0, (gLive.intentos || 0) - 1);
+  var base = Math.min(30000, 400 * Math.pow(1.7, n));
+  return Math.round(base + Math.random() * 250);
+}
+function gLiveProgramarReintento(gen, espera){
+  clearTimeout(gLive.reTimer);
+  gLive.reTimer = setTimeout(function(){
     if(gen !== gLive.gen || !gLive.activo) return;
+    if(typeof navigator !== "undefined" && navigator.onLine === false){
+      gLiveEstadoUI("Sin conexión · esperando la red para reconectar Gemini Live…");
+      gLiveProgramarReintento(gen, 2500);
+      return;
+    }
+    gLiveRenovarTokenYConectar(gen);
+  }, Math.max(100, espera || 300));
+}
+function gLiveRenovarTokenYConectar(gen){
+  if(gen !== gLive.gen || !gLive.activo) return;
+  if(gLive.pidiendoToken) return;
+  gLive.pidiendoToken = true;
+  gLivePedirToken().then(function(j){
+    if(gen !== gLive.gen) return;
+    gLive.pidiendoToken = false;
+    if(!gLive.activo) return;
     gLive.token = j.token;
     gLive.tokenAt = Date.now();
     gLive.tokenExp = Date.parse(j.expiresAt) || (Date.now() + 30 * 60 * 1000);
+    gLive.fase = gLive.handle ? "reconectando" : "conectando";
     gLiveConectar(gen, gLive.token, gLive.handle);
-  }).catch(function(e){
+  }, function(e){
     if(gen !== gLive.gen) return;
+    gLive.pidiendoToken = false;
+    if(!gLive.activo) return;
     gLiveFalloToken(e);
   });
 }
 function gLiveReconectar(gen, motivo){
   if(gen !== gLive.gen || !gLive.activo) return;
   gLive.intentos = 0;
-  clearTimeout(gLive.reTimer);
   clearTimeout(gLive.tmoSetup);
   gLive.tmoSetup = null;
   gLive.fase = "reconectando";
@@ -12696,12 +12741,8 @@ function gLiveReconectar(gen, motivo){
     try{ ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; }catch(e){}
     try{ ws.close(1000, "reconectar"); }catch(e){}
   }
-  gLive.reTimer = setTimeout(function(){
-    if(gen !== gLive.gen || !gLive.activo) return;
-    // Cada conexión nueva consume un uso del token efímero (uses: 1), así que
-    // al reconectar o reanudar pedimos siempre un token nuevo al Worker.
-    gLiveRenovarTokenYConectar(gen);
-  }, 180);
+  // Cada conexión consume un uso del token efímero: pedimos uno nuevo siempre.
+  gLiveProgramarReintento(gen, 180);
 }
 function gLiveCaida(gen, motivo, code){
   if(gen !== gLive.gen || !gLive.activo) return;
@@ -12716,79 +12757,93 @@ function gLiveCaida(gen, motivo, code){
     try{ ws.close(1000, "reconectar"); }catch(e){}
   }
   gLive.intentos = (gLive.intentos || 0) + 1;
-  if(gLive.intentos > 3){
-    gLive.desactivadoHasta = Date.now() + 2 * 60 * 1000;
-    gLive.motivo = "caida";
-    log("Gemini Live: caída definitiva · " + motivo);
-    gLiveFallback("caida");
-    return;
+  // Si la reanudación falla dos veces, el handle puede estar vencido:
+  // abrimos una sesión nueva en vez de rendirnos o cambiar de motor.
+  if(gLive.intentos >= 2 && gLive.handle){
+    log("Gemini Live: descarto handle de reanudación tras " + gLive.intentos + " fallos");
+    gLive.handle = null;
   }
-  var espera = 300 * Math.pow(2, gLive.intentos - 1) + Math.round(Math.random() * 200);
+  var espera = gLiveEsperaReintento();
   gLive.fase = "reconectando";
-  gLiveEstadoUI("Reconexión " + gLive.intentos + "/3 en " + (espera / 1000).toFixed(1) + " s…");
-  log("Gemini Live: " + motivo + " · reintento " + gLive.intentos + "/3 en " + espera + " ms");
+  gLiveEstadoUI("Reconectando Gemini Live · intento " + gLive.intentos + " en " + (espera / 1000).toFixed(1) + " s…");
+  log("Gemini Live: " + motivo + " · reintento " + gLive.intentos + " en " + espera + " ms");
   gLiveRefrescarEstado();
-  clearTimeout(gLive.reTimer);
-  gLive.reTimer = setTimeout(function(){
-    if(gen !== gLive.gen || !gLive.activo) return;
-    gLiveRenovarTokenYConectar(gen);
-  }, espera);
+  gLiveProgramarReintento(gen, espera);
 }
 function gLiveFalloToken(e){
   if(!gLive.activo) return;
+  var gen = gLive.gen;
   clearTimeout(gLive.tmoSetup);
   gLive.tmoSetup = null;
   var code = (e && e.code) || "";
   var status = (e && e.status) || 0;
   var det = gLiveTextoError((e && (e.detalle || e.message || e.error)) || e) || "error";
-  if(code === "sin_clave" || status === 503 || /sin_clave/i.test(det)){
-    gLive.desactivadoHasta = Date.now() + 10 * 60 * 1000;
-    gLive.motivo = "sin_clave";
-    toast("Gemini Live no está configurado en el Worker (falta GEMINI_API_KEY). Uso el motor de Viernes.", "warn", 6000);
-    log("Gemini Live: sin clave en el Worker; uso Viernes (" + det + ")");
+  var sinClave = code === "sin_clave" || status === 503 || /sin_clave/i.test(det);
+  gLive.intentos = (gLive.intentos || 0) + 1;
+  gLive.fase = "reconectando";
+  gLive.motivo = sinClave ? "sin_clave" : (code || "token");
+  var espera = sinClave ? 60000 : gLiveEsperaReintento();
+  gLiveEstadoUI(sinClave
+    ? "Falta GEMINI_API_KEY en el Worker · reintento en 60 s (sigo con Gemini Live)…"
+    : "No pude abrir Gemini Live (" + String(det).slice(0, 80) + ") · reintento en " + Math.round(espera / 1000) + " s…");
+  if(sinClave){
+    if(Date.now() - (gLive.ultimoAviso || 0) > 5 * 60000){
+      gLive.ultimoAviso = Date.now();
+      toast("Gemini Live no está configurado en el Worker (falta GEMINI_API_KEY). Reintentaré; no cambio al motor anterior.", "warn", 7000);
+    }
+    log("Gemini Live: sin clave en el Worker; reintento en 60 s (" + det + ")");
   } else {
-    gLive.desactivadoHasta = Date.now() + 2 * 60 * 1000;
-    gLive.motivo = code || "token";
-    toast("No pude abrir Gemini Live (" + String(det).slice(0, 100) + "). Uso el motor de Viernes.", "warn", 5500);
-    log("Gemini Live: token falló · " + det);
+    log("Gemini Live: token falló · " + det + " · reintento en " + espera + " ms");
   }
-  gLiveFallback(gLive.motivo);
+  gLiveRefrescarEstado();
+  gLiveProgramarReintento(gen, espera);
 }
-function gLiveFallback(motivo){
+function gLiveFalloLocal(motivo){
   var detalle = motivo || "error";
-  if(gLive.activo || gLive.ws || gLive.micEnvio){
-    gLiveDetener(true);
-  } else {
-    gLive.activo = false;
-  }
-  gLive.fase = "error";
+  log("Gemini Live: fallo local (" + detalle + ")");
   gLive.motivo = detalle;
-  gLiveEstadoUI(detalle === "sin_clave"
-    ? "Sin GEMINI_API_KEY en el Worker · respaldo: motor de Viernes."
-    : "Gemini Live no disponible (" + detalle + ") · respaldo: motor de Viernes.");
-  if(puenteVoz && puenteVoz.active) puenteTerminar("No pude completar la acción con Gemini Live.", 5000);
-  if(!micOn) return;
-  log("Gemini Live → respaldo al motor de Viernes (" + detalle + ")");
-  micOn = true;
-  micArmed = true;
-  armPushToTalk(15000);
-  convUntil = Date.now() + 15000;
-  ignoreRestUntil = 0;
-  sttWhisperFallo = false;
-  recNetFails = 0;
-  recBackoffUntil = 0;
-  recNetWarnAt = 0;
-  try{ recStart(); }catch(e){ log("Respaldo: recStart falló · " + ((e && e.message) || e)); }
-  setTimeout(function(){
-    if(micOn && !(typeof gLiveActivo === "function" && gLiveActivo())) startVAD();
-  }, 350);
-  try{ $("btnMic").classList.add("active"); }catch(e){}
-  updateLiveBar();
-  setState("listening", "Te escucho…");
-  toast("Motor de Viernes activo (respaldo).", "warn", 2800);
+  if(/micr|audio/i.test(detalle) && gLive.activo && micOn){
+    gLiveDetenerMicro();
+    gLiveEstadoUI("Gemini Live: recuperando el micrófono…");
+    setState("thinking", "Reconectando el micrófono…");
+    clearTimeout(gLive.micRetry);
+    gLive.micRetry = setTimeout(function(){
+      if(!gLive.activo || !micOn) return;
+      gLiveIniciarMicro(gLive.gen);
+    }, 1800);
+    return;
+  }
+  gLiveDetener(true);
+  micOn = false;
+  micArmed = false;
+  try{ $("btnMic").classList.remove("active"); }catch(e){}
+  gLive.fase = "error";
+  gLiveEstadoUI("Gemini Live no disponible (" + detalle + "). Toca el micrófono para reintentar.");
+  setState("error", "Gemini Live no disponible");
+  if(Date.now() - (gLive.ultimoAviso || 0) > 15000){
+    gLive.ultimoAviso = Date.now();
+    toast("Gemini Live no pudo usar el micrófono. Toca el micrófono para reintentar.", "error", 6000);
+  }
 }
 
 /* ── Arranque y parada de la sesión ──────────────────────────────────── */
+window.addEventListener("online", function(){
+  if(!gLive.activo || gLive.setupOk) return;
+  if(gLive.pidiendoToken) return;
+  if(gLive.ws && gLive.ws.readyState === 0) return;
+  log("Gemini Live: red disponible; reconecto de inmediato");
+  gLive.intentos = 0;
+  clearTimeout(gLive.reTimer); gLive.reTimer = null;
+  gLiveRenovarTokenYConectar(gLive.gen);
+});
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState !== "visible") return;
+  if(!gLive.activo || gLive.setupOk || gLive.pidiendoToken || gLive.tmoSetup) return;
+  if(gLive.ws && gLive.ws.readyState <= 1) return;
+  log("Gemini Live: pestaña visible de nuevo; acelero la reconexión");
+  clearTimeout(gLive.reTimer); gLive.reTimer = null;
+  gLiveRenovarTokenYConectar(gLive.gen);
+});
 function gLiveIniciar(){
   if(gLive.activo && gLive.ws && gLive.ws.readyState <= 1) return;
   if(gLive.activo) gLiveDetener(true);
@@ -12811,21 +12866,14 @@ function gLiveIniciar(){
   gLive.salidaTexto = "";
   gLive.entradaTexto = "";
   gLive.motivo = "";
+  gLive.pidiendoToken = false;
+  gLive.ultimoAviso = 0;
   clearTimeout(gLive.tmoSetup); gLive.tmoSetup = null;
   clearTimeout(gLive.reTimer); gLive.reTimer = null;
   clearTimeout(gLive.silSeguro); gLive.silSeguro = null;
+  clearTimeout(gLive.micRetry); gLive.micRetry = null;
   gLiveEstadoUI("Pidiendo token efímero al Worker…");
-  gLivePedirToken().then(function(j){
-    if(gen !== gLive.gen || !gLive.activo) return;
-    gLive.token = j.token;
-    gLive.tokenAt = Date.now();
-    gLive.tokenExp = Date.parse(j.expiresAt) || (Date.now() + 30 * 60 * 1000);
-    gLive.fase = "conectando";
-    gLiveConectar(gen, j.token, null);
-  }).catch(function(e){
-    if(gen !== gLive.gen) return;
-    gLiveFalloToken(e);
-  });
+  gLiveRenovarTokenYConectar(gen);
 }
 function gLiveDetener(silencioso){
   var habia = gLive.activo || !!gLive.ws || gLive.micEnvio || gLive.micIniciando;
@@ -12837,9 +12885,11 @@ function gLiveDetener(silencioso){
   gLive.silenciadoHastaFin = false;
   gLive.finPendiente = false;
   gLive.intentos = 0;
+  gLive.pidiendoToken = false;
   clearTimeout(gLive.tmoSetup); gLive.tmoSetup = null;
   clearTimeout(gLive.reTimer); gLive.reTimer = null;
   clearTimeout(gLive.silSeguro); gLive.silSeguro = null;
+  clearTimeout(gLive.micRetry); gLive.micRetry = null;
   if(gLive.ws){
     var ws = gLive.ws;
     gLive.ws = null;
@@ -12988,7 +13038,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v16.1 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · motor vivo: " + (cfg.liveEngine === "gemini" ? ("Gemini Live 1 / " + (cfg.geminiVoice || "Aoede")) : "Viernes") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v16.2 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 
