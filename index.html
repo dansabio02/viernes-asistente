@@ -12770,11 +12770,11 @@ function gLiveCaida(gen, motivo, code){
   if(/quota|exceeded your current quota|resource_exhausted|\b429\b/i.test(mStr)){
     gLive.motivo = "cuota";
     gLive.fase = "reconectando";
-    gLiveEstadoUI("Cuota de Gemini Live agotada en Google · reintento en 60 s…");
+    gLiveEstadoUI("Cuota de Gemini Live agotada en Google · reintento en 60 s… (la cuota es por proyecto de Google, no por clave)");
     log("Gemini Live: cuota agotada (" + mStr.slice(0, 160) + ") · reintento en 60 s");
     if(Date.now() - (gLive.ultimoAviso || 0) > 5 * 60000){
       gLive.ultimoAviso = Date.now();
-      toast("Google agotó la cuota de Gemini Live. Seguiré reintentando con Gemini; revisa tu plan o espera a que se renueve la cuota.", "warn", 8000);
+      toast("Google agotó la cuota de Gemini Live. Si ya cambiaste la API key: debe ser de OTRO proyecto de Google (no otra clave del mismo proyecto) y GEMINI_API_KEY debe estar guardada y desplegada en el Worker. Seguiré reintentando con Gemini.", "warn", 10000);
     }
     gLiveRefrescarEstado();
     gLiveProgramarReintento(gen, 60000);
@@ -12990,6 +12990,9 @@ function gLiveProbar(){
     if((e && (e.code === "sin_clave" || e.status === 503)) || /sin_clave/i.test(det)){
       gLiveEstadoUI("Sin clave: añade GEMINI_API_KEY como secreto en Cloudflare y vuelve a desplegar el Worker.");
       toast("Falta GEMINI_API_KEY en el Worker.", "warn", 5500);
+    } else if(/quota|exceeded your current quota|resource_exhausted|\b429\b/i.test(det)){
+      gLiveEstadoUI("Prueba falló: cuota de Gemini agotada en Google. La cuota es por proyecto de Google; crea la API key en otro proyecto o activa facturación, actualiza GEMINI_API_KEY en el Worker y pulsa Deploy.");
+      toast("Cuota de Gemini agotada. Si ya pusiste otra key, debe ser de otro proyecto de Google y estar desplegada en el Worker.", "warn", 9000);
     } else {
       gLiveEstadoUI("Prueba falló · " + String(det).slice(0, 200));
       toast("Gemini Live no respondió: " + String(det).slice(0, 120), "warn", 5500);
