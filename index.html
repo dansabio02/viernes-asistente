@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.0</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.1</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -627,7 +627,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <button class="btn" id="btnLocNow">Actualizar ubicación</button>
           <button class="btn alt" id="btnLocAsk">¿Dónde estoy?</button>
         </div>
-        <small>La ubicación se pide solo cuando hace falta y se guarda en tu teléfono. Nada se envía a mis servidores.</small>
+        <small>La ubicación se pide solo cuando hace falta y se guarda en tu teléfono. Nada se envía a mis servidores. Si el navegador o Windows no pueden obtenerla, el clima usa la última ubicación guardada o una aproximada por red (IP).</small>
       </section>
 
       <section class="panel" data-panel="herramientas">
@@ -3442,6 +3442,7 @@ var loc = loadJSON(LOC_KEY, null);
 if(!loc || typeof loc !== "object" || loc.lat == null) loc = null;
 var locPending = null;
 var placeTimer = null;
+var locLastError = null;
 
 function fetchT(url, ms){
   return new Promise(function(resolve, reject){
@@ -3459,11 +3460,11 @@ function fetchT(url, ms){
 
 function geoError(e){
   var c = e && e.code;
-  if(c === 1) return "Necesito permiso de ubicación en el navegador.";
-  if(c === 2) return "La ubicación no está disponible en este momento.";
-  if(c === 3) return "Se agotó el tiempo buscando tu ubicación.";
-  if(e && e.message === "no-geo") return "Este navegador no permite geolocalización.";
-  return "No pude obtener tu ubicación.";
+  if(c === 1) return "Permiso de ubicación denegado. Toca el icono de ubicación en la barra de direcciones, elige «Permitir» y vuelve a intentarlo. En Windows revisa Configuración → Privacidad y seguridad → Ubicación.";
+  if(c === 2) return "La ubicación no está disponible. Activa los servicios de ubicación de Windows (Configuración → Privacidad y seguridad → Ubicación) y comprueba que el Wi-Fi esté encendido.";
+  if(c === 3) return "Se agotó el tiempo buscando tu ubicación. Activa los servicios de ubicación de Windows y vuelve a intentarlo.";
+  if(e && e.message === "no-geo") return "Este navegador no permite geolocalización. Abre Viernes en Chrome o Edge.";
+  return "No pude obtener tu ubicación. Revisa el permiso del navegador y los servicios de ubicación de Windows.";
 }
 
 function getCoords(force){
@@ -3480,10 +3481,13 @@ function getCoords(force){
         acc: Math.round(p.coords.accuracy || 0),
         at: Date.now()
       });
+      locLastError = null;
       saveJSON(LOC_KEY, loc);
       updateLocStatus();
       resolve({ lat:loc.lat, lon:loc.lon, acc:loc.acc });
     }, function(err){
+      locLastError = err || new Error("geo");
+      updateLocStatus();
       reject(err || new Error("geo"));
     }, { enableHighAccuracy:true, timeout:14000, maximumAge:300000 });
   }).then(function(v){ locPending = null; return v; }, function(e){ locPending = null; throw e; });
@@ -3509,11 +3513,36 @@ function reverseGeo(lat, lon){
   });
 }
 
-function withLoc(force){
+function ipLocate(){
+  var u = "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=es";
+  return fetchT(u, 8000).then(function(r){ return r.json(); }).then(function(j){
+    if(!j || typeof j.latitude !== "number" || typeof j.longitude !== "number" ||
+       !isFinite(j.latitude) || !isFinite(j.longitude)) throw new Error("sin-ip");
+    var adm = (j.localityInfo && j.localityInfo.administrative) || [];
+    var ciudad = j.city || j.locality || j.village || "";
+    if(!ciudad && adm.length) ciudad = (adm[adm.length - 1] && adm[adm.length - 1].name) || "";
+    return {
+      lat: j.latitude,
+      lon: j.longitude,
+      acc: 0,
+      place: {
+        city: ciudad || "",
+        locality: j.locality || "",
+        region: j.principalSubdivision || "",
+        country: j.countryName || "",
+        postcode: j.postcode || "",
+        address: [j.locality || "", j.principalSubdivision || "", j.countryName || ""].filter(Boolean).join(", ")
+      }
+    };
+  });
+}
+
+function withLoc(force, opts){
   if(!cfg.useLocation) return Promise.reject(new Error("ubicación desactivada"));
+  opts = opts || {};
   return getCoords(force).then(function(c){
     if(loc && loc.place && loc.placeAt && Date.now() - loc.placeAt < 30 * 60000){
-      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc.place };
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc.place, antigua:false, aprox:false };
     }
     return reverseGeo(c.lat, c.lon).then(function(place){
       loc.place = place;
@@ -3521,10 +3550,29 @@ function withLoc(force){
       loc.at = loc.at || Date.now();
       saveJSON(LOC_KEY, loc);
       updateLocStatus();
-      return { lat:c.lat, lon:c.lon, acc:c.acc, place:place };
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:place, antigua:false, aprox:false };
     }).catch(function(){
-      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc && loc.place ? loc.place : null };
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc && loc.place ? loc.place : null, antigua:false, aprox:false };
     });
+  }, function(err){
+    // Para el clima sí sirve la última ubicación guardada: si Windows o el
+    // navegador no pueden localizarte ahora, no tiene sentido quedarse mudo.
+    if(opts.usarUltima && loc && loc.lat != null){
+      var edadMin = Math.max(0, Math.round((Date.now() - (loc.at || 0)) / 60000));
+      log("Ubicación no disponible (" + geoError(err) + "); uso la última guardada hace " + edadMin + " min");
+      return { lat:loc.lat, lon:loc.lon, acc:loc.acc || 0, place:loc.place || null, antigua:true, edadMin:edadMin, aprox:false };
+    }
+    if(opts.usarUltima){
+      // Sin ubicación previa: BigDataCloud estima la zona por la IP pública.
+      // Solo es una aproximación para el clima; no se guarda como ubicación.
+      return ipLocate().then(function(p){
+        log("Ubicación no disponible (" + geoError(err) + "); uso ubicación aproximada por red");
+        return { lat:p.lat, lon:p.lon, acc:p.acc, place:p.place, antigua:false, aprox:true };
+      }, function(){
+        throw err;
+      });
+    }
+    throw err;
   });
 }
 
@@ -3534,6 +3582,10 @@ function refreshLocation(){
       loc.place = place;
       loc.placeAt = Date.now();
       saveJSON(LOC_KEY, loc);
+      updateLocStatus();
+      return loc;
+    }).catch(function(){
+      // Las coordenadas sí se obtuvieron; conservamos el nombre anterior si existe.
       updateLocStatus();
       return loc;
     });
@@ -3563,10 +3615,16 @@ function updateLocStatus(){
   }
   if(!el) return;
   if(!cfg.useLocation){ el.textContent = "Ubicación desactivada."; return; }
-  if(!loc || loc.lat == null){ el.textContent = "Sin ubicación todavía. Pulsa «Actualizar ubicación»."; return; }
+  if(!loc || loc.lat == null){
+    el.textContent = locLastError
+      ? "Ubicación no disponible: " + geoError(locLastError) + " El clima intentará con una ubicación aproximada por red."
+      : "Sin ubicación todavía. Pulsa «Actualizar ubicación».";
+    return;
+  }
   var l = lugarTexto(loc.place) || (loc.lat.toFixed(4) + ", " + loc.lon.toFixed(4));
   var hora = new Date(loc.at || Date.now()).toLocaleTimeString("es-MX", { hour:"2-digit", minute:"2-digit" });
-  el.textContent = "Última ubicación: " + l + " · precisión ±" + (loc.acc || 0) + " m · " + hora;
+  el.textContent = "Última ubicación: " + l + " · precisión ±" + (loc.acc || 0) + " m · " + hora +
+    (locLastError ? " · ahora no puedo actualizarla; el clima usará esta ubicación guardada." : "");
 }
 
 function locContext(){
@@ -3745,10 +3803,13 @@ function whereAmI(){
 
 function weatherNow(){
   setState("thinking", "Consultando el clima…");
-  return withLoc(false).then(function(l){
+  return withLoc(false, { usarUltima:true }).then(function(l){
     return getWeather(l.lat, l.lon).then(function(w){
       var ciudad = (l.place && lugarTexto(l.place)) || "tu zona";
-      var txt = "Ahora en " + ciudad + ": " + weatherLabel(w.code) + ", " + Math.round(w.temp) + " grados";
+      var txt = "";
+      if(l.antigua) txt += "Según tu última ubicación guardada (hace " + l.edadMin + " min): ";
+      else if(l.aprox) txt += "Según tu ubicación aproximada por red: ";
+      txt += "Ahora en " + ciudad + ": " + weatherLabel(w.code) + ", " + Math.round(w.temp) + " grados";
       if(w.feels != null) txt += ", sensación de " + Math.round(w.feels);
       txt += ". Humedad " + Math.round(w.hum) + " por ciento y viento de " + Math.round(w.wind) + " kilómetros por hora.";
       if(w.max != null && w.min != null) txt += " Hoy entre " + Math.round(w.min) + " y " + Math.round(w.max) + " grados.";
@@ -3756,12 +3817,24 @@ function weatherNow(){
         txt += " Probabilidad de lluvia " + Math.round(w.rain) + " por ciento.";
         if(w.rain >= 60) txt += " Te conviene llevar paraguas.";
       }
-      showPlace("CLIMA · " + ciudad.toUpperCase(), weatherLabel(w.code) + " · " + Math.round(w.temp) + "°C · lluvia " + (w.rain == null ? "—" : Math.round(w.rain) + "%"),
+      var tipo = l.antigua ? " (última ubicación)" : (l.aprox ? " (aprox. por red)" : "");
+      showPlace("CLIMA · " + ciudad.toUpperCase() + tipo, weatherLabel(w.code) + " · " + Math.round(w.temp) + "°C · lluvia " + (w.rain == null ? "—" : Math.round(w.rain) + "%"),
         "https://www.google.com/search?q=" + encodeURIComponent("clima en " + ciudad), "🌤");
       return txt;
+    }, function(e){
+      log("Clima no disponible: " + ((e && e.message) || e));
+      var ce = new Error("clima-red");
+      ce.clima = true;
+      throw ce;
     });
   }).catch(function(e){
-    return "No pude consultar el clima. " + (e && e.message === "ubicación desactivada" ? "Activa el uso de ubicación en Configuración, Inteligencia." : geoError(e));
+    if(e && e.message === "ubicación desactivada"){
+      return "No pude consultar el clima. Activa el uso de ubicación en Configuración, Inteligencia.";
+    }
+    if(e && e.clima){
+      return "No pude consultar el clima. El servicio del clima no respondió; revisa tu conexión e inténtalo de nuevo.";
+    }
+    return "No pude consultar el clima. " + geoError(e);
   });
 }
 
@@ -8591,7 +8664,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.0",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.1",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -8807,7 +8880,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.0 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.1 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -9646,7 +9719,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.0 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.1 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
@@ -9879,7 +9952,13 @@ function wire(){
     refreshLocation().then(function(l){
       toast("Ubicación: " + (lugarTexto(l.place) || "lista"), "ok", 4500);
     }).catch(function(e){
-      toast("No pude obtener la ubicación. " + geoError(e), "warn", 6500);
+      var msg = "No pude obtener la ubicación. " + geoError(e);
+      if(loc && loc.lat != null){
+        msg += " Usaré la última guardada" + (loc.place && lugarTexto(loc.place) ? " (" + lugarTexto(loc.place) + ")" : "") + ".";
+      } else {
+        msg += " El clima intentará con una ubicación aproximada por red.";
+      }
+      toast(msg, "warn", 8000);
     });
   });
   if($("btnLocAsk")) $("btnLocAsk").addEventListener("click", function(){
@@ -11711,7 +11790,7 @@ function initLlegada(){
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   GEMINI LIVE 1 · MOTOR DE CONVERSACIÓN EN VIVO (v16.0)
+   GEMINI LIVE 1 · MOTOR DE CONVERSACIÓN EN VIVO (v16.0, activo en v16.1)
    Proveedor realtime opcional (Ajustes → Interacción → Motor de conversación
    en vivo). El Worker emite un token efímero con GEMINI_API_KEY y el
    navegador abre un WebSocket directo con Google: audio PCM 16 kHz de entrada
@@ -12909,7 +12988,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v16.0 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · motor vivo: " + (cfg.liveEngine === "gemini" ? ("Gemini Live 1 / " + (cfg.geminiVoice || "Aoede")) : "Viernes") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v16.1 iniciado · dictado: " + (SR ? "sí" : "no") + " · Whisper: " + (sttPuedeWhisper() ? "disponible" : "no") + " · motor: " + (cfg.sttEngine || "auto") + " · motor vivo: " + (cfg.liveEngine === "gemini" ? ("Gemini Live 1 / " + (cfg.geminiVoice || "Aoede")) : "Viernes") + " · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

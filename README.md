@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.0>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.1>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.1
+
+- 📍 **El clima ya no se queda mudo sin GPS**: si el navegador o Windows no consiguen tu ubicación (permiso denegado, servicios de ubicación apagados o tiempo agotado), el clima usa la **última ubicación guardada** y lo avisa en la respuesta («Según tu última ubicación guardada (hace X min)…») y en la tarjeta. Si nunca se guardó ninguna, estima una **ubicación aproximada por red (IP)** solo para el clima, sin guardarla como ubicación.
+- 🧭 **Errores de ubicación claros y accionables**: «Actualizar ubicación» y `locStatus` ahora indican el paso concreto: icono de ubicación en la barra de direcciones → Permitir, o Configuración → Privacidad y seguridad → Ubicación de Windows (y Wi-Fi encendido). El botón avisa si usará la última ubicación guardada en lugar de fallar sin explicación.
+- 🛠 **Separación de fallos**: un error de red del clima (Open-Meteo) ya no se presenta como error de ubicación; dice «El servicio del clima no respondió; revisa tu conexión». La geolocalización guarda su último error (`locLastError`) y lo muestra en Ajustes, y «Actualizar ubicación» conserva las coordenadas aunque falle el nombre del lugar (geocodificación inversa).
+- 🩺 **Diagnóstico verificado**: Open-Meteo y BigDataCloud respondieron 200 desde la red de prueba; con geolocalización denegada, `weatherNow()` usa el respaldo. La prueba definitiva con permiso real debe hacerse en la Surface Go (Chrome/Edge, HTTPS y servicios de ubicación de Windows activos).
+- 🔒 **Privacidad**: la ubicación exacta sigue guardándose solo en el navegador y no se envía al Worker. Si se usa el respaldo por IP, la petición va a BigDataCloud para estimar la zona aproximada; el clima consulta Open-Meteo con esas coordenadas.
 
 ## ✨ Lo nuevo en v16.0
 
@@ -372,7 +380,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
 - Puedes ver, editar o borrar cualquier dato del perfil desde **Herramientas → Memoria profunda**.
-- El resumen programado consulta titulares públicos de Google News a través de `api.rss2json.com` y el clima de Open-Meteo. Solo se envía la dirección del feed y las coordenadas; no se envía tu perfil ni tu audio.
+- El resumen programado consulta titulares públicos de Google News a través de `api.rss2json.com` y el clima de Open-Meteo. Solo se envía la dirección del feed y las coordenadas; no se envía tu perfil ni tu audio. Para el clima, si la geolocalización falla se usa la última ubicación guardada o, si no existe, una estimación aproximada por IP de BigDataCloud (`reverse-geocode-client`); esa estimación no se guarda como ubicación.
 - El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
 - El **reconocimiento facial** corre en tu dispositivo con face-api.js. Se guarda solo un descriptor numérico de 128 valores por persona en `localStorage` (`viernes_rostros_v1`); **no se guardan fotos ni video** y los rostros nunca se envían al Worker ni a Groq. Puedes borrar a una persona o todos los rostros desde Llegada.
