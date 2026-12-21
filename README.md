@@ -15,6 +15,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 - 🌐 **Vuelve sola al recuperar red o pestaña**: al recibir el evento `online` o al volver a la pestaña visible, cancela la espera y reconecta de inmediato. Mientras no hay red, espera sin consumir intentos ni mostrar errores repetidos.
 - 🎤 **Micrófono resiliente**: si el micrófono o el audio fallan durante la sesión (p. ej. se desconecta un auricular), intenta reabrirlo cada 1.8 s sin cerrar el WebSocket ni cambiar de motor. Solo un permiso de micrófono denegado detiene la escucha y lo explica.
 - 🩺 **Estado claro**: `geminiStatus` muestra «Reconectando Gemini Live · intento N en X s…», la falta de clave o el error del Worker, mientras el reloj sigue activo. La tarjeta de Ajustes ya no ofrece «Viernes actual».
+- 🚦 **Cuota agotada en Google**: si Google cierra la conexión con `You exceeded your current quota` (1011/429), Viernes lo detecta, muestra «Cuota de Gemini Live agotada en Google · reintento en 60 s…» y reintenta cada minuto con Gemini Live sin gastar intentos de la reconexión normal ni caer al motor clásico. Avisa con un toast como máximo cada 5 min. La cuota se renueva sola o se amplía activando un plan/facturación en Google AI Studio.
 - ⚠️ **Requiere `GEMINI_API_KEY` en el Worker**: sin esa clave Gemini Live no puede hablar; la app quedará reintentando y mostrando el aviso, sin volver al motor clásico. Asegúrate de que el Worker desplegado tenga el secreto y `/ping` responda `live: true`.
 
 ## ✨ Lo nuevo en v16.1
@@ -476,7 +477,7 @@ viernes-asistente/
 | Dice que el dictado se cortó | El servicio de voz de Chrome falló un momento | Sigue reintentando solo; si es constante, escribe con el teclado o revisa la conexión |
 | Whisper no parece usarse y cae a Chrome | El Worker desplegado aún no tiene `/stt` o falló la red | Pega el `proxy-worker.js` actualizado en Cloudflare y pulsa **Deploy**; en Ajustes → Pruebas, `/ping` debe decir «Whisper /stt disponible» |
 | «falta GEMINI_API_KEY» / Gemini Live no conecta | El Worker no tiene el secreto, no se redesplegó o la clave es inválida | Añade `GEMINI_API_KEY` en Cloudflare, pega de nuevo `proxy-worker.js` y pulsa **Deploy**; comprueba que `/ping` diga `live: true` y usa **Probar Gemini Live** |
-| Gemini Live se corta o no conecta | Cuota/límite del plan, token caducado, red o `GoAway` | Se reconecta sola sin límite de intentos con token nuevo; revisa `geminiStatus` y la cuota en Google AI Studio. Si falta `GEMINI_API_KEY`, reintenta cada 60 s y lo indica |
+| Gemini Live se corta o no conecta | Cuota/límite del plan, token caducado, red o `GoAway` | Se reconecta sola sin límite de intentos con token nuevo; revisa `geminiStatus` y la cuota en Google AI Studio. Si Google responde `You exceeded your current quota`, reintenta cada 60 s con Gemini Live. Si falta `GEMINI_API_KEY`, reintenta cada 60 s y lo indica |
 | Gemini responde pero no ejecuta agenda o listas | La petición no se entendió como acción | Pídelo explícitamente («consulta mi agenda de hoy», «agrega leche a la lista»); el puente silencioso llama a Viernes y devuelve el resultado |
 | No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |

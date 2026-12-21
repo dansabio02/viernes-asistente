@@ -11960,7 +11960,10 @@ function gLivePedirToken(){
 function gLiveEstadoWorker(){
   var el = $("geminiStatus");
   if(!el) return Promise.resolve(null);
+  // No pisa el estado de una sesión activa o reconectando (cuota, token, etc.).
+  function puedeEscribir(){ return !(gLive.activo && !gLive.setupOk); }
   return fetch(proxyBase() + "/ping", { cache:"no-store" }).then(function(r){ return r.json(); }).then(function(j){
+    if(!puedeEscribir()) return j;
     if(j && j.live){
       el.textContent = "Gemini Live listo · el Worker tiene GEMINI_API_KEY · modelo " + (j.liveModel || GEMINI_LIVE_MODEL);
     } else {
@@ -11968,7 +11971,7 @@ function gLiveEstadoWorker(){
     }
     return j;
   }).catch(function(e){
-    el.textContent = "No pude consultar el Worker: " + ((e && e.message) || e);
+    if(puedeEscribir()) el.textContent = "No pude consultar el Worker: " + ((e && e.message) || e);
     return null;
   });
 }
@@ -12762,6 +12765,20 @@ function gLiveCaida(gen, motivo, code){
   if(gLive.intentos >= 2 && gLive.handle){
     log("Gemini Live: descarto handle de reanudación tras " + gLive.intentos + " fallos");
     gLive.handle = null;
+  }
+  var mStr = String(motivo || "");
+  if(/quota|exceeded your current quota|resource_exhausted|\b429\b/i.test(mStr)){
+    gLive.motivo = "cuota";
+    gLive.fase = "reconectando";
+    gLiveEstadoUI("Cuota de Gemini Live agotada en Google · reintento en 60 s…");
+    log("Gemini Live: cuota agotada (" + mStr.slice(0, 160) + ") · reintento en 60 s");
+    if(Date.now() - (gLive.ultimoAviso || 0) > 5 * 60000){
+      gLive.ultimoAviso = Date.now();
+      toast("Google agotó la cuota de Gemini Live. Seguiré reintentando con Gemini; revisa tu plan o espera a que se renueve la cuota.", "warn", 8000);
+    }
+    gLiveRefrescarEstado();
+    gLiveProgramarReintento(gen, 60000);
+    return;
   }
   var espera = gLiveEsperaReintento();
   gLive.fase = "reconectando";
