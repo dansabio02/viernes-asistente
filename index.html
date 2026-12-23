@@ -314,7 +314,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.2</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.3</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -454,7 +454,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 
       <section class="panel" data-panel="voz">
         <h3>Motor de voz</h3>
-        <div class="fg"><label for="setVoice">Voz neuronal (Edge)</label>
+        <div class="fg"><label for="setVoice">Voz neuronal (avisos y respuestas escritas)</label>
           <select id="setVoice">
             <option value="es-MX-DaliaNeural">Dalia · es-MX (femenina)</option>
             <option value="es-MX-JorgeNeural">Jorge · es-MX (masculina)</option>
@@ -473,39 +473,21 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <div class="fg"><label for="setRate">Velocidad: <span id="rateVal">1.0×</span></label>
           <input type="range" id="setRate" min="0.7" max="1.4" step="0.05" value="1" style="padding:0">
         </div>
-        <label class="check"><input type="checkbox" id="setAutoSpeak"><span>Responder en voz alta</span></label>
+        <label class="check"><input type="checkbox" id="setAutoSpeak"><span>Leer en voz alta avisos y respuestas escritas (la voz de Gemini Live siempre suena)</span></label>
         <label class="check"><input type="checkbox" id="setShowHeard"><span>Mostrar brevemente lo que oigo</span></label>
-        <small>La voz principal es Edge (neuronal). Si falla la red, se usa la voz del sistema.</small>
+        <small>Esta voz neuronal (Edge) se usa para recordatorios, alarmas, resumen diario, saludos de llegada y respuestas escritas; si falla la red, se usa la voz del sistema. En la conversación en vivo manda la voz elegida de Gemini Live.</small>
         <div class="actions">
           <button class="btn" id="btnTestVoice">Probar voz</button>
-          <button class="btn alt" id="btnTestEdge">Probar Edge</button>
         </div>
       </section>
 
       <section class="panel" data-panel="interaccion">
         <h3>Interacción</h3>
-        <div class="fg"><label for="setLang">Idioma del dictado</label>
-          <select id="setLang">
-            <option value="es-MX">Español (México)</option>
-            <option value="es-ES">Español (España)</option>
-            <option value="es-US">Español (Estados Unidos)</option>
-          </select>
-        </div>
-        <div class="fg"><label for="setSttEngine">Reconocimiento de voz</label>
-          <select id="setSttEngine">
-            <option value="auto">Automático · Whisper y, si falla, Chrome</option>
-            <option value="whisper">Whisper large v3 turbo (Groq)</option>
-            <option value="chrome">Dictado de Chrome</option>
-          </select>
-          <small>Whisper entiende mucho mejor el español con ruido. Cuando el micrófono está activo, el audio de cada frase se envía al Worker y a Groq para transcribirlo (Whisper cuesta ~$0.04 por hora de audio, con mínimo de 10 s por frase). Con «Automático», si el Worker todavía no tiene el endpoint /stt o falla la red, se usa el dictado de Chrome sin que hagas nada. El dictado de Chrome también envía el audio a los servidores de Google.</small>
-        </div>
-        <div class="fg"><label for="setLiveEngine">Motor de conversación en vivo</label>
-          <select id="setLiveEngine">
-            <option value="gemini">Gemini Live 1 · voz nativa full-duplex (Google)</option>
-          </select>
+        <div class="fg"><label>Motor de conversación en vivo</label>
+          <div class="data-line" id="liveEngineFixed">Gemini Live 1 · voz nativa full-duplex (Google) — único motor de voz</div>
           <small><b>Gemini Live 1:</b> el micrófono se transmite continuo a Google y el modelo escucha y habla a la vez, con emoción, barge-in y cambio de idioma naturales. Es el único motor de voz: si la conexión se cae, Viernes pide un token nuevo, reanuda la sesión y sigue escuchando sola; no cambia al motor anterior. Usa la clave <code>GEMINI_API_KEY</code> guardada en el Worker; el plan gratuito de Google tiene límites y puede usar el contenido para mejorar sus servicios.</small>
         </div>
-        <div class="fg" id="geminiOpts" style="display:none"><label for="setGeminiVoice">Voz de Gemini Live</label>
+        <div class="fg" id="geminiOpts"><label for="setGeminiVoice">Voz de Gemini Live</label>
           <select id="setGeminiVoice">
             <option value="Aoede">Aoede · femenina, cálida (recomendada)</option>
             <option value="Kore">Kore · femenina, firme</option>
@@ -517,9 +499,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           <small>Gemini Live 1 habla español mexicano con la voz elegida (idioma forzado a es-MX; las voces son multilingües). Para usar tus acciones y datos personales, Gemini llama a Viernes como herramienta y este ejecuta agenda, listas, memoria, clima, búsqueda, visión y demás.</small>
         </div>
         <div class="loc-line" id="geminiStatus">Gemini Live: sin comprobar.</div>
-        <label class="check"><input type="checkbox" id="setHandsFree"><span>Escucha continua (reanudar sola)</span></label>
-        <label class="check"><input type="checkbox" id="setPermisivo"><span>Modo permisivo (responde sin decir «Viernes»)</span></label>
-        <small>Con el micrófono activado, tocar y hablar funciona siempre. En manos libres, di «Viernes» para activarme; después de una respuesta tienes unos segundos para seguir hablando, pero solo si la frase va dirigida a mí. En modo estricto, la palabra clave es obligatoria en cada turno.</small>
+        <small>Con el micrófono activado, Viernes escucha de forma continua y solo responde cuando le hablas a ella. Decir «Viernes» siempre funciona.</small>
         <div class="fg"><label for="setLock">Frase de acceso (opcional)</label><input type="password" id="setLock" placeholder="Déjalo vacío para no bloquear" autocomplete="off"></div>
         <div class="actions">
           <button class="btn" id="btnNotif">Permitir notificaciones</button>
@@ -617,9 +597,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
           </select>
           <small>En automático, Viernes sube la profundidad cuando la pregunta es analítica o compleja. En extrema razona desde primeros principios, contrasta la web y conversa con criterio propio.</small>
         </div>
-        <label class="check"><input type="checkbox" id="setStream"><span>Respuesta en streaming (menos espera, voz por frases)</span></label>
-        <label class="check"><input type="checkbox" id="setBargeIn"><span>Permitir interrumpir a Viernes hablando</span></label>
-        <label class="check"><input type="checkbox" id="setLiveDuplex"><span>Escucha live: pausar la voz al oírte y seguir donde se quedó</span></label>
+        <label class="check"><input type="checkbox" id="setStream"><span>Respuesta en streaming (menos espera en respuestas escritas)</span></label>
         <label class="check"><input type="checkbox" id="setLocation"><span>Usar mi ubicación (clima, cerca de mí, rutas)</span></label>
         <div class="loc-line" id="locStatus">Sin ubicación todavía.</div>
         <div class="actions">
@@ -633,20 +611,10 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <h3>Conversación en vivo</h3>
         <label class="check"><input type="checkbox" id="setCaptions"><span>Mostrar subtítulos de lo que digo</span></label>
         <label class="check"><input type="checkbox" id="setWakeLock"><span>Mantener la pantalla despierta durante la conversación</span></label>
-        <label class="check"><input type="checkbox" id="setAdaptiveVAD"><span>Umbral de voz adaptativo (menos falsos cortes con ruido)</span></label>
-        <label class="check"><input type="checkbox" id="setInterruptSpeech"><span>Interrumpirme hablando con una frase (no solo con «cancela»)</span></label>
         <label class="check"><input type="checkbox" id="setSuggestions"><span>Mostrar sugerencias rápidas después de responder</span></label>
 
-        <h3>Escucha del micrófono</h3>
-        <label class="check"><input type="checkbox" id="setAddressedOnly"><span>Responder solo si me hablan a mí (ignora la charla de otras personas)</span></label>
-        <label class="check"><input type="checkbox" id="setStrictWake"><span>Pedirme «Viernes» en cada turno (máxima seguridad)</span></label>
-        <label class="check"><input type="checkbox" id="setVoiceGate"><span>Reconocer solo mi voz (huella de voz)</span></label>
-        <div class="loc-line" id="voiceStatus">Huella de voz: no grabada.</div>
-        <div class="actions">
-          <button class="btn" id="btnVoiceCal">Grabar mi voz (6 s)</button>
-          <button class="btn alt" id="btnVoiceClear">Borrar huella</button>
-        </div>
-        <small>La escucha selectiva solo acepta frases dirigidas a Viernes durante unos segundos después de una respuesta; si oye una conversación ajena, se aparta y espera a que digas «Viernes». La huella distingue tu voz de las voces del televisor. Si no te reconoce, di «Viernes»: la palabra clave siempre funciona.</small>
+        <h3>Escucha selectiva</h3>
+        <small>Gemini Live solo responde cuando le hablas a ella: ignora la televisión, el ruido de fondo y las conversaciones entre otras personas. Si no está segura de que le hablan, guarda silencio o pide brevemente que repitas. Decir «Viernes» siempre funciona.</small>
 
         <div class="fg"><label for="setTranslateTo">Idioma del modo intérprete</label>
           <select id="setTranslateTo">
@@ -3113,21 +3081,12 @@ function finalizarCalibracionVoz(){
   cfg.voiceThreshold = Math.round(umbral * 1000) / 1000;
   cfg.voiceGate = true;
   saveCfg();
-  if($("setVoiceGate")) $("setVoiceGate").checked = true;
   actualizarEstadoVoz();
   showToolCard({
     icon:"✅", title:"HUELLA LISTA", sub:"Solo tu voz activará los turnos sin palabra clave",
     body:"Umbral " + cfg.voiceThreshold.toFixed(2) + ". Si alguna vez no te reconoce, di «Viernes»: la palabra clave siempre funciona. La TV o voces parecidas quedarán fuera."
   });
   toast("Huella de voz guardada.", "ok", 3500);
-}
-function borrarHuellaVoz(){
-  cfg.voiceProfile = null;
-  cfg.voiceGate = false;
-  saveCfg();
-  if($("setVoiceGate")) $("setVoiceGate").checked = false;
-  actualizarEstadoVoz();
-  toast("Huella de voz borrada.", "ok", 2600);
 }
 
 /* ── ESCUCHA LIVE (v15.5) ────────────────────────────────────────────────
@@ -4293,15 +4252,6 @@ function notesContext(){
   var lista = notes.slice(0,6).map(function(n){ return "- " + n.text; }).join("\n");
   return "\n\nNOTAS RECIENTES DEL USUARIO (puedes consultarlas o mencionarlas si ayuda):\n" + lista.slice(0, 1400);
 }
-function deleteNoteAt(num){
-  var i = Number(num) - 1;
-  if(!isFinite(i) || i < 0 || i >= notes.length) return false;
-  lastUndo = { type:"note", item:notes[i], index:i };
-  notes.splice(i,1);
-  saveNotes(); renderDataCounts();
-  return true;
-}
-
 /* ── TAREAS ────────────────────────────────────────────────────────────── */
 function addTask(texto, due){
   var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/^[:,]\s*/, "");
@@ -4318,24 +4268,6 @@ function tasksContext(){
   var lista = pend.map(function(t){ return "- " + t.text + (t.due ? " (para " + describeWhen(new Date(t.due)) + ")" : ""); }).join("\n");
   return "\n\nTAREAS PENDIENTES DEL USUARIO:\n" + lista.slice(0, 1400);
 }
-function completeTaskAt(num){
-  var i = Number(num) - 1;
-  var pend = tasks.filter(function(t){ return !t.done; });
-  if(!isFinite(i) || i < 0 || i >= pend.length) return null;
-  pend[i].done = true;
-  pend[i].doneAt = Date.now();
-  saveTasks(); renderDataCounts();
-  return pend[i];
-}
-function deleteTaskAt(num){
-  var i = Number(num) - 1;
-  if(!isFinite(i) || i < 0 || i >= tasks.length) return false;
-  lastUndo = { type:"task", item:tasks[i], index:i };
-  tasks.splice(i,1);
-  saveTasks(); renderDataCounts();
-  return true;
-}
-
 /* ── MEMORIA PROFUNDA: PERFIL APRENDIDO ─────────────────────────────────
    Un perfil por categorías que se alimenta solo de lo que el usuario cuenta.
    La extracción local es inmediata y funciona sin red; cada pocos turnos una
@@ -4382,10 +4314,6 @@ if(!learnState || typeof learnState !== "object") learnState = {};
 
 function savePerfil(){ saveJSON(PROFILE_KEY, perfil); }
 function saveLearnState(){ saveJSON(LEARN_KEY, learnState); }
-function perfilCatInfo(id){
-  for(var i=0;i<PROFILE_CATS.length;i++){ if(PROFILE_CATS[i].id === id) return PROFILE_CATS[i]; }
-  return PROFILE_CATS[PROFILE_CATS.length-1];
-}
 function perfilEntries(){
   var out = [];
   PROFILE_CATS.forEach(function(c){
@@ -6033,9 +5961,6 @@ function mostrarAgendaCard(){
   showToolCard({ icon:"📅", title:"AGENDA", sub:lista.length + " próximos", list:agendaTextoLista(lista, 14), actions:acciones });
   return "Tienes " + lista.length + " evento(s) en los próximos 14 días.";
 }
-function mostrarGastosCard(){ return mostrarGastos("mes"); }
-function mostrarHabitosCard(){ return mostrarHabitos(); }
-function mostrarDiarioCard(){ return mostrarDiario(); }
 function mostrarListasCard(){ return mostrarListas(); }
 
 /* ── HABILIDADES (skills) ──────────────────────────────────────────────── */
@@ -7203,12 +7128,6 @@ function desactivarInterprete(){
   trMode = null;
   updateLiveBar();
 }
-function esControlInterprete(n){
-  return /^(sal|sale|termina|terminar|desactiva|apaga|quita|corta|basta)\b/.test(n) ||
-         /^(modo normal|deja de traducir|basta de traducir|termina la traduccion|termina el modo interprete)$/.test(n) ||
-         /^(cambia|cambiar|pon|usa|selecciona)\s+(?:el\s+)?idioma\b/.test(n);
-}
-
 /* ── CONFIRMACIONES Y DESHACER ────────────────────────────────────────── */
 function pedirConfirmacion(pregunta, fn){
   pendingConfirm = { run: fn, at: Date.now(), ttl: 120000 };
@@ -8677,7 +8596,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.2",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.3",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -8893,7 +8812,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.2 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.3 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -8945,8 +8864,6 @@ function wireTools(){
   bindCheck("setWakeLock", "wakeLock", function(on){
     if(on && micOn) requestWakeLock(); else if(!on) releaseWakeLock();
   });
-  bindCheck("setAdaptiveVAD", "adaptiveVAD");
-  bindCheck("setInterruptSpeech", "interruptSpeech");
   bindCheck("setSuggestions", "suggestions", function(on){ if(!on) hideChips(); });
   bindCheck("setAutoLearn", "autoLearn", function(on){
     toast(on ? "Aprendizaje automático activado: iré recordando lo que me cuentes." : "Aprendizaje automático desactivado. Solo recordaré lo que me pidas.", on ? "ok" : "warn", 4200);
@@ -8989,32 +8906,6 @@ function wireTools(){
       briefEjecutar(true);
     });
   }
-  bindCheck("setAddressedOnly", "addressedOnly", function(on){
-    if(on){
-      ignoreRestUntil = 0;
-      toast("Escucha selectiva: solo responderé cuando me hablen a mí.", "ok", 4000);
-    }
-  });
-  bindCheck("setStrictWake", "strictWake", function(on){
-    if(on) toast("Modo estricto: tendrás que decir «Viernes» en cada turno. La TV no podrá activarme.", "ok", 4500);
-  });
-  bindCheck("setVoiceGate", "voiceGate", function(on){
-    if(on && !cfg.voiceProfile){
-      cfg.voiceGate = false;
-      saveCfg();
-      if($("setVoiceGate")) $("setVoiceGate").checked = false;
-      toast("Primero graba tu voz: toca «Grabar mi voz».", "warn", 4500);
-      cerrarConfig();
-      setTimeout(iniciarCalibracionVoz, 180);
-    }
-    actualizarEstadoVoz();
-  });
-  if($("btnVoiceCal")) $("btnVoiceCal").addEventListener("click", function(){
-    cerrarConfig();
-    iniciarCalibracionVoz();
-  });
-  if($("btnVoiceClear")) $("btnVoiceClear").addEventListener("click", borrarHuellaVoz);
-
   if($("setTranslateTo")){
     $("setTranslateTo").value = cfg.translateTo || "en";
     $("setTranslateTo").addEventListener("change", function(){
@@ -9732,7 +9623,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.2 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.3 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
@@ -9803,27 +9694,16 @@ function cargarCfgUI(){
     if(!tieneVoz){ cfg.voice = DEFAULT_CFG.voice; saveCfg(); }
     $("setVoice").value = cfg.voice;
   }
-  if($("setLang")) $("setLang").value = cfg.lang;
-  if($("setSttEngine")) $("setSttEngine").value = cfg.sttEngine || "auto";
-  if($("setLiveEngine")) $("setLiveEngine").value = "gemini";
   if(typeof toggleGeminiOpts === "function") toggleGeminiOpts();
   if($("setRate")) $("setRate").value = cfg.rate;
   if($("rateVal")) $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
   if($("setAutoSpeak")) $("setAutoSpeak").checked = !!cfg.autoSpeak;
   if($("setShowHeard")) $("setShowHeard").checked = !!cfg.showHeard;
-  if($("setHandsFree")) $("setHandsFree").checked = !!cfg.handsFree;
-  if($("setPermisivo")) $("setPermisivo").checked = !!cfg.permisivo;
   if($("setReasoning")) $("setReasoning").value = cfg.reasoning || "auto";
   if($("setStream")) $("setStream").checked = !!cfg.streaming;
-  if($("setBargeIn")) $("setBargeIn").checked = !!cfg.bargeIn;
-  if($("setLiveDuplex")) $("setLiveDuplex").checked = cfg.liveDuplex !== false;
   if($("setLocation")) $("setLocation").checked = !!cfg.useLocation;
-  if($("setStrictWake")) $("setStrictWake").checked = !!cfg.strictWake;
-  if($("setAddressedOnly")) $("setAddressedOnly").checked = cfg.addressedOnly !== false;
   if($("setAutoLearn")) $("setAutoLearn").checked = cfg.autoLearn !== false;
-  if($("setVoiceGate")) $("setVoiceGate").checked = !!cfg.voiceGate;
   if($("setLock")) $("setLock").value = cfg.lock || "";
-  actualizarEstadoVoz();
   updateLocStatus();
 }
 
@@ -9900,25 +9780,6 @@ function wire(){
   bindText("setTrato", "trato");
   bindText("setLock", "lock");
   if($("setVoice")) $("setVoice").addEventListener("change", function(){ cfg.voice = this.value; saveCfg(); });
-  if($("setLang")) $("setLang").addEventListener("change", function(){ cfg.lang = this.value; saveCfg(); if(rec){ rec.lang = cfg.lang; } });
-  if($("setSttEngine")) $("setSttEngine").addEventListener("change", function(){
-    var v = this.value;
-    if(v !== "auto" && v !== "whisper" && v !== "chrome") v = "auto";
-    cfg.sttEngine = v;
-    saveCfg();
-    sttWhisperFallo = false;
-    log("Reconocimiento de voz: " + v);
-    if(micOn){ disableMic(); enableMic(); }
-  });
-  if($("setLiveEngine")) $("setLiveEngine").addEventListener("change", function(){
-    cfg.liveEngine = "gemini";
-    this.value = "gemini";
-    saveCfg();
-    toggleGeminiOpts();
-    log("Motor de conversación en vivo: Gemini Live 1 (único)");
-    toast("Motor Gemini Live 1 activo. Activa el micrófono para conversar.", "ok", 3000);
-    gLiveEstadoWorker();
-  });
   if($("setGeminiVoice")) $("setGeminiVoice").addEventListener("change", function(){
     cfg.geminiVoice = this.value || "Aoede";
     saveCfg();
@@ -9940,17 +9801,7 @@ function wire(){
   }
   bindCheck("setAutoSpeak", "autoSpeak");
   bindCheck("setShowHeard", "showHeard", function(on){ if(!on && heardEl) heardEl.classList.remove("show"); });
-  bindCheck("setHandsFree", "handsFree", function(on){
-    if(!on && micOn){ recPause(); }
-    else if(on && micOn){ recWant = true; scheduleRestart(300); }
-  });
-  bindCheck("setPermisivo", "permisivo");
   bindCheck("setStream", "streaming");
-  bindCheck("setBargeIn", "bargeIn", function(on){ if(on && micOn) startVAD(); });
-  bindCheck("setLiveDuplex", "liveDuplex", function(on){
-    if(!on){ try{ reanudarVoz(); }catch(e){} }
-    log("Escucha live: " + (on ? "activada" : "desactivada"));
-  });
   bindCheck("setLocation", "useLocation", function(on){
     if(!on) hidePlace();
     updateLocStatus();
@@ -9985,10 +9836,6 @@ function wire(){
   $("btnSelfTest").addEventListener("click", function(){ activarTab("pruebas"); selfTest(); });
   $("btnSelfTest2").addEventListener("click", selfTest);
   $("btnTestVoice").addEventListener("click", function(){ try{ ensureAudio(); }catch(e){} decir("Hola, soy VIERNES. Así suena mi voz."); });
-  $("btnTestEdge").addEventListener("click", function(){
-    try{ ensureAudio(); }catch(e){}
-    decir("Esta es la voz neuronal de Edge. Si me escuchas con claridad, todo está bien.");
-  });
   $("btnTestBrain").addEventListener("click", function(){ askBrain("Preséntate en una sola frase."); });
   $("btnTestMic").addEventListener("click", function(){ cerrarConfig(); enableMic(); });
 
@@ -11832,14 +11679,8 @@ var gLive = {
   toolCola:Promise.resolve(), toolPendiente:0, cancelados:{}, interrupciones:0
 };
 
-function gLiveQuiere(){
-  if(cfg.liveEngine !== "gemini") return false;
-  if(typeof WebSocket === "undefined") return false;
-  return true;
-}
 function gLiveActivo(){ return !!gLive.activo; }
 function gLiveVoz(){ return cfg.geminiVoice || "Aoede"; }
-function gLiveReproduciendo(){ return !!(gLive.activo && gLive.sonando && !gLive.silenciadoHastaFin); }
 function gLiveEstadoUI(msg){
   if(msg) gLive.estado = msg;
   var el = $("geminiStatus");
@@ -12495,24 +12336,6 @@ function gLiveToolCall(gen, tc){
     log("Gemini Live: cola de herramientas falló · " + ((e && e.message) || e));
   });
 }
-function gLiveEnviarTexto(texto){
-  var t = String(texto || "").trim();
-  if(!t || !gLive.activo) return false;
-  var ws = gLive.ws;
-  if(!ws || ws.readyState !== 1 || !gLive.setupOk){
-    toast("Gemini Live aún está conectando; espera un momento.", "warn", 2200);
-    return true;
-  }
-  try{
-    ws.send(JSON.stringify({ realtimeInput: { text: t } }));
-    log("Texto enviado a Gemini Live: " + t);
-    return true;
-  }catch(e){
-    log("Gemini Live: no pude enviar texto · " + ((e && e.message) || e));
-    return false;
-  }
-}
-
 /* ── Conexión WebSocket ──────────────────────────────────────────────── */
 function gLiveConectar(gen, token, handle){
   if(gen !== gLive.gen || !gLive.activo) return;
@@ -13001,11 +12824,8 @@ function gLiveProbar(){
   });
 }
 function toggleGeminiOpts(){
-  var gem = cfg.liveEngine === "gemini";
   var box = $("geminiOpts");
-  if(box) box.style.display = gem ? "" : "none";
-  var sel = $("setLiveEngine");
-  if(sel) sel.value = gem ? "gemini" : "viernes";
+  if(box) box.style.display = "";
   var vs = $("setGeminiVoice");
   if(vs){
     var tiene = false;
@@ -13058,7 +12878,7 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v16.2 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  log("VIERNES v16.3 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

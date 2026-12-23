@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.2>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.3>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.3
+
+- 🧹 **Depuración conservadora de la interfaz**: se retiraron de Ajustes los controles que solo gobernaban el flujo clásico de voz y ya no afectan a Gemini Live: idioma del dictado, reconocimiento Whisper/Chrome, manos libres, modo permisivo, modo estricto, huella de voz, VAD adaptativo, interrupción por frase, barge-in y escucha live local. La **escucha selectiva** se mantiene: Gemini Live solo responde cuando se le habla a ella y el prompt del sistema ignora la TV y conversaciones ajenas.
+- 🗑 **Código muerto eliminado**: 11 funciones sin uso (`deleteNoteAt`, `completeTaskAt`, `deleteTaskAt`, `perfilCatInfo`, `mostrarGastosCard`, `mostrarHabitosCard`, `mostrarDiarioCard`, `esControlInterprete`, `gLiveQuiere`, `gLiveReproduciendo`, `gLiveEnviarTexto`), el botón duplicado **Probar Edge** y el selector de una sola opción **Motor de conversación en vivo**, que ahora es un indicador fijo de Gemini Live 1. Las herramientas funcionales (agenda, notas, tareas, listas, hábitos, gastos, diario, visión, imágenes, traducción, etc.) siguen intactas.
+- 🏷 **Etiquetas más claras**: la sección **Voz** aclara que la voz neuronal Edge y su velocidad se usan en recordatorios, alarmas, resumen diario, saludos de llegada y respuestas escritas; **«Leer en voz alta avisos y respuestas escritas»** no silencia el audio de Gemini Live. La respuesta en streaming se identifica como opción de respuestas escritas.
+- ✅ **Sin cambios en el Worker**: no se añadieron endpoints ni se tocó `proxy-worker.js`.
 
 ## ✨ Lo nuevo en v16.2
 
@@ -366,11 +373,11 @@ La detección es **local**: MediaPipe detecta que hay caras y face-api calcula l
 El panel de configuración tiene siete pestañas:
 
 - **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
-- **Voz** — voz neuronal de Edge, velocidad, respuesta en voz alta y aviso de lo que oye.
-- **Interacción** — idioma del dictado, **reconocimiento de voz (Automático / Whisper / Chrome)**, manos libres, modo permisivo, frase de acceso y notificaciones.
+- **Voz** — voz neuronal de Edge, velocidad, **leer en voz alta avisos y respuestas escritas** (la voz de Gemini Live siempre suena) y aviso de lo que oye.
+- **Interacción** — motor fijo **Gemini Live 1**, voz de Gemini Live, estado de conexión, frase de acceso y notificaciones.
 - **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
-- **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming, interrupción, ubicación y búsqueda web.
-- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, VAD adaptativo, interrupción por frase, sugerencias, escucha del micrófono (escucha selectiva, huella de voz y modo estricto), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
+- **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming para respuestas escritas y ubicación.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, escucha selectiva de Gemini Live, idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -379,7 +386,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 
 - **Razonamiento adaptativo**: sube la profundidad cuando la pregunta es analítica o compleja.
 - **Modo extremo**: razona desde primeros principios, contrasta la web como evidencia parcial y llega a una conclusión propia. Se activa por voz («modo extremo») o en Ajustes.
-- **Streaming**: empieza a hablar por frases mientras el resto se sigue generando.
+- **Streaming**: acelera las respuestas escritas del cerebro de Viernes; la voz de Gemini Live ya responde en tiempo real.
 - **Honestidad**: si no sabe o no puede verificar algo, lo dice; no inventa cifras ni fuentes.
 - **Contexto**: cada respuesta incorpora tus instrucciones, tu perfil aprendido, la agenda, las tareas pendientes, las listas, los hábitos, los gastos del día, las notas recientes y la habilidad activa.
 
