@@ -1,10 +1,20 @@
 # VIERNES · Asistente Personal
 
-Asistente de voz en español que **siempre está escuchando**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
+Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.3>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.4>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.4
+
+- 🎙 **Modo discreto (escucha selectiva) activado por defecto**: Viernes ya no envía el micrófono a Gemini todo el rato. Analiza el PCM en el dispositivo y solo lo transmite durante una ventana de conversación y cuando detecta voz cercana (con 450 ms de pre-roll y 900 ms de cola para que el turno cierre bien). Al abrir el micrófono la ventana dura 15 s; después de cada respuesta quedan 12 s de seguimiento; luego se cierra y Viernes pasa a espera.
+- 🗣 **Despierta con «Viernes» o con un toque**: en espera, un centinela local con el dictado del navegador (Chrome/Edge) escucha la palabra «Viernes» y comprueba que venga de voz cercana; si la oye, abre la puerta y envía a Gemini el último 1.5 s de audio para no perder el inicio de la frase. «viernes» como día de la semana no despierta. También puedes pulsar el nuevo botón **🎙 Hablar** o tocar el orbe o la píldora de estado.
+- 🧠 **VAD menos sensible + audio proactivo + prompt reforzado**: `startOfSpeechSensitivity` y `endOfSpeechSensitivity` en `LOW`, `prefixPaddingMs: 250`, `silenceDurationMs: 650`, `turnCoverage: "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO"` y `proactivity: { proactiveAudio: true }`. El prompt abre con una regla explícita de escucha selectiva (TV, anuncios, conversaciones ajenas y «viernes» como día de la semana) y «si dudas, calla».
+- 💓 **Keepalive**: envía 100 ms de silencio PCM cada ~30 s cuando no hay audio, salvo en pausa o mientras habla, para evitar el cierre por inactividad de 120 s del WebSocket.
+- ⚙️ **Ajuste reversible**: **Ajustes → Herramientas → Escucha selectiva → Modo discreto**. Al desactivarlo vuelve el envío continuo anterior.
+- 🔒 **Privacidad**: en modo discreto el audio en espera no se envía a Gemini; el detector de «Viernes» usa el reconocimiento de voz del navegador (Web Speech API de Chrome/Edge), que puede procesar el audio en los servidores de Google. Las ventanas activas y los 1.5 s volcados al despertar sí van a Google como antes.
+- ✅ **Sin cambios en el Worker**: no se añadieron endpoints ni se tocó `proxy-worker.js`.
 
 ## ✨ Lo nuevo en v16.3
 
@@ -211,17 +221,18 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 3. Toca el **orbe** para activar la escucha.
 4. Di **«VIERNES, ¿qué hora es?»** y escucha la respuesta.
 
-Después de cada respuesta tienes unos segundos para seguir hablando sin repetir la palabra mágica, pero solo si la frase va dirigida a ella («¿y mañana?», «dime otra cosa»). Si detecta una conversación entre otras personas, se aparta y solo vuelve a activarse cuando dices «Viernes». También puedes escribir en la caja inferior.
+Tras cada respuesta tienes 12 segundos de seguimiento para seguir hablando sin repetir la palabra mágica; si no hablas, Viernes cierra la ventana y queda **en espera**. Para volver a hablarle, di **«Viernes»** o pulsa **🎙 Hablar** (o toca el orbe o la píldora de estado). También puedes escribir en la caja inferior.
 
 ## 🎧 Que no confunda tu voz con la televisión
 
-- **Escucha selectiva** (activada por defecto): tras una respuesta solo acepta preguntas u órdenes dirigidas a ella. Las frases sueltas de una conversación ajena («sí», «espera», «¿qué te dijo?») se ignoran, cierran la ventana de seguimiento y dejan a Viernes en espera de su nombre.
-- **Cambio de voz**: compara la voz que dijo «Viernes» con la que sigue hablando; si la frase es ambigua y parece otra persona, no responde.
-- El análisis de voz usa **cancelación de eco, supresión de ruido y ganancia automática**, y exige que la frase venga de **cerca** (nivel claro sobre el ruido de fondo).
-- **Huella de voz** (Ajustes → Herramientas → Escucha del micrófono → «Grabar mi voz»): grabas 6 segundos con tu voz normal y Viernes aprende la forma de tu espectro. La TV y voces parecidas dejan de activar turnos.
-- **Modo estricto**: pide «Viernes» en cada turno. Es la opción más segura si la TV habla mucho.
-- «Cancela» y la palabra clave **siempre** funcionan, con huella o sin ella; «cancela» corta incluso mientras habla o piensa.
-- El análisis de proximidad y la huella de voz ocurren en tu teléfono; no se guarda audio. Con **Whisper** activo, el audio de cada frase se envía al Worker y a Groq solo para transcribirlo (ver **Privacidad y datos**).
+- **Modo discreto** (Ajustes → Herramientas → Escucha selectiva, activado por defecto): el audio se analiza en el dispositivo y solo se envía a Gemini durante una ventana de conversación y cuando hay **voz cercana**. La ventana inicial dura 15 s, el seguimiento tras responder dura 12 s y después la puerta se cierra: en espera, la TV y las conversaciones ajenas no llegan a Gemini.
+- **Centinela de «Viernes»**: en espera, el dictado del navegador (Chrome/Edge) escucha la palabra clave y el nivel PCM local confirma que viene de cerca; «el viernes tengo cita» no despierta. Si el centinela no está disponible o se deniega el micrófono, Viernes lo indica y queda el botón **🎙 Hablar** y el orbe.
+- **Al despertar no se pierde el inicio**: se envían a Gemini hasta 1.5 s del audio reciente (anillo PCM local) justo antes de la frase.
+- **VAD poco sensible y audio proactivo**: Gemini Live usa detección de inicio/fin en sensibilidad baja, 650 ms de silencio para cerrar turno, `proactivity.proactiveAudio` y una regla principal de escucha selectiva en el prompt (TV, anuncios, conversaciones ajenas y «viernes» como día de la semana); si duda, calla.
+- **Voz cercana**: el micrófono usa **cancelación de eco, supresión de ruido y ganancia automática**, y el umbral RMS se adapta al ruido de fondo.
+- **Keepalive**: cada ~30 s se envía un bloque de 100 ms de silencio PCM si no hay audio, sin hacerlo en pausa ni mientras Viernes habla, para que Google no cierre la sesión por inactividad.
+- **Si desactivas el modo discreto**, el micrófono vuelve a enviarse de forma continua a Gemini (más simple, pero la TV y las voces de fondo vuelven a oírse).
+- El análisis de proximidad y el anillo PCM ocurren en el dispositivo; no se guarda audio. El centinela usa la Web Speech API del navegador (ver **Privacidad y datos**).
 
 ## 📚 Biblioteca de habilidades Muse
 
@@ -377,7 +388,7 @@ El panel de configuración tiene siete pestañas:
 - **Interacción** — motor fijo **Gemini Live 1**, voz de Gemini Live, estado de conexión, frase de acceso y notificaciones.
 - **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming para respuestas escritas y ubicación.
-- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, escucha selectiva de Gemini Live, idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -393,8 +404,8 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 ## 🔒 Privacidad y datos
 
 - La clave de Groq y la de Gemini viven **solo en el Worker**, nunca en la página.
-- **Con Gemini Live 1 (único motor de voz desde v16.2)**, el micrófono no se corta por frases: el audio continuo (PCM 16 kHz) viaja cifrado por WebSocket directo del navegador a Google, y la voz sintetizada (PCM 24 kHz) vuelve por el mismo canal. El Worker solo emite el token efímero con `GEMINI_API_KEY`; no ve ni almacena el audio. Google procesa el audio para la conversación: en el **plan gratuito** de la API puede usar el contenido para mejorar sus servicios, así que si te importa la confidencialidad usa el nivel de pago. El puente a herramientas envía a Google solo el texto de `peticion` y el resultado textual de Viernes; las notas, tareas, agenda y demás siguen guardadas en tu navegador y nunca se suben salvo en ese texto necesario para responder.
-- El texto de las herramientas y la generación de respuestas del cerebro de Viernes se envían a Groq a través del Worker; la voz Edge ya no se usa para conversar. El dictado Whisper/Chrome queda solo como código heredado de versiones anteriores y no se activa en el flujo normal. El VAD, la huella de voz y la detección de proximidad siguen siendo locales cuando aplican.
+- **Con Gemini Live 1 (único motor de voz desde v16.2)**, en **modo discreto** (por defecto) el navegador analiza el PCM 16 kHz en el dispositivo y solo envía a Google tu voz cercana durante la ventana de conversación (más hasta 1.5 s del anillo reciente al decir «Viernes»). La voz sintetizada (PCM 24 kHz) vuelve por el mismo WebSocket cifrado. **En espera, el detector de «Viernes» usa el reconocimiento de voz del navegador (Web Speech API de Chrome/Edge)**, que puede enviar el audio a los servidores de Google para dictarlo; solo se busca la palabra clave y se valida con el nivel local. Si desactivas el modo discreto, el micrófono vuelve a enviarse de forma continua a Gemini. El Worker solo emite el token efímero con `GEMINI_API_KEY`; no ve ni almacena el audio. Google procesa el audio para la conversación: en el **plan gratuito** de la API puede usar el contenido para mejorar sus servicios, así que si te importa la confidencialidad usa el nivel de pago. El puente a herramientas envía a Google solo el texto de `peticion` y el resultado textual de Viernes; las notas, tareas, agenda y demás siguen guardadas en tu navegador y nunca se suben salvo en ese texto necesario para responder.
+- El texto de las herramientas y la generación de respuestas del cerebro de Viernes se envían a Groq a través del Worker; la voz Edge ya no se usa para conversar. El dictado Whisper/Chrome queda como código heredado de versiones anteriores y no se activa en el flujo normal; en v16.4 el dictado de Chrome/Edge sí se usa en modo discreto como centinela de «Viernes» en espera. El VAD local, el anillo PCM y la detección de proximidad siguen siendo locales.
 - Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
 - Puedes ver, editar o borrar cualquier dato del perfil desde **Herramientas → Memoria profunda**.
@@ -414,7 +425,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 2. **Workers & Pages → Create → Create Worker**.
 3. Pega el contenido completo de `proxy-worker.js`.
 4. En *Variables* añade el secreto `GROQ_API_KEY` con tu clave de [console.groq.com/keys](https://console.groq.com/keys).
-5. **Opcional (Gemini Live)** — crea una clave en [Google AI Studio](https://aistudio.google.com/apikey) (tiene nivel gratuito con límites) y añádela como secreto `GEMINI_API_KEY` en el mismo Worker. Sin este secreto todo funciona igual con el motor de Viernes; Gemini solo se desactiva y lo indica en Ajustes y en `/ping` (`live: false`).
+5. **Obligatorio (Gemini Live)** — crea una clave en [Google AI Studio](https://aistudio.google.com/apikey) (tiene nivel gratuito con límites) y añádela como secreto `GEMINI_API_KEY` en el mismo Worker. Sin este secreto Gemini Live no puede conversar: la app queda reintentando cada 60 s, lo indica en Ajustes y `/ping` devuelve `live: false`; no vuelve al motor clásico.
 6. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`).
 7. Pon esa URL en `config.js`:
 
@@ -422,7 +433,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
 ```
 
-> **Importante (v16.0):** el Worker ahora incluye `POST /live-token` (token efímero de Gemini) y `/ping` informa `live: true` / `liveModel`. Si ya lo tenías desplegado, vuelve a pegar el `proxy-worker.js` completo y pulsa **Deploy**; si no, la app sigue usando el motor de Viernes sin romperse. Las versiones v15.3–v15.5 ya pedían `POST /stt` (Whisper); la v16.0 añade lo de Gemini sin cambiar `/stt` ni `/tts-edge`.
+> **Importante (v16.0):** el Worker ahora incluye `POST /live-token` (token efímero de Gemini) y `/ping` informa `live: true` / `liveModel`. Si ya lo tenías desplegado, vuelve a pegar el `proxy-worker.js` completo y pulsa **Deploy**; si no, Gemini Live no podrá abrir sesión y lo indicará en Ajustes. Las versiones v15.3–v15.5 ya pedían `POST /stt` (Whisper); la v16.0 añade lo de Gemini sin cambiar `/stt` ni `/tts-edge`. La v16.4 no cambia el Worker.
 >
 > Cómo comprobar Gemini: en **Ajustes → Interacción**, el estado debe decir que el Worker tiene `GEMINI_API_KEY` y el botón **Probar Gemini Live** debe responder «Conexión correcta con gemini-live-1 · voz Aoede». Después activa el micrófono y habla: Gemini Live es el único motor y se reconecta solo si se cae la conexión.
 
@@ -443,7 +454,7 @@ El micrófono necesita **HTTPS** o **localhost**:
 
 - **Chrome y Edge** son los navegadores recomendados; sin Whisper solo ellos tienen dictado por voz y en otros navegadores funciona el texto.
 - **Whisper necesita conexión y el Worker actualizado** con `POST /stt`. Si falla, Viernes cae al dictado de Chrome; el audio de cada frase se sube a Groq y se factura ~$0.04 por hora (mínimo 10 s por petición). El primer uso tras cambiar de motor puede tardar un poco más mientras se abre el micrófono.
-- **Gemini Live 1** necesita conexión, el Worker actualizado con `/live-token` y el secreto `GEMINI_API_KEY`; su plan gratuito tiene límites de uso y puede usar el contenido para mejorar servicios (el de pago cuesta ~$0.005/min de audio de entrada y ~$0.018/min de salida). El WebSocket se cierra por inactividad tras ~120 s sin audio del cliente y Google puede pedir reconexión (`GoAway`) cada ~57 min: la app reconecta sola y, si falla, cae al motor de Viernes. Si el micrófono está bloqueado o no hay audio, revisa permisos y que la página esté en HTTPS/localhost. La voz y el acento dependen de la voz elegida; `es-MX` fuerza español mexicano. La primera prueba real con audio debe hacerse en la Surface Go.
+- **Gemini Live 1** necesita conexión, el Worker actualizado con `/live-token` y el secreto `GEMINI_API_KEY`; su plan gratuito tiene límites de uso y puede usar el contenido para mejorar servicios (el de pago cuesta ~$0.005/min de audio de entrada y ~$0.018/min de salida). El WebSocket se cierra por inactividad tras ~120 s sin mensajes del cliente; en v16.4 un keepalive de 100 ms de silencio PCM cada ~30 s lo evita (no se envía en pausa ni mientras habla). Google puede pedir reconexión (`GoAway`) cada ~57 min: la app reconecta sola sin límite de intentos y nunca cambia al motor clásico. En **modo discreto**, si el navegador no soporta el dictado (Web Speech API) o se deniega el micrófono, el centinela de «Viernes» no está disponible y hay que usar **🎙 Hablar** o tocar el orbe/estado. Si el micrófono está bloqueado o no hay audio, revisa permisos y que la página esté en HTTPS/localhost. La voz y el acento dependen de la voz elegida; `es-MX` fuerza español mexicano. La primera prueba real con audio debe hacerse en la Surface Go.
 - La pestaña debe estar abierta; si el sistema la suspende, la escucha se pausa.
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
 - El modelo de visión `qwen/qwen3.8-27b` depende de tu cuenta de Groq; si falla o vacías el campo, Viernes lee el texto con OCR local y no envía imágenes.
