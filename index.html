@@ -324,6 +324,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .reactor-core,.containment-ring,.scanner,.level-halo,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
   .modal .card{transform:none !important}
 }
+/* v16.7 · RENDIMIENTO SOSTENIBLE Y AUTORREPARACIÓN
+   El modo ahorro (manual o automático) apaga animaciones decorativas, filtros
+   de fondo y el campo de estrellas; al ocultar la pestaña se pausan las
+   animaciones que quedan para no gastar batería en segundo plano. */
+html.perf-bajo #starfield{display:none}
+html.perf-bajo .level-halo{display:none}
+html.perf-bajo .orbit,html.perf-bajo .coil,html.perf-bajo .scanner,html.perf-bajo .core-glow,html.perf-bajo .core-plasma,html.perf-bajo .core-spark,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
+html.perf-bajo *,html.perf-bajo *::before,html.perf-bajo *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html.perf-bajo .reactor-core,html.perf-bajo .level-halo,html.perf-bajo .containment-ring,html.perf-bajo .scanner{transition:none !important}
+body.app-oculta .orbit,body.app-oculta .coil,body.app-oculta .scanner,body.app-oculta .core-glow,body.app-oculta .core-plasma,body.app-oculta .core-spark,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
+body.app-oculta #starfield{visibility:hidden}
 </style>
 </head>
 <body data-state="idle">
@@ -348,7 +359,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.6</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.7</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -652,6 +663,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
         <label class="check"><input type="checkbox" id="setSuggestions"><span>Mostrar sugerencias rápidas después de responder</span></label>
         <label class="check"><input type="checkbox" id="setUiSounds"><span>Sonidos breves al despertar, conectar, pausar y terminar</span></label>
 
+        <h3>Rendimiento</h3>
+        <div class="fg"><label for="setPerfMode">Modo de rendimiento</label>
+          <select id="setPerfMode">
+            <option value="auto">Automático (ahorro si el equipo va lento)</option>
+            <option value="on">Ahorro siempre activado</option>
+            <option value="off">Máximo rendimiento (sin ahorro)</option>
+          </select>
+          <small>En automático, Viernes mide la fluidez y detecta equipos modestos, batería baja, ahorro de datos o movimiento reducido. El modo ahorro apaga animaciones decorativas, filtros de fondo y el campo de estrellas para consumir muchos menos recursos.</small>
+        </div>
+        <label class="check"><input type="checkbox" id="setAutoRepair"><span>Autorreparación: vigilar y corregir fallos de audio, micrófono y conexión</span></label>
+        <div class="data-line" id="perfStatus">Rendimiento: midiendo…</div>
+        <div class="actions">
+          <button class="btn alt" id="btnPerfNow">Medir rendimiento</button>
+          <button class="btn alt" id="btnAutoDiag2">Solo diagnosticar</button>
+        </div>
+        <small>La autorreparación solo reinicia piezas locales que se quedaron colgadas (audio, micrófono, centinela de «Viernes» o la conexión de Gemini Live). Nunca cambia el motor de voz ni borra tus datos. También puedes decir «autoanalízate» o «revisa qué pasa».</small>
+
         <h3>Escucha selectiva</h3>
         <label class="check"><input type="checkbox" id="setEscuchaDiscreta"><span>Modo discreto: ignorar la TV y conversaciones ajenas (recomendado)</span></label>
         <small>Viernes filtra el micrófono en este dispositivo: solo envía a Gemini tu voz cercana durante la conversación y deja de escuchar cuando no le hablas. Al terminar una respuesta mantiene unos segundos de seguimiento y después se queda en espera hasta que digas «Viernes» o toques 🎙 Hablar. Además, Gemini Live está configurado con detección de voz poco sensible, pausas más largas y audio proactivo para no contestar a lo que no va dirigido a ella. Si desactivas el modo discreto, el micrófono vuelve a enviarse de forma continua como antes.</small>
@@ -763,7 +791,16 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
       </section>
 
       <section class="panel" role="tabpanel" data-panel="pruebas">
-        <h3>Diagnóstico</h3>
+        <h3>Autoanálisis y autorreparación</h3>
+        <small>Viernes revisa su fluidez, memoria, audio, micrófono, centinela de «Viernes», conexión con Gemini Live, Worker, almacenamiento y errores recientes. Con autorreparación activa corrige sola los fallos locales seguros. Si pides «solo diagnostica» o tocas «Solo diagnosticar», no cambia nada.</small>
+        <div class="actions">
+          <button class="btn" id="btnAutoDiag">Autoanálisis y reparar</button>
+          <button class="btn alt" id="btnAutoDiag3">Solo diagnosticar</button>
+          <button class="btn alt" id="btnAutoDiagHelp">Comandos de voz</button>
+        </div>
+        <pre class="out" id="autoDiagOut">Pulsa «Autoanálisis y reparar» o di «Viernes, autoanalízate».</pre>
+
+        <h3>Diagnóstico clásico</h3>
         <small>Esto comprueba cada pieza por separado: micrófono, cerebro (Groq) y voz (Edge).</small>
         <div class="actions">
           <button class="btn" id="btnSelfTest2">Ejecutar diagnóstico</button>
@@ -858,6 +895,8 @@ var DEFAULT_CFG = {
   addressedOnly: true,
   escuchaDiscreta: true,
   autoLearn: true,
+  performanceMode: "auto",
+  autoRepair: true,
   voiceProfile: null,
   voiceThreshold: 0.82,
   instructions: "",
@@ -903,6 +942,8 @@ if(cfg.visionModel === "" && !cfg.visionModelTouched){
 }
 if(!cfg.permissions || typeof cfg.permissions !== "object") cfg.permissions = {};
 Object.keys(DEFAULT_CFG.permissions).forEach(function(k){ if(cfg.permissions[k] === undefined) cfg.permissions[k] = DEFAULT_CFG.permissions[k]; });
+if(cfg.performanceMode !== "on" && cfg.performanceMode !== "off") cfg.performanceMode = "auto";
+if(cfg.autoRepair === undefined) cfg.autoRepair = true;
 function saveCfg(){ saveJSON(CFG_KEY, cfg); }
 function can(action){ return !cfg.permissions || cfg.permissions[action] !== false; }
 
@@ -930,15 +971,22 @@ function setState(stage, text){
     var map = { idle:"SISTEMA EN ESPERA", listening:"ESCUCHANDO", thinking:"PROCESANDO", speaking:"RESPONDIENDO", error:"REVISAR" };
     orbLabel.textContent = map[stage] || "VIERNES";
   }
+  if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
 }
 
 /* v16.6 · Visualizador reactivo: el halo y el núcleo siguen el nivel real
-   del micrófono (escuchando) o de la voz de Gemini (respondiendo). */
+   del micrófono (escuchando) o de la voz de Gemini (respondiendo).
+   v16.7 · Solo se anima mientras hay voz o micrófono activos, a ~30 fps y
+   nunca en modo ahorro, con movimiento reducido o con la pestaña oculta. */
 var orbNivelSuave = 0, orbNivelCss = -1, orbReducido = false;
+var orbNivelRaf = 0, orbNivelUltimo = 0, orbNivelCssEscrito = false;
 try{ orbReducido = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
 try{
   var orbMq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
-  if(orbMq && orbMq.addEventListener) orbMq.addEventListener("change", function(ev){ orbReducido = !!(ev && ev.matches); });
+  if(orbMq && orbMq.addEventListener) orbMq.addEventListener("change", function(ev){
+    orbReducido = !!(ev && ev.matches);
+    if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
+  });
 }catch(e){}
 function orbNivelObjetivo(){
   var n = 0;
@@ -955,22 +1003,50 @@ function orbNivelObjetivo(){
   }catch(e){}
   return n > 0 ? n : 0;
 }
-function orbNivelLoop(){
-  var lvl = 0;
-  if(!orbReducido && !document.hidden){
-    var objetivo = Math.min(1, Math.pow(orbNivelObjetivo() / 0.24, 0.65));
-    if(!isFinite(objetivo) || objetivo < 0) objetivo = 0;
-    orbNivelSuave += (objetivo - orbNivelSuave) * (objetivo > orbNivelSuave ? 0.32 : 0.1);
-    if(orbNivelSuave < 0.004) orbNivelSuave = 0;
-    lvl = orbNivelSuave;
-  } else {
-    orbNivelSuave = 0;
+function orbNivelDebeCorrer(){
+  try{
+    if(document.hidden || orbReducido) return false;
+    if(typeof perf !== "undefined" && perf && perf.ahorro) return false;
+    if(typeof speaking !== "undefined" && speaking) return true;
+    if(typeof micOn !== "undefined" && micOn) return true;
+    if(typeof gLive !== "undefined" && gLive){
+      if(gLive.sonando && !gLive.silenciadoHastaFin && !gLive.pausado) return true;
+      if(gLive.activo && gLive.setupOk && !gLive.pausado && !onHold) return true;
+    }
+  }catch(e){}
+  return false;
+}
+function orbNivelReset(){
+  orbNivelSuave = 0;
+  if(orbNivelCss !== 0 || !orbNivelCssEscrito){
+    orbNivelCss = 0;
+    orbNivelCssEscrito = true;
+    try{ document.documentElement.style.setProperty("--lvl", "0.000"); }catch(e){}
   }
-  if(Math.abs(lvl - orbNivelCss) > 0.004 || (lvl === 0 && orbNivelCss !== 0)){
+}
+function orbNivelLoop(ts){
+  orbNivelRaf = 0;
+  if(!orbNivelDebeCorrer()){ orbNivelReset(); return; }
+  orbNivelRaf = requestAnimationFrame(orbNivelLoop);
+  var ahora = (typeof ts === "number") ? ts : ((window.performance && performance.now) ? performance.now() : Date.now());
+  if(ahora - orbNivelUltimo < 30) return;
+  orbNivelUltimo = ahora;
+  var objetivo = Math.min(1, Math.pow(orbNivelObjetivo() / 0.24, 0.65));
+  if(!isFinite(objetivo) || objetivo < 0) objetivo = 0;
+  orbNivelSuave += (objetivo - orbNivelSuave) * (objetivo > orbNivelSuave ? 0.32 : 0.1);
+  if(orbNivelSuave < 0.004) orbNivelSuave = 0;
+  var lvl = orbNivelSuave;
+  if(Math.abs(lvl - orbNivelCss) > 0.004 || (lvl === 0 && orbNivelCss !== 0) || !orbNivelCssEscrito){
     orbNivelCss = lvl;
+    orbNivelCssEscrito = true;
     try{ document.documentElement.style.setProperty("--lvl", lvl.toFixed(3)); }catch(e){}
   }
-  if(window.requestAnimationFrame) requestAnimationFrame(orbNivelLoop);
+}
+function orbNivelAsegurar(){
+  if(orbNivelRaf || !window.requestAnimationFrame) return;
+  if(!orbNivelDebeCorrer()){ orbNivelReset(); return; }
+  orbNivelUltimo = 0;
+  orbNivelRaf = requestAnimationFrame(orbNivelLoop);
 }
 function setHeard(text){
   if(!cfg.showHeard || !heardEl) return;
@@ -1047,7 +1123,11 @@ function limpiarVozWatchdog(){
 function ensureAudio(){
   var AC = window.AudioContext || window.webkitAudioContext;
   if(!AC) throw new Error("Este navegador no soporta audio");
-  if(!audioCtx) audioCtx = new AC();
+  if(!audioCtx){
+    // v16.7: latencia interactiva para que la voz de Gemini empiece antes.
+    try{ audioCtx = new AC({ latencyHint: "interactive" }); }
+    catch(e){ audioCtx = new AC(); }
+  }
   if(audioCtx.state === "suspended"){ try{ audioCtx.resume(); }catch(e){} }
   return audioCtx;
 }
@@ -2945,7 +3025,7 @@ function commitHeard(text){
    cuanto hay silencio (más natural que esperar al dictado) y permite que el
    usuario interrumpa a Viernes hablando (barge-in). */
 var vad = { stream:null, ctx:null, analyser:null, data:null, freqData:null, raf:0, active:false,
-  starting:false, gen:0,
+  starting:false, gen:0, ultimoFrame:0,
   level:0, voiceAt:0, voiceMs:0, thinkMs:0, noise:0.02, thr:0.09,
   utt:{ frames:[], last:0, peak:0 }, lastVoiceAt:0, settings:null,
   ecoBase:0, bargeMs:0, bargePeak:0, ecoPenalUntil:0, bargeCooldown:0,
@@ -3012,6 +3092,7 @@ function stopVAD(){
   vad.starting = false;
   if(typeof sttGrabadorDetener === "function") sttGrabadorDetener();
   vad.active = false;
+  vad.ultimoFrame = 0;
   try{ cancelAnimationFrame(vad.raf); }catch(e){}
   if(vad.stream){
     try{ vad.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
@@ -3029,17 +3110,22 @@ function stopVAD(){
   updateLevel(0);
 }
 
+var updateLevelCss = "";
 function updateLevel(v){
   var el = document.querySelector(".core-plasma");
   if(!el) return;
   var st = document.body.getAttribute("data-state");
+  var css;
   if(st === "speaking"){
-    el.style.boxShadow = "0 0 " + (52 + v * 80) + "px rgba(255,60,60," + (0.4 + v * 0.5) + ")";
+    css = "0 0 " + (52 + v * 80).toFixed(1) + "px rgba(255,60,60," + (0.4 + v * 0.5).toFixed(3) + ")";
   } else if(micOn){
-    el.style.boxShadow = "0 0 " + (40 + v * 90) + "px rgba(0,242,255," + (0.25 + v * 0.65) + ")";
+    css = "0 0 " + (40 + v * 90).toFixed(1) + "px rgba(0,242,255," + (0.25 + v * 0.65).toFixed(3) + ")";
   } else {
-    el.style.boxShadow = "";
+    css = "";
   }
+  if(css === updateLevelCss) return;
+  updateLevelCss = css;
+  el.style.boxShadow = css;
 }
 
 /* ── HUELLA DE VOZ Y FILTRO ANTI-TV ──────────────────────────────────────
@@ -3184,7 +3270,8 @@ function finalizarCalibracionVoz(){
    altavoz sin exigir un volumen fijo. Antes de cortar bajo el volumen un
    instante: si el nivel del micrófono cae con él, era eco; si se mantiene,
    eres tú y la respuesta se pausa en ese mismo punto. */
-function pasoEscuchaViva(now){
+function pasoEscuchaViva(now, dt){
+  var paso = Math.max(8, Math.min(80, Number(dt) || 16));
   var vozBarge = false;
   if(!(speaking && cfg.bargeIn && cfg.liveDuplex !== false && !onHold)){
     vad.bargeMs = 0;
@@ -3204,10 +3291,10 @@ function pasoEscuchaViva(now){
       var umbralBarge = Math.max(0.075, vad.ecoBase * margenEco + 0.03);
       vozBarge = vad.level > umbralBarge;
       if(vozBarge){
-        vad.bargeMs += 16;
+        vad.bargeMs += paso;
         if(vad.level > (vad.bargePeak || 0)) vad.bargePeak = vad.level;
       } else {
-        vad.bargeMs = Math.max(0, vad.bargeMs - 24);
+        vad.bargeMs = Math.max(0, vad.bargeMs - paso * 1.5);
         if(!vad.bargeMs) vad.bargePeak = 0;
       }
       if(vozDuck){
@@ -3243,6 +3330,12 @@ function loopVAD(){
   if(!vad.active) return;
   vad.raf = requestAnimationFrame(loopVAD);
   if(!vad.analyser) return;
+  // v16.7: el VAD se evalúa a ~30 fps en vez de 60; suficiente para voz y
+  // reduce a la mitad el trabajo de audio y pintado en equipos modestos.
+  var ahoraFrame = (window.performance && performance.now) ? performance.now() : Date.now();
+  if(vad.ultimoFrame && ahoraFrame - vad.ultimoFrame < 30) return;
+  var dt = vad.ultimoFrame ? Math.min(80, ahoraFrame - vad.ultimoFrame) : 33;
+  vad.ultimoFrame = ahoraFrame;
   vad.analyser.getByteTimeDomainData(vad.data);
   var sum = 0, n = vad.data.length, i;
   for(i = 0; i < n; i++){ var x = (vad.data[i] - 128) / 128; sum += x * x; }
@@ -3270,7 +3363,7 @@ function loopVAD(){
   /* ── ESCUCHA LIVE (v15.5) ──────────────────────────────────────────────
      El detector vive en pasoEscuchaViva(): micrófono abierto, corte local
      inmediato y reanudación exacta si lo oído era el eco del altavoz. */
-  var vozBarge = pasoEscuchaViva(now);
+  var vozBarge = pasoEscuchaViva(now, dt);
 
   // Forma del espectro de la frase en curso (huella de voz). Durante la voz
   // de Viernes solo capturo cuando el detector live confirma una voz real.
@@ -3294,7 +3387,7 @@ function loopVAD(){
   if(!SR && !sttActivo && cfg.bargeIn && speaking && cfg.liveDuplex === false &&
      vad.level > Math.max(0.3, vad.thr * 2) && vozCercaDeMi() && vozEsMia() !== false &&
      now - speechStartedAt > 900){
-    vad.voiceMs += 16;
+    vad.voiceMs += dt;
     if(vad.voiceMs > 700){
       vad.voiceMs = 0;
       log("Interrupción detectada por nivel de voz; detengo la voz");
@@ -3302,13 +3395,13 @@ function loopVAD(){
       toast("Te escucho.", "ok", 1400);
     }
   } else {
-    vad.voiceMs = Math.max(0, vad.voiceMs - 24);
+    vad.voiceMs = Math.max(0, vad.voiceMs - dt * 1.5);
   }
 
   // Mientras piensa no se cancela por nivel: una tos, la TV o el eco del
   // altavoz no deben tirar la petición. La interrupción real llega por el
   // dictado, que sí entiende palabras y distingue la voz.
-  vad.thinkMs = Math.max(0, vad.thinkMs - 24);
+  vad.thinkMs = Math.max(0, vad.thinkMs - dt * 1.5);
 
   // Fin de turno rápido: hay texto parcial y ya hay silencio. Las frases
   // largas esperan un poco más para no cortar una pregunta a media idea;
@@ -7792,8 +7885,10 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.6",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.7",
     list:[
+      "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
+      "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
       "«Agrega leche a la lista del súper» · «mis listas»",
@@ -7858,6 +7953,11 @@ function toolIntent(texto){
   var t = String(texto || "").trim();
   var n = norm(t);
   if(!n) return null;
+
+  /* v16.7 · Autoanálisis, autorreparación y modo de rendimiento. Va antes del
+     intérprete para que estos comandos funcionen siempre. */
+  var cmdDiag = autoDiagComando(t, n);
+  if(cmdDiag) return cmdDiag;
 
   /* Modo intérprete activo: traduce en ambos sentidos. */
   if(trMode){
@@ -7998,7 +8098,8 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.6 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.7 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -8054,6 +8155,29 @@ function wireTools(){
   bindCheck("setUiSounds", "uiSounds", function(on){
     if(on){ try{ ensureAudio(); }catch(e){} uiSonido("conecta"); }
   });
+  /* v16.7 · Rendimiento sostenible y autorreparación. */
+  if($("setPerfMode")) $("setPerfMode").addEventListener("change", function(){
+    var v = this.value;
+    if(v !== "on" && v !== "off") v = "auto";
+    cfg.performanceMode = v;
+    saveCfg();
+    perf.autoFpsBajo = false;
+    var ahorro = perfAplicar({});
+    var msg = v === "on" ? "Modo ahorro activado: menos animaciones, filtros y estrellas."
+      : (v === "off" ? "Máximo rendimiento: sin ahorro forzado."
+        : ("Modo automático de rendimiento: " + (ahorro ? "ahorro activo (" + perf.motivo + ")." : "rendimiento correcto.")));
+    toast(msg, "ok", 3600);
+  });
+  if($("setAutoRepair")) $("setAutoRepair").addEventListener("change", function(){
+    cfg.autoRepair = !!this.checked;
+    saveCfg();
+    toast(cfg.autoRepair ? "Autorreparación activada: vigilaré audio, micrófono, centinela y conexión." : "Autorreparación desactivada: seguiré diagnosticando cuando lo pidas.", cfg.autoRepair ? "ok" : "warn", 4000);
+  });
+  if($("btnPerfNow")) $("btnPerfNow").addEventListener("click", function(){ perfMedirManual(); });
+  if($("btnAutoDiag2")) $("btnAutoDiag2").addEventListener("click", function(){ autoDiagEjecutarUI(false); });
+  if($("btnAutoDiag")) $("btnAutoDiag").addEventListener("click", function(){ autoDiagEjecutarUI(true); });
+  if($("btnAutoDiag3")) $("btnAutoDiag3").addEventListener("click", function(){ autoDiagEjecutarUI(false); });
+  if($("btnAutoDiagHelp")) $("btnAutoDiagHelp").addEventListener("click", function(){ autoDiagAyuda(); });
   bindCheck("setEscuchaDiscreta", "escuchaDiscreta", function(on){
     if(gLive.activo){
       if(on){
@@ -8801,7 +8925,9 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.6 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.7 · " + new Date().toLocaleString("es-MX"));
+  add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
+  add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
@@ -8883,6 +9009,8 @@ function cargarCfgUI(){
   if($("setStream")) $("setStream").checked = !!cfg.streaming;
   if($("setLocation")) $("setLocation").checked = !!cfg.useLocation;
   if($("setAutoLearn")) $("setAutoLearn").checked = cfg.autoLearn !== false;
+  if($("setPerfMode")) $("setPerfMode").value = (cfg.performanceMode === "on" || cfg.performanceMode === "off") ? cfg.performanceMode : "auto";
+  if($("setAutoRepair")) $("setAutoRepair").checked = cfg.autoRepair !== false;
   if($("setLock")) $("setLock").value = cfg.lock || "";
   updateLocStatus();
 }
@@ -9056,32 +9184,916 @@ function wire(){
   });
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   v16.7 · RENDIMIENTO SOSTENIBLE
+   Modo ahorro manual o automático: detecta equipos modestos (pocos núcleos o
+   poca memoria), ahorro de datos, red lenta, batería baja, movimiento reducido
+   o FPS bajos. Apaga animaciones decorativas, filtros de fondo y el campo de
+   estrellas; además pausa los bucles de pintado cuando no hay voz ni micrófono
+   activos o cuando la pestaña está oculta.
+   ══════════════════════════════════════════════════════════════════════════ */
+var perf = {
+  iniciado:false, ahorro:false, modo:"auto", motivo:"", hw:null, reducido:false,
+  fps:60, jank:0, muestras:0, medicion:null, fpsMidiendo:false, medicionPromesa:null,
+  medicionInicio:0, medicionId:0,
+  ultimaMedicion:0, autoFpsBajo:false, bateria:null, timerVigia:null
+};
+function perfHardware(){
+  var c = Number(navigator.hardwareConcurrency) || 0;
+  var m = Number(navigator.deviceMemory) || 0;
+  var con = navigator.connection || navigator.mozConnection || navigator.webkitConnection || null;
+  var save = !!(con && con.saveData);
+  var red = (con && con.effectiveType) ? String(con.effectiveType) : "";
+  var redLenta = /^(slow-2g|2g)$/.test(red);
+  var reducido = !!perf.reducido;
+  var bat = perf.bateria;
+  var bateriaBaja = !!(bat && bat.charging === false && typeof bat.level === "number" && bat.level <= 0.2);
+  var motivos = [];
+  if(c && c <= 4) motivos.push("equipo modesto (" + c + " núcleos)");
+  if(m && m <= 4) motivos.push("memoria del equipo limitada (" + m + " GB)");
+  if(save) motivos.push("ahorro de datos activado");
+  if(redLenta) motivos.push("red lenta (" + red + ")");
+  if(reducido) motivos.push("movimiento reducido");
+  if(bateriaBaja) motivos.push("batería baja (" + Math.round((bat.level || 0) * 100) + "%)");
+  return { nucleos:c, memoria:m, saveData:save, red:red, redLenta:redLenta, reducido:reducido, bateriaBaja:bateriaBaja, debil:motivos.length > 0, motivos:motivos };
+}
+function perfModoTexto(){
+  return perf.modo === "on" ? "ahorro forzado" : (perf.modo === "off" ? "máximo rendimiento" : "automático");
+}
+function perfEstadoTexto(){
+  var fps;
+  if(perf.fpsMidiendo) fps = "midiendo fluidez…";
+  else if(perf.medicion) fps = perf.fps + " FPS · fluidez " + Math.max(0, Math.round((1 - (perf.jank || 0)) * 100)) + "%";
+  else fps = "fluidez sin medir";
+  var estado = perf.ahorro ? "ahorro activo (" + perf.motivo + ")" : "modo normal (" + perf.motivo + ")";
+  return estado + " · " + fps + " · " + perfModoTexto();
+}
+function perfActualizarUI(){
+  var el = $("perfStatus");
+  if(el) el.textContent = "Rendimiento: " + perfEstadoTexto();
+}
+function perfAplicar(opts){
+  opts = opts || {};
+  var modo = cfg.performanceMode === "on" ? "on" : (cfg.performanceMode === "off" ? "off" : "auto");
+  var hw = perfHardware();
+  perf.hw = hw;
+  perf.modo = modo;
+  var ahorro = false, motivo = "";
+  if(modo === "on"){
+    ahorro = true;
+    motivo = "activado manualmente";
+  } else if(modo === "off"){
+    ahorro = false;
+    motivo = "máximo rendimiento forzado";
+  } else if(hw.debil){
+    ahorro = true;
+    motivo = hw.motivos[0] + (hw.motivos.length > 1 ? " y " + hw.motivos[1] : "");
+  } else if(perf.autoFpsBajo){
+    ahorro = true;
+    motivo = "fluidez baja detectada (" + perf.fps + " FPS)";
+  } else {
+    ahorro = false;
+    motivo = "rendimiento correcto";
+  }
+  var antes = perf.ahorro;
+  perf.ahorro = ahorro;
+  perf.motivo = motivo;
+  try{ document.documentElement.classList.toggle("perf-bajo", ahorro); }catch(e){}
+  try{ document.body.classList.toggle("app-oculta", !!document.hidden); }catch(e){}
+  if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
+  if(typeof starfieldAsegurar === "function") starfieldAsegurar();
+  perfActualizarUI();
+  if(perf.iniciado && antes !== ahorro && !opts.silencioso){
+    log("Rendimiento: modo " + (ahorro ? "ahorro activado" : "normal") + " · " + motivo);
+  }
+  return ahorro;
+}
+function perfMedirFps(ms, manual){
+  // v16.7: si una medición anterior quedó colgada (pestaña congelada o rAF
+  // detenido), no bloqueo las siguientes: la doy por perdida y empiezo otra.
+  if(perf.fpsMidiendo && perf.medicionPromesa && Date.now() - (perf.medicionInicio || 0) < 10000){
+    return perf.medicionPromesa;
+  }
+  perf.fpsMidiendo = false;
+  perf.medicionPromesa = null;
+  if(!window.requestAnimationFrame || document.hidden) return Promise.resolve(perf.medicion);
+  if(manual) perf.autoFpsBajo = false;
+  perf.fpsMidiendo = true;
+  perf.medicionInicio = Date.now();
+  var miId = (perf.medicionId = (perf.medicionId || 0) + 1);
+  perfActualizarUI();
+  var duracion = ms || 1000;
+  var prom = new Promise(function(resolve){
+    var deltas = [], inicio = performance.now(), ultimo = inicio, terminado = false;
+    var tmoSeg = null;
+    function terminar(){
+      if(terminado) return;
+      terminado = true;
+      clearTimeout(tmoSeg);
+      if(miId !== perf.medicionId) return; // otra medición más nueva tomó el control
+      perf.fpsMidiendo = false;
+      perf.medicionInicio = 0;
+      var dur = performance.now() - inicio;
+      var r = null;
+      if(deltas.length >= 2){
+        var suma = 0, largos = 0;
+        for(var i = 0; i < deltas.length; i++){
+          suma += deltas[i];
+          if(deltas[i] > 34) largos++;
+        }
+        var promD = suma / deltas.length;
+        var fps = 1000 / Math.max(1, promD);
+        var jank = largos / deltas.length;
+        r = { fps: Math.max(1, Math.round(fps)), jank: Math.round(jank * 1000) / 1000, muestras: deltas.length, dur: Math.round(dur), at: Date.now() };
+        perf.fps = r.fps;
+        perf.jank = r.jank;
+        perf.muestras = r.muestras;
+        perf.ultimaMedicion = r.at;
+        perf.medicion = r;
+        if(r.fps < 45 || r.jank > 0.30) perf.autoFpsBajo = true;
+        perfAplicar({});
+      }
+      perfActualizarUI();
+      perf.medicionPromesa = null;
+      resolve(r);
+    }
+    function paso(t){
+      if(terminado) return;
+      if(miId !== perf.medicionId){ terminado = true; clearTimeout(tmoSeg); return; }
+      if(document.hidden){ terminar(); return; }
+      if(t - ultimo > 0 && t - ultimo < 1000) deltas.push(t - ultimo);
+      ultimo = t;
+      if(t - inicio >= duracion){ terminar(); return; }
+      requestAnimationFrame(paso);
+    }
+    requestAnimationFrame(paso);
+    tmoSeg = setTimeout(terminar, duracion + 900);
+  });
+  perf.medicionPromesa = prom;
+  return prom;
+}
+function perfMedirManual(){
+  if(perf.fpsMidiendo && Date.now() - (perf.medicionInicio || 0) < 10000){ toast("Ya estoy midiendo la fluidez…", "ok", 1800); return; }
+  if(document.hidden){ toast("Abre la pestaña de Viernes para medir la fluidez.", "warn", 3200); return; }
+  var teniaAuto = perf.autoFpsBajo;
+  perfMedirFps(1000, true).then(function(m){
+    if(!m){ toast("No pude medir la fluidez en este momento.", "warn", 3000); return; }
+    var malo = m.fps < 45 || m.jank > 0.30;
+    toast("Rendimiento: " + m.fps + " FPS · " + (perf.ahorro ? "ahorro activo (" + perf.motivo + ")" : "modo normal") + ".", malo ? "warn" : "ok", 4300);
+    if(teniaAuto && !perf.ahorro) log("Rendimiento: medición manual fluida; desactivo el ahorro automático por FPS");
+  });
+}
+function perfVigilar(){
+  if(!perf.iniciado || document.hidden || perf.fpsMidiendo || perf.ahorro) return;
+  perfMedirFps(1000, false);
+}
+function perfIniciar(){
+  if(perf.iniciado) return;
+  perf.iniciado = true;
+  try{ perf.reducido = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+  try{
+    var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+    if(mq && mq.addEventListener) mq.addEventListener("change", function(ev){
+      perf.reducido = !!(ev && ev.matches);
+      perfAplicar({ silencioso:true });
+    });
+  }catch(e){}
+  try{
+    if(navigator.getBattery){
+      navigator.getBattery().then(function(b){
+        perf.bateria = b;
+        try{
+          b.addEventListener("levelchange", function(){ perfAplicar({ silencioso:true }); });
+          b.addEventListener("chargingchange", function(){ perfAplicar({ silencioso:true }); });
+        }catch(e){}
+        perfAplicar({ silencioso:true });
+      }).catch(function(){});
+    }
+  }catch(e){}
+  document.addEventListener("visibilitychange", function(){
+    var oculto = !!document.hidden;
+    try{ document.body.classList.toggle("app-oculta", oculto); }catch(e){}
+    if(oculto) return;
+    perfAplicar({ silencioso:true });
+    setTimeout(function(){ if(!document.hidden && !perf.fpsMidiendo) perfMedirFps(800, false); }, 1200);
+  });
+  perfAplicar({ silencioso:true });
+  setTimeout(function(){ if(!document.hidden && !perf.ultimaMedicion) perfMedirFps(1000, false); }, 1400);
+  setInterval(perfVigilar, 30000);
+}
+
+/* Campo de estrellas ligero: ~20 fps, 60 estrellas, con setTimeout y pausado
+   por completo en modo ahorro o con la pestaña oculta. */
+var starfieldEstado = { activo:false, cv:null, ctx:null, stars:[], timer:null };
 function starfield(){
   var cv = $("starfield");
   if(!cv || !cv.getContext) return;
   var ctx = cv.getContext("2d");
-  var stars = [];
+  var st = starfieldEstado;
+  st.cv = cv; st.ctx = ctx; st.stars = []; st.timer = null;
   function resize(){
-    cv.width = window.innerWidth; cv.height = window.innerHeight;
-    stars = [];
-    for(var i=0;i<80;i++) stars.push({ x:Math.random()*cv.width, y:Math.random()*cv.height, r:Math.random()*1.3+.3, s:Math.random()*.25+.04, a:Math.random()*.5+.25 });
+    cv.width = window.innerWidth;
+    cv.height = window.innerHeight;
+    st.stars = [];
+    for(var i = 0; i < 60; i++) st.stars.push({ x:Math.random() * cv.width, y:Math.random() * cv.height, r:Math.random() * 1.3 + .3, s:Math.random() * .3 + .05, a:Math.random() * .5 + .25 });
   }
-  resize();
-  window.addEventListener("resize", resize);
-  function loop(){
-    ctx.clearRect(0,0,cv.width,cv.height);
+  function pintar(){
+    st.timer = null;
+    if(!st.activo || document.hidden || perf.ahorro) return;
+    ctx.clearRect(0, 0, cv.width, cv.height);
     ctx.fillStyle = "#7fe9ff";
-    for(var i=0;i<stars.length;i++){
-      var st = stars[i];
-      st.y += st.s;
-      if(st.y > cv.height){ st.y = 0; st.x = Math.random()*cv.width; }
-      ctx.globalAlpha = st.a;
-      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.2832); ctx.fill();
+    for(var i = 0; i < st.stars.length; i++){
+      var s = st.stars[i];
+      s.y += s.s;
+      if(s.y > cv.height){ s.y = 0; s.x = Math.random() * cv.width; }
+      ctx.globalAlpha = s.a;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.2832); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    requestAnimationFrame(loop);
+    st.timer = setTimeout(pintar, 50);
   }
-  loop();
+  st.pintar = pintar;
+  resize();
+  window.addEventListener("resize", resize);
+  st.activo = true;
+  pintar();
+}
+function starfieldAsegurar(){
+  var st = starfieldEstado;
+  if(!st || !st.activo || !st.pintar || st.timer) return;
+  if(document.hidden || perf.ahorro) return;
+  st.pintar();
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   v16.7 · AUTOANÁLISIS Y AUTORREPARACIÓN
+   Viernes se revisa a sí misma (fluidez, memoria, audio, micrófono, centinela
+   de «Viernes», WebSocket de Gemini Live, Worker, almacenamiento y errores) y
+   aplica reparaciones locales seguras: reanudar audio, liberar voz colgada,
+   reiniciar micrófono o centinela, reconectar la sesión, cerrar una puerta
+   atascada, limpiar cachés temporales o activar el modo ahorro. Nunca cambia
+   el motor de voz, no enciende el micrófono por su cuenta y no borra datos.
+   ══════════════════════════════════════════════════════════════════════════ */
+var autoDiag = { ejecutando:false, ultimo:null, ultimoAt:0, historial:[], inicio:0 };
+var AUTO_DIAG_VIGILANCIA = {
+  reanudarAudio:1, liberarAudio:1, reconectarLive:1, reiniciarSesion:1,
+  cerrarPuerta:1, reiniciarMicro:1, reiniciarCentinela:1
+};
+
+/* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
+function autoDiagAyuda(){
+  showToolCard({
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.7",
+    list:[
+      "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
+      "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
+      "«Solo diagnostica» · «sin cambiar nada» · «no repares» (solo informa)",
+      "«Soluciona los problemas» · «arréglalo» · «corrige los fallos»",
+      "«Optimiza tu rendimiento» · «modo ahorro» · «reduce tu consumo»",
+      "«Desactiva modo ahorro» · «modo automático de rendimiento»",
+      "«Cómo va tu rendimiento» · «estado de tu rendimiento»"
+    ]
+  });
+}
+function autoDiagComando(t, n){
+  if(!n) return null;
+  var solo = /\b(solo diagnostica|solo diagnostico|solo analiza|solo revisa|solo dime que pasa|solo dime que sucede|sin cambiar nada|sin cambiar ajustes|sin reparar|sin arreglar|no cambies nada|no repares|no arregles|solo informa)\b/.test(n);
+  var optimizar = /^(?:optimiza|optimizar|mejora|mejorar|ajusta|ajustar)\s+(?:tu|el)\s+(?:rendimiento|funcionamiento|velocidad|consumo|eficiencia)$/.test(n)
+    || /^(?:haz|hacer)\s+que\s+(?:vayas|seas|funciones)\s+mas\s+(?:rapida|ligera|eficiente)$/.test(n)
+    || /^(?:reduce|baja|disminuye)\s+(?:tu|el)\s+consumo(?:\s+de\s+recursos)?$/.test(n);
+
+  /* Modo ahorro y rendimiento. */
+  if(/^(?:(?:activa|activar|pon|poner|enciende|encender|usa|usar|aplica|aplicar)\s+)?(?:el\s+)?modo\s+(?:de\s+)?ahorro(?:\s+de\s+(?:recursos|energia|bateria))?$/.test(n)
+     || /^(?:ahorro de recursos|ahorro de energia|bajo consumo)$/.test(n)){
+    cfg.performanceMode = "on"; saveCfg();
+    if($("setPerfMode")) $("setPerfMode").value = "on";
+    perf.autoFpsBajo = false;
+    perfAplicar({});
+    log("Comando de voz: modo ahorro activado");
+    return "Listo, activé el modo ahorro. " + perfEstadoTexto() + ". Apagué animaciones decorativas y filtros de fondo para consumir menos.";
+  }
+  if(/^(?:desactiva|desactivar|apaga|apagar|quita|quitar|sal|salir|corta|cortar)\s+(?:(?:el|del?)\s+)?(?:modo\s+(?:de\s+)?)?ahorro(?:\s+de\s+(?:recursos|energia|bateria))?$/.test(n)
+     || /^modo\s+(?:de\s+)?ahorro\s+(?:desactivado|apagado|off)$/.test(n)){
+    cfg.performanceMode = "off"; saveCfg();
+    if($("setPerfMode")) $("setPerfMode").value = "off";
+    perf.autoFpsBajo = false;
+    perfAplicar({});
+    log("Comando de voz: modo ahorro desactivado");
+    return "Listo, desactivé el modo ahorro y puse el rendimiento al máximo. " + perfEstadoTexto() + ".";
+  }
+  if(/^(?:(?:activa|activar|pon|poner|usa|usar|vuelve|volver)\s+(?:al?\s+)?)?(?:el\s+)?modo\s+(?:automatico|auto)(?:\s+de\s+rendimiento)?$/.test(n)
+     || /^(?:rendimiento|modo de rendimiento)\s+automatico$/.test(n)){
+    cfg.performanceMode = "auto"; saveCfg();
+    if($("setPerfMode")) $("setPerfMode").value = "auto";
+    perf.autoFpsBajo = false;
+    perfAplicar({});
+    log("Comando de voz: modo automático de rendimiento");
+    return "Modo automático de rendimiento activado. " + perfEstadoTexto() + ".";
+  }
+  if(/^(?:como va|como esta|estado de|muestra|dime|revisa)\s+(?:el\s+|tu\s+)?(?:rendimiento|modo de rendimiento)$/.test(n)
+     || /^(?:estas en modo ahorro|modo ahorro activo)$/.test(n)){
+    return "Rendimiento: " + perfEstadoTexto() + ".";
+  }
+  if(optimizar){
+    log("Comando de voz: optimizar rendimiento");
+    return autoDiagEjecutar({ reparar:true, origen:"voz", forzarAhorro:true });
+  }
+
+  /* Diagnóstico, autoanálisis y reparación. */
+  var base = n.replace(/\b(solo diagnostica|solo diagnostico|solo analiza|solo revisa|solo dime que pasa|solo dime que sucede|sin cambiar nada|sin cambiar ajustes|sin reparar|sin arreglar|no cambies nada|no repares|no arregles|solo informa)\b/g, " ").replace(/\s+/g, " ").trim();
+  var pideDiag = false, pideReparar = false;
+
+  if(/^(?:autoanalizate|autoanaliza|autoanalisis|autodiagnosticate|autodiagnostica|autodiagnostico|diagnosticate|diagnostica|diagnostico|revisate|revisa tu estado|verifica tu estado|comprueba tu estado|checa tu estado|revisa tu sistema|verifica tu sistema|revisa tus funciones|verifica tus funciones|analiza tu estado|analiza tu sistema)$/.test(base)
+     || /^(?:hazte|haz|realiza|ejecuta|corre|inicia)\s+(?:un\s+|tu\s+)?(?:autoanalisis|autodiagnostico|diagnostico|analisis interno|revision interna)$/.test(base)
+     || /^(?:revisa|verifica|averigua|analiza|mira|comprueba)\s+que\s+(?:pasa|sucede|esta pasando|esta sucediendo|te pasa|falla|esta fallando)$/.test(base)
+     || /^(?:que\s+(?:te\s+pasa|esta\s+fallando|falla|problema\s+tienes|tienes)|tienes\s+algun\s+problema|por\s+que\s+(?:no\s+(?:escuchas|me\s+escuchas|oyes|me\s+oyes|funcionas|respondes)|estas\s+(?:lenta|tan\s+lenta|fallando|trabada)|vas\s+lenta)|estas\s+(?:lenta|muy\s+lenta|tan\s+lenta|fallando|trabada))$/.test(base)
+     || /^(?:revisa y (?:repara|arregla|soluciona)|verifica y (?:repara|arregla|soluciona)|diagnostica y (?:repara|arregla|soluciona)|analiza y (?:repara|arregla|soluciona))$/.test(base)){
+    pideDiag = true;
+    if(/^(?:revisa y|verifica y|diagnostica y|analiza y)/.test(base)) pideReparar = true;
+  }
+  if(!base && solo) pideDiag = true;
+  if(/^(?:soluciona|solucionar|resuelve|resolver|corrige|corregir|arregla|arreglar|repara|reparar)\s+(?:los\s+|tus\s+|el\s+|estos\s+)?(?:problemas?|fallos?|errores?|lo\s+que\s+(?:falla|pasa)|todo)(?:\s+(?:que\s+tengas|que\s+haya))?$/.test(base)
+     || /^(?:arreglalo|arreglala|reparalo|reparala|solucionalo|solucionala|corrigelo|corrigela|resuelvelo|resuelvela)$/.test(base)
+     || /^(?:repara|reparar|arregla|arreglar|soluciona|solucionar)\s+(?:tus|los)\s+(?:funciones|problemas|fallos)$/.test(base)
+     || /^(?:repara|reparar|arregla|arreglar|soluciona|solucionar|corrige|corregir)$/.test(base)){
+    pideDiag = true;
+    pideReparar = true;
+  }
+  if(!pideDiag) return null;
+  var reparar = pideReparar || (!solo && cfg.autoRepair !== false);
+  log("Comando de voz: autoanálisis" + (reparar ? " con autorreparación" : " solo diagnóstico"));
+  return autoDiagEjecutar({ reparar:reparar, origen:"voz", solo:solo });
+}
+
+/* ── Recolección de métricas ──────────────────────────────────────────── */
+function autoDiagStorageInfo(){
+  var info = { disponible:false, error:"", claves:0, bytes:0, bytesLegibles:"0 B", cfgCorrupta:false };
+  try{
+    localStorage.setItem("__viernes_diag__", "1");
+    localStorage.removeItem("__viernes_diag__");
+    info.disponible = true;
+  }catch(e){ info.error = (e && e.message) || String(e); }
+  try{
+    if(window.localStorage){
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf("viernes") === 0){
+          var v = localStorage.getItem(k) || "";
+          info.claves++;
+          info.bytes += (k.length + v.length) * 2;
+        }
+      }
+      info.bytesLegibles = info.bytes < 1024 ? info.bytes + " B" : (info.bytes < 1048576 ? (info.bytes / 1024).toFixed(1) + " KB" : (info.bytes / 1048576).toFixed(2) + " MB");
+      var raw = localStorage.getItem(CFG_KEY);
+      if(raw){ try{ JSON.parse(raw); }catch(e2){ info.cfgCorrupta = true; } }
+    }
+  }catch(e3){}
+  return info;
+}
+function autoDiagCachesInfo(){
+  if(!window.caches || !caches.keys) return Promise.resolve({ soportado:false, keys:0, viernes:[] });
+  return caches.keys().then(function(ks){
+    var v = (ks || []).filter(function(k){ return /^viernes/i.test(String(k)); });
+    return { soportado:true, keys:(ks || []).length, viernes:v };
+  }).catch(function(){ return { soportado:true, keys:0, viernes:[], error:true }; });
+}
+function autoDiagPing(){
+  var ahoraMs = function(){ return (window.performance && performance.now) ? performance.now() : Date.now(); };
+  var t0 = ahoraMs();
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 3500);
+  return fetch(proxyBase() + "/ping", { cache:"no-store", signal: ctrl ? ctrl.signal : undefined }).then(function(r){
+    clearTimeout(timer);
+    return r.json().catch(function(){ return {}; }).then(function(j){
+      return { omitido:false, ok:!!r.ok, status:r.status, ms:Math.round(ahoraMs() - t0), live:!!(j && j.live), stt:!!(j && j.stt), model:(j && j.liveModel) || "", error:"" };
+    });
+  }, function(e){
+    clearTimeout(timer);
+    return { omitido:false, ok:false, status:0, ms:Math.round(ahoraMs() - t0), live:false, stt:false, model:"", error:(e && e.name === "AbortError") ? "tiempo agotado" : ((e && e.message) || String(e)) };
+  });
+}
+function autoDiagRecolectar(opts){
+  opts = opts || {};
+  var medir;
+  if(opts.rapido || opts.sinFps || document.hidden) medir = Promise.resolve(perf.medicion);
+  else medir = perfMedirFps(opts.fpsMs || 650, false).catch(function(){ return perf.medicion; });
+  var ping = opts.sinRed ? Promise.resolve({ omitido:true }) : autoDiagPing();
+  var cachesP = autoDiagCachesInfo();
+  return Promise.all([medir, ping, cachesP]).then(function(res){
+    var ahora = Date.now();
+    var mem = null;
+    try{
+      if(window.performance && performance.memory){
+        var mm = performance.memory;
+        if(mm.limit && mm.limit > 0){
+          mem = {
+            usadoMB: Math.round((mm.usedJSHeapSize / 1048576) * 10) / 10,
+            totalMB: Math.round((mm.totalJSHeapSize / 1048576) * 10) / 10,
+            limiteMB: Math.round((mm.limit / 1048576) * 10) / 10,
+            pct: mm.usedJSHeapSize / mm.limit
+          };
+        }
+      }
+    }catch(e){}
+    var ctx = audioCtx;
+    var audio = {
+      existe: !!ctx,
+      estado: ctx ? ctx.state : "sin iniciar",
+      muestra: ctx ? (ctx.sampleRate || 0) : 0,
+      baseLatencia: ctx && typeof ctx.baseLatency === "number" ? Math.round(ctx.baseLatency * 10000) / 10000 : null,
+      latenciaSalida: ctx && typeof ctx.outputLatency === "number" ? Math.round(ctx.outputLatency * 10000) / 10000 : null,
+      vadActivo: !!vad.active,
+      gananciaLive: !!(gLive.outGain && gLive.outGainCtx === ctx),
+      sonandoHasta: gLive.sonandoHasta || 0,
+      ahoraCtx: ctx && typeof ctx.currentTime === "number" ? ctx.currentTime : 0
+    };
+    var tracks = [];
+    try{ if(gLive.micStream && gLive.micStream.getAudioTracks) tracks = gLive.micStream.getAudioTracks(); }catch(e){}
+    var trackEstado = tracks.length ? (tracks[0].readyState || "") : "sin pista";
+    var micTipo = "ninguno";
+    if(gLive.micNode){
+      if(gLive.micNode.port) micTipo = "AudioWorklet";
+      else if(typeof gLive.micNode.onaudioprocess === "function") micTipo = "ScriptProcessor";
+      else micTipo = "desconocido";
+    }
+    var t = gLive.tiempos || {};
+    var gl = {
+      activo: !!gLive.activo, setupOk: !!gLive.setupOk, fase: gLive.fase || "idle", pausado: !!gLive.pausado,
+      ws: gLive.ws ? gLive.ws.readyState : -1,
+      wsBuffered: (gLive.ws && typeof gLive.ws.bufferedAmount === "number") ? gLive.ws.bufferedAmount : 0,
+      micOn: !!micOn, micEnvio: !!gLive.micEnvio, micIniciando: !!gLive.micIniciando,
+      micTrack: trackEstado, micTipo: micTipo,
+      micFaltaDesde: gLive.micFaltaDesde || 0, micInicioAt: gLive.micInicioAt || 0,
+      ultimoPcmAt: gLive.ultimoPcmAt || 0, pcmRing: gLive.pcmRing ? gLive.pcmRing.length : 0,
+      pcmNivel: Number(gLive.pcmNivel) || 0, pcmUmbral: Number(gLive.pcmUmbral) || 0, pcmRuido: Number(gLive.pcmRuido) || 0,
+      discreto: (typeof gLiveDiscreto === "function") ? gLiveDiscreto() : false,
+      gateAbierta: !!gLive.gateAbierta, gateHasta: gLive.gateHasta || 0, gateProrrogaDesde: gLive.gateProrrogaDesde || 0,
+      sonando: !!gLive.sonando, sonandoHasta: gLive.sonandoHasta || 0, finPendiente: !!gLive.finPendiente,
+      toolPendiente: gLive.toolPendiente || 0, puente: !!(puenteVoz && puenteVoz.active),
+      centinela: {
+        disponible: !!SR, quiere: !!gLive.wakeQuiere, activo: !!gLive.wakeActivo, iniciando: !!gLive.wakeIniciando,
+        rec: !!gLive.wakeRec, fallo: !!gLive.wakeFallo, fallos: gLive.wakeFallos || 0,
+        motivo: gLive.wakeFalloMotivo || "", recAt: gLive.wakeRecAt || 0, inicioAt: gLive.wakeInicioAt || 0,
+        ultimoResultAt: gLive.wakeUltimoResultAt || 0, timer: !!gLive.wakeTimer
+      },
+      reconexiones: gLive.reconexiones || 0,
+      ultimaReconexionAt: gLive.ultimaReconexionAt || 0,
+      ultimoError: gLive.ultimoError || "",
+      ultimoErrorAt: gLive.ultimoErrorAt || 0,
+      tiempos: { token:t.token || 0, setup:t.setup || 0, herramienta:t.herramienta || 0, conexionAt:t.conexionAt || 0, setupAt:t.setupAt || 0, ultimoAudioAt:t.ultimoAudioAt || 0, ultimoToolAt:t.ultimoToolAt || 0 }
+    };
+    var errores = [];
+    for(var i = LOG.length - 1; i >= 0 && errores.length < 6; i--){
+      if(/JS ERROR|PROMISE ERROR|falló|fallo local|no pude|sin conexión|rechazó|error del servidor|error de WebSocket/i.test(LOG[i])) errores.unshift(LOG[i]);
+    }
+    var hw = perf.hw || perfHardware();
+    return {
+      version:"16.7", at:ahora,
+      fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
+      fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
+      memoria: mem,
+      audio: audio,
+      gLive: gl,
+      perf: {
+        ahorro: perf.ahorro, motivo: perf.motivo, modo: perf.modo, autoFpsBajo: perf.autoFpsBajo,
+        hw: hw, modoTexto: perfModoTexto(), estadoTexto: perfEstadoTexto(), reducido: perf.reducido,
+        medicion: perf.medicion, fps: perf.fps, jank: perf.jank, muestras: perf.muestras
+      },
+      almacenamiento: autoDiagStorageInfo(),
+      caches: res[2],
+      red: res[1],
+      online: (typeof navigator !== "undefined" && navigator.onLine !== false),
+      visible: !document.hidden,
+      errores: errores
+    };
+  });
+}
+
+/* ── Evaluación: problemas, notas y prioridades ───────────────────────── */
+function autoDiagEvaluar(r){
+  var probs = [], notas = [];
+  function add(id, nivel, texto, accion){ probs.push({ id:id, nivel:nivel, texto:texto, reparable:!!accion, accion:accion || "" }); }
+  var ahora = r.at, gl = r.gLive, au = r.audio, pr = r.perf, st = r.almacenamiento, hw = pr.hw || {};
+
+  if(!gl.activo){
+    if(gl.micOn) add("mic_sin_sesion", "alta", "El micrófono estaba activo sin sesión de Gemini Live.", "reiniciarSesion");
+    else notas.push("El micrófono está apagado, así que no probé la sesión de voz en vivo.");
+  } else {
+    if(gl.setupOk && gl.ws !== 1) add("ws_caido", "alta", "La conexión con Gemini Live se quedó caída.", "reconectarLive");
+    else if(!gl.setupOk && gl.ws > 1) add("ws_caido", "alta", "El WebSocket de Gemini Live estaba cerrado mientras intentaba conectar.", "reconectarLive");
+    else if(!gl.setupOk && gl.ws < 0 && !gLive.pidiendoToken && !gLive.reTimer && !gLive.tmoSetup) add("sesion_trabada", "alta", "La conexión con Gemini Live se quedó atascada antes de completar la configuración.", "reconectarLive");
+    if(gl.setupOk && gl.wsBuffered > 192 * 1024) add("ws_atascado", "alta", "La conexión de Gemini Live acumulaba audio sin enviar (" + Math.round(gl.wsBuffered / 1024) + " KB).", "reconectarLive");
+    var puertaVencida = gl.gateAbierta && ((gl.gateHasta && ahora - gl.gateHasta > 45000) || (gl.gateProrrogaDesde && ahora - gl.gateProrrogaDesde > 45000));
+    if(gl.setupOk && gl.discreto && puertaVencida && !gl.sonando && !gl.finPendiente && !gl.toolPendiente && !gl.puente) add("puerta_atascada", "media", "La puerta de escucha local se quedó abierta más tiempo del debido.", "cerrarPuerta");
+    if(gl.micOn && gl.setupOk && !gl.pausado){
+      if(gl.micIniciando && gl.micInicioAt && ahora - gl.micInicioAt > 10000) add("micro_trabado", "alta", "El micrófono tardaba demasiado en iniciar.", "reiniciarMicro");
+      else if(!gl.micEnvio && !gl.micIniciando) add("micro_caido", "alta", "El micrófono no estaba entregando audio a Gemini Live.", "reiniciarMicro");
+      else if(gl.micEnvio){
+        if(gl.micTipo === "desconocido") add("worklet_muerto", "alta", "El capturador de audio del micrófono no respondía.", "reiniciarMicro");
+        if(gl.micTrack === "ended") add("micro_desconectado", "alta", "La pista del micrófono se desconectó.", "reiniciarMicro");
+        var refPcm = gl.ultimoPcmAt || (gl.micInicioAt && gl.micEnvio ? gl.micInicioAt : 0);
+        if(refPcm && ahora - refPcm > 10000) add("micro_mudo", "alta", "El micrófono estaba abierto pero dejó de enviar muestras de audio.", "reiniciarMicro");
+      }
+    }
+    if(gl.setupOk && gl.discreto && !gl.pausado && !gl.gateAbierta && !gl.sonando){
+      var c = gl.centinela;
+      if(!c.disponible) notas.push("Este navegador no ofrece centinela de voz para despertar con «Viernes»; hay que tocar 🎙 Hablar.");
+      else if(c.fallo) add("centinela_fallo", "alta", "El centinela de «Viernes» se había desactivado por un fallo (" + (c.motivo || "sin detalle") + ").", "reiniciarCentinela");
+      else {
+        if(c.quiere && !c.rec && !c.iniciando && !c.timer) add("centinela_caido", "alta", "El centinela de «Viernes» no estaba escuchando la palabra clave.", "reiniciarCentinela");
+        else if(c.quiere && ((c.rec && c.iniciando && c.inicioAt && ahora - c.inicioAt > 15000) || (c.activo && c.recAt && ahora - c.recAt > 120000))) add("centinela_trabado", "alta", "El centinela de «Viernes» se quedó trabado sin responder.", "reiniciarCentinela");
+      }
+    }
+  }
+
+  if(au.existe && au.estado !== "running" && au.estado !== "closed"){
+    add("audio_suspendido", "alta", "El audio del navegador estaba " + (au.estado === "suspended" ? "suspendido" : "interrumpido") + ".", "reanudarAudio");
+  }
+  if(gl.sonando && au.existe && au.estado === "running" && au.sonandoHasta && au.ahoraCtx > au.sonandoHasta + 2.5){
+    add("audio_colgado", "alta", "La reproducción de voz se quedó colgada después de terminar el audio.", "liberarAudio");
+  }
+
+  if(!st.disponible) add("storage_no_disponible", "alta", "El almacenamiento local no está disponible (" + (st.error || "bloqueado") + ").", "repararStorage");
+  if(st.cfgCorrupta) add("cfg_corrupta", "media", "La configuración guardada estaba dañada.", "repararCfg");
+  if(r.caches && r.caches.viernes && r.caches.viernes.length) add("caches_temporales", "baja", "Quedaban " + r.caches.viernes.length + " caché(s) temporal(es) de Viernes.", "limpiarCaches");
+
+  if(r.medicion && (pr.fps < 45 || pr.jank > 0.30) && !pr.ahorro){
+    add("rendimiento_bajo", "alta", "El rendimiento estaba bajo (" + pr.fps + " FPS, fluidez " + Math.max(0, Math.round((1 - pr.jank) * 100)) + "%).", "activarAhorro");
+  }
+  if(!pr.ahorro && pr.modo === "off" && hw.debil){
+    notas.push("Tu equipo tiene recursos limitados (" + (hw.motivos || []).join(", ") + "), pero el modo de rendimiento está forzado al máximo.");
+  }
+  if(!r.visible) notas.push("La pestaña estaba oculta, así que no medí la fluidez.");
+  else if(!r.medicion) notas.push("Aún no había una medición de fluidez; puedes usar «Medir rendimiento».");
+  if(r.memoria && r.memoria.pct > 0.85) add("memoria_alta", "media", "La memoria JavaScript estaba alta (" + Math.round(r.memoria.pct * 100) + "% de " + r.memoria.limiteMB + " MB).", "liberarMemoria");
+
+  var red = r.red || {};
+  if(!red.omitido){
+    if(red.error) add("worker_sin_respuesta", "alta", r.online ? "No pude contactar al Worker (" + red.error + ")." : "No hay conexión a internet; no pude consultar al Worker.", "");
+    else if(!red.ok) add("worker_error", "alta", "El Worker respondió con error HTTP " + red.status + ".", "");
+    else if(red.live === false) add("gemini_no_config", "alta", "El Worker respondió, pero Gemini Live no está configurado (falta GEMINI_API_KEY).", "");
+    else if(red.ms > 5000) add("worker_lento", "media", "El Worker tardó " + red.ms + " ms en responder.", "");
+  }
+  return { problemas:probs, notas:notas };
+}
+
+/* ── Reparaciones locales seguras ─────────────────────────────────────── */
+function autoDiagLimpiarCaches(){
+  if(!window.caches || !caches.keys) return Promise.resolve(0);
+  return caches.keys().then(function(ks){
+    var ours = (ks || []).filter(function(k){ return /^viernes/i.test(String(k)); });
+    return Promise.all(ours.map(function(k){
+      return caches.delete(k).then(function(ok){ return !!ok; }, function(){ return false; });
+    })).then(function(res){
+      var n = 0;
+      for(var i = 0; i < res.length; i++) if(res[i]) n++;
+      return n;
+    });
+  }).catch(function(){ return 0; });
+}
+function autoDiagLimpiarTemporales(){
+  try{
+    if(window.sessionStorage){
+      var ks = [];
+      for(var i = 0; i < sessionStorage.length; i++){
+        var k = sessionStorage.key(i);
+        if(k && /^viernes_temp_/i.test(k)) ks.push(k);
+      }
+      for(var j = 0; j < ks.length; j++) sessionStorage.removeItem(ks[j]);
+    }
+  }catch(e){}
+  return autoDiagLimpiarCaches();
+}
+function autoDiagLiberarTemporales(){
+  return autoDiagLimpiarTemporales().then(function(){
+    try{
+      if(gLive.cancelados){
+        var ahora = Date.now();
+        Object.keys(gLive.cancelados).forEach(function(k){ if(ahora - (gLive.cancelados[k] || 0) > 300000) delete gLive.cancelados[k]; });
+      }
+      if(!gLive.gateAbierta && gLive.pcmRing && gLive.pcmRing.length > 20) gLive.pcmRing = gLive.pcmRing.slice(-20);
+      if(LOG.length > 40) LOG.splice(0, LOG.length - 40);
+    }catch(e){}
+  });
+}
+function autoDiagReparar(p, r){
+  return new Promise(function(resolve){
+    function ok(msg, enCurso){ resolve({ ok:true, msg:msg, enCurso:!!enCurso }); }
+    function fail(msg){ resolve({ ok:false, msg:msg || "no pude corregirlo automáticamente" }); }
+    try{
+      switch(p.accion){
+        case "reanudarAudio":
+          try{
+            var ctx = ensureAudio();
+            if(ctx.state === "running"){ ok("reanudé el audio"); return; }
+            var resuelto = false;
+            function verificar(){
+              if(resuelto) return;
+              resuelto = true;
+              if(ctx.state === "running") ok("reanudé el audio");
+              else fail("el navegador sigue suspendiendo el audio; toca la pantalla para reactivarlo");
+            }
+            try{
+              var pr = ctx.resume();
+              if(pr && pr.then) pr.then(function(){ setTimeout(verificar, 150); }, function(){ setTimeout(verificar, 150); });
+              else setTimeout(verificar, 180);
+            }catch(e){ setTimeout(verificar, 180); }
+            setTimeout(verificar, 900);
+          }catch(e){ fail("no pude reanudar el audio: " + ((e && e.message) || e)); }
+          return;
+        case "liberarAudio":
+          gLiveCortarAudio();
+          if(gLive.finPendiente) gLiveCierreTurno();
+          else { gLiveAudioAgotado(); gLiveRefrescarEstado(); }
+          ok("liberé la reproducción de voz que estaba colgada");
+          return;
+        case "reconectarLive":
+          if(!gLive.activo){ fail("no hay sesión activa que reconectar"); return; }
+          if(gLive.pidiendoToken){ ok("la reconexión ya estaba en marcha", true); return; }
+          gLive.intentos = 0;
+          clearTimeout(gLive.reTimer); gLive.reTimer = null;
+          gLiveReconectar(gLive.gen, "autorreparación");
+          ok("inicié la reconexión de Gemini Live; debería completarse en unos segundos", true);
+          return;
+        case "reiniciarSesion":
+          if(!micOn){ fail("el micrófono está apagado"); return; }
+          if(gLive.activo) gLiveDetener(true);
+          gLiveIniciar();
+          ok("reinicié la sesión de Gemini Live con el micrófono activo", true);
+          return;
+        case "cerrarPuerta":
+          gLivePuertaCerrar();
+          if(gLive.gateAbierta) fail("la puerta de escucha no se pudo cerrar todavía");
+          else ok("cerré la puerta de escucha que estaba atascada");
+          return;
+        case "reiniciarMicro":
+          if(!gLive.activo || !micOn){ fail("no hay sesión activa con micrófono para reiniciar"); return; }
+          clearTimeout(gLive.micRetry); gLive.micRetry = null;
+          gLive.micFaltaDesde = 0; gLive.micInicioAt = 0; gLive.ultimoPcmAt = 0;
+          gLiveDetenerMicro();
+          gLiveEstadoUI("Gemini Live: recuperando el micrófono…");
+          gLiveIniciarMicro(gLive.gen);
+          ok("reinicié el capturador del micrófono", true);
+          return;
+        case "reiniciarCentinela":
+          if(!SR){ fail("este navegador no soporta reconocimiento de voz para el centinela"); return; }
+          if(!gLive.activo || !gLive.setupOk){ fail("Gemini Live aún no está lista para el centinela"); return; }
+          if(gLive.gateAbierta || gLive.sonando){ fail("la escucha está en primer plano; el centinela se activará al cerrar la puerta"); return; }
+          gLive.wakeFallo = false; gLive.wakeFallos = 0; gLive.wakeFalloMotivo = "";
+          gLiveCentinelaDetener();
+          gLiveCentinelaIniciar();
+          if(gLive.wakeFallo) fail("el centinela volvió a fallar (" + (gLive.wakeFalloMotivo || "sin permiso") + ")");
+          else if(gLive.wakeRec || gLive.wakeIniciando) ok("reinicié el centinela de «Viernes»", true);
+          else fail("no pude iniciar el centinela de «Viernes»");
+          return;
+        case "repararStorage":
+          autoDiagLimpiarTemporales().then(function(){
+            var info = autoDiagStorageInfo();
+            if(info.disponible) ok("liberé espacio y el almacenamiento local volvió a funcionar");
+            else fail("el almacenamiento local sigue bloqueado (" + (info.error || "sin detalle") + ")");
+          }).catch(function(e){ fail("no pude limpiar el almacenamiento: " + ((e && e.message) || e)); });
+          return;
+        case "repararCfg":
+          try{
+            saveCfg();
+            var raw = localStorage.getItem(CFG_KEY);
+            JSON.parse(raw);
+            ok("rehice la configuración dañada con valores válidos");
+          }catch(e){ fail("no pude reescribir la configuración: " + ((e && e.message) || e)); }
+          return;
+        case "limpiarCaches":
+          autoDiagLimpiarCaches().then(function(n){
+            if(n > 0) ok("limpié " + n + " caché(s) temporal(es)");
+            else ok("ya no había cachés temporales que borrar");
+          }).catch(function(e){ fail("no pude limpiar las cachés: " + ((e && e.message) || e)); });
+          return;
+        case "liberarMemoria":
+          autoDiagLiberarTemporales().then(function(){
+            var pct = null;
+            try{ if(window.performance && performance.memory && performance.memory.limit) pct = performance.memory.usedJSHeapSize / performance.memory.limit; }catch(e){}
+            if(pct != null && pct > 0.85) fail("liberé referencias temporales, pero la memoria sigue alta (" + Math.round(pct * 100) + "%); conviene recargar la página");
+            else ok("liberé cachés y referencias temporales; la memoria quedó más despejada");
+          }).catch(function(e){ fail("no pude liberar memoria temporal: " + ((e && e.message) || e)); });
+          return;
+        case "activarAhorro":
+          cfg.performanceMode = "auto"; saveCfg();
+          if($("setPerfMode")) $("setPerfMode").value = "auto";
+          perf.autoFpsBajo = true;
+          if(perfAplicar({})) ok("activé el modo ahorro para reducir el consumo");
+          else fail("no pude activar el modo ahorro");
+          return;
+        default:
+          fail("no tengo una reparación automática para esto");
+          return;
+      }
+    }catch(e){ fail("error al reparar: " + ((e && e.message) || e)); }
+  });
+}
+
+/* ── Resumen hablado, tarjeta y texto detallado ───────────────────────── */
+function autoDiagListar(arr, fn, max){
+  max = max || 3;
+  var out = [];
+  for(var i = 0; i < arr.length && i < max; i++) out.push(fn(arr[i]));
+  if(arr.length > max) out.push("y " + (arr.length - max) + " más");
+  return out.join("; ");
+}
+function autoDiagResumen(d, opts){
+  opts = opts || {};
+  var partes = [];
+  var fpsTxt = d.medicion ? (d.fps + " FPS") : "";
+  if(d.perf.ahorro) partes.push("El modo ahorro está activo (" + d.perf.motivo + ")" + (fpsTxt ? " y mido " + fpsTxt : "") + ".");
+  else partes.push("El modo normal está activo" + (fpsTxt ? " y mido " + fpsTxt : "") + ".");
+  if(d.problemas.length){
+    if(!opts.reparar){
+      partes.push("Encontré " + d.problemas.length + " " + (d.problemas.length === 1 ? "problema" : "problemas") + ": " + autoDiagListar(d.problemas, function(p){ return p.texto.replace(/\.$/, ""); }) + ".");
+      partes.push("No cambié nada porque pediste solo diagnóstico.");
+    } else {
+      partes.push("Encontré " + d.problemas.length + " " + (d.problemas.length === 1 ? "problema" : "problemas") + ".");
+      if(d.corregidos.length) partes.push("Corregí: " + autoDiagListar(d.corregidos, function(c){ return c.detalle; }) + ".");
+      if(d.enCurso.length) partes.push("Dejé en marcha: " + autoDiagListar(d.enCurso, function(c){ return c.detalle; }) + ".");
+      if(d.pendientes.length) partes.push("Queda pendiente: " + autoDiagListar(d.pendientes, function(c){ return c.texto.replace(/\.$/, "") + (c.detalle ? " (" + c.detalle + ")" : ""); }) + ".");
+    }
+  } else {
+    partes.push(opts.reparar ? "No encontré fallos; no necesité reparar nada." : "No encontré fallos.");
+  }
+  if(d.notas && d.notas.length) partes.push(autoDiagListar(d.notas, function(x){ return x; }, 2));
+  var s = partes.join(" ").replace(/\s+/g, " ").trim();
+  if(s.length > 980) s = s.slice(0, 977).replace(/\s+\S*$/, "") + "…";
+  return s;
+}
+function autoDiagTextoPlano(d, opts){
+  opts = opts || {};
+  var L = [];
+  L.push("VIERNES v16.7 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
+  var hw = d.perf.hw || {};
+  L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
+  L.push("Memoria JS: " + (d.memoria ? d.memoria.usadoMB + " / " + d.memoria.limiteMB + " MB (" + Math.round(d.memoria.pct * 100) + "%)" : "no disponible en este navegador"));
+  L.push("Audio: " + (d.audio.existe ? d.audio.estado + " · " + d.audio.muestra + " Hz · base " + (d.audio.baseLatencia != null ? Math.round(d.audio.baseLatencia * 1000) + " ms" : "n/d") : "sin iniciar") + " · VAD " + (d.audio.vadActivo ? "activo" : "inactivo"));
+  var gl = d.gLive;
+  var sesionTxt = gl.activo ? ("activa · " + gl.fase + (gl.setupOk ? " · WS " + (gl.ws === 1 ? "abierto" : gl.ws) : " · configurando")) : "apagada";
+  var micTxt = gl.micOn ? (gl.micEnvio ? "enviando (" + gl.micTipo + ")" : gl.micIniciando ? "iniciando" : "sin envío") : "apagado";
+  var cenTxt = gl.centinela.disponible ? (gl.centinela.activo ? "activo" : gl.centinela.iniciando ? "iniciando" : gl.centinela.fallo ? "falló: " + (gl.centinela.motivo || "sin detalle") : "en espera") : "no soportado";
+  L.push("Sesión de voz: " + sesionTxt + " · micrófono " + micTxt + " · centinela " + cenTxt);
+  if(gl.activo){
+    L.push("Latencias: token " + (gl.tiempos.token || "—") + " ms · setup " + (gl.tiempos.setup || "—") + " ms · última herramienta " + (gl.tiempos.herramienta || "—") + " ms");
+    L.push("Reconexiones y recuperaciones: " + gl.reconexiones + " · último error: " + (gl.ultimoError || "ninguno"));
+  }
+  var red = d.red || {};
+  var redTxt = red.omitido ? "consulta omitida" : (red.error ? "ERROR " + red.error : "Worker HTTP " + red.status + " · " + red.ms + " ms · Gemini Live " + (red.live ? "listo" : "NO configurado") + " · Whisper " + (red.stt ? "listo" : "no"));
+  L.push("Red: " + redTxt + " · navegador " + (d.online ? "en línea" : "sin conexión"));
+  L.push("Almacenamiento: " + (d.almacenamiento.disponible ? "sí" : "NO (" + (d.almacenamiento.error || "bloqueado") + ")") + " · " + d.almacenamiento.claves + " claves · " + d.almacenamiento.bytesLegibles + (d.almacenamiento.cfgCorrupta ? " · configuración dañada" : ""));
+  if(d.caches && d.caches.viernes) L.push("Cachés temporales de Viernes: " + d.caches.viernes.length);
+  L.push("");
+  if(!d.problemas.length) L.push("Problemas encontrados: ninguno.");
+  else {
+    L.push("Problemas encontrados (" + d.problemas.length + "):");
+    d.problemas.forEach(function(p){ L.push("  - [" + p.nivel + "] " + p.texto); });
+  }
+  if(d.reparar){
+    if(d.corregidos.length){ L.push("", "Corregido:"); d.corregidos.forEach(function(c){ L.push("  ✓ " + c.detalle); }); }
+    if(d.enCurso.length){ L.push("", "En curso:"); d.enCurso.forEach(function(c){ L.push("  … " + c.detalle); }); }
+    if(d.pendientes.length){ L.push("", "Pendiente:"); d.pendientes.forEach(function(c){ L.push("  ! " + c.texto + (c.detalle ? " — " + c.detalle : "")); }); }
+  } else {
+    L.push("", "Solo diagnóstico: no se cambió nada.");
+  }
+  if(d.notas && d.notas.length){ L.push("", "Notas:"); d.notas.forEach(function(x){ L.push("  · " + x); }); }
+  if(d.errores && d.errores.length){
+    L.push("", "Errores recientes en el registro:");
+    d.errores.slice(-4).forEach(function(x){ L.push("  · " + x); });
+  }
+  L.push("", "Resumen hablado: " + d.resumen);
+  return L.join("\n");
+}
+function autoDiagMostrar(d, opts){
+  opts = opts || {};
+  if(opts.silencioso) return;
+  var items = [];
+  items.push("Rendimiento: " + d.perf.estadoTexto);
+  if(d.memoria) items.push("Memoria JS: " + d.memoria.usadoMB + " / " + d.memoria.limiteMB + " MB (" + Math.round(d.memoria.pct * 100) + "%)");
+  items.push("Audio: " + (d.audio.existe ? d.audio.estado + " · " + d.audio.muestra + " Hz" : "sin iniciar") + " · " + (d.audio.vadActivo ? "VAD activo" : "VAD inactivo"));
+  var gl = d.gLive;
+  items.push("Voz: " + (gl.activo ? "Gemini Live " + gl.fase + (gl.setupOk ? " · micrófono " + (gl.micEnvio ? gl.micTipo : "sin envío") : "") : "micrófono apagado") + (gl.activo && gl.discreto && gl.setupOk && !gl.gateAbierta ? " · centinela " + (gl.centinela.activo ? "activo" : gl.centinela.fallo ? "con fallo" : "en espera") : ""));
+  var red = d.red || {};
+  if(!red.omitido) items.push("Red: " + (red.error ? "Worker sin respuesta (" + red.error + ")" : "Worker HTTP " + red.status + " · " + red.ms + " ms · Gemini Live " + (red.live ? "listo" : "no configurado")));
+  items.push("Almacenamiento: " + (d.almacenamiento.disponible ? d.almacenamiento.claves + " claves · " + d.almacenamiento.bytesLegibles : "no disponible"));
+  if(d.reparar){
+    if(d.corregidos.length) items.push("Corregido: " + d.corregidos.map(function(c){ return c.detalle; }).join("; "));
+    if(d.enCurso.length) items.push("En curso: " + d.enCurso.map(function(c){ return c.detalle; }).join("; "));
+    if(d.pendientes.length) items.push("Pendiente: " + d.pendientes.map(function(c){ return c.texto; }).join("; "));
+    if(!d.problemas.length) items.push("Sin fallos: no hizo falta reparar nada.");
+  } else {
+    if(d.problemas.length) items.push("Encontrado: " + d.problemas.map(function(p){ return p.texto; }).join("; "));
+    else items.push("Sin fallos detectados.");
+    items.push("Solo diagnóstico: no cambié nada.");
+  }
+  showToolCard({
+    icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
+    title: "AUTOANÁLISIS",
+    sub: "VIERNES v16.7 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    body: d.resumen,
+    list: items.slice(0, 9)
+  });
+}
+
+/* ── Ejecución completa ───────────────────────────────────────────────── */
+function autoDiagEjecutar(opts){
+  opts = opts || {};
+  if(autoDiag.ejecutando) return Promise.resolve("Ya estoy haciendo un autoanálisis; dame un momento.");
+  autoDiag.ejecutando = true;
+  autoDiag.inicio = Date.now();
+  var btns = ["btnAutoDiag", "btnAutoDiag2", "btnAutoDiag3"];
+  btns.forEach(function(id){ var b = $(id); if(b){ try{ b.disabled = true; }catch(e){} } });
+  var outEl = $("autoDiagOut");
+  if(outEl && !opts.silencioso) outEl.textContent = "Analizando rendimiento, audio, micrófono, conexión y almacenamiento…";
+  if(opts.forzarAhorro){
+    cfg.performanceMode = "on"; saveCfg();
+    if($("setPerfMode")) $("setPerfMode").value = "on";
+    perf.autoFpsBajo = false;
+    perfAplicar({});
+  }
+  return autoDiagRecolectar(opts).then(function(r){
+    var ev = autoDiagEvaluar(r);
+    // El resultado debe llevar las métricas recolectadas (r) además de los
+    // problemas y notas, porque el resumen, la tarjeta y el texto las usan.
+    var diag = Object.assign({}, r, { problemas: ev.problemas, notas: ev.notas });
+    if(opts.soloVigilancia){
+      diag.problemas = diag.problemas.filter(function(p){ return p.reparable && AUTO_DIAG_VIGILANCIA[p.accion]; });
+    }
+    diag.reparar = !!opts.reparar;
+    diag.corregidos = [];
+    diag.enCurso = [];
+    diag.pendientes = [];
+    var cadena = Promise.resolve();
+    if(opts.reparar && diag.problemas.length){
+      diag.problemas.forEach(function(p){
+        cadena = cadena.then(function(){
+          if(!p.reparable){
+            diag.pendientes.push({ id:p.id, texto:p.texto, nivel:p.nivel, detalle:"requiere intervención manual" });
+            return null;
+          }
+          return autoDiagReparar(p, r).then(function(res){
+            res = res || { ok:false, msg:"sin respuesta de la reparación" };
+            if(res.ok && res.enCurso) diag.enCurso.push({ id:p.id, texto:p.texto, nivel:p.nivel, detalle:res.msg });
+            else if(res.ok) diag.corregidos.push({ id:p.id, texto:p.texto, nivel:p.nivel, detalle:res.msg });
+            else diag.pendientes.push({ id:p.id, texto:p.texto, nivel:p.nivel, detalle:res.msg });
+            log("Autoanálisis: " + (res.ok ? (res.enCurso ? "en curso" : "corregido") : "pendiente") + " · " + p.id + " · " + res.msg);
+          }).catch(function(e){
+            diag.pendientes.push({ id:p.id, texto:p.texto, nivel:p.nivel, detalle:(e && e.message) || String(e) });
+          });
+        });
+      });
+    }
+    return cadena.then(function(){
+      diag.resumen = autoDiagResumen(diag, opts);
+      diag.texto = autoDiagTextoPlano(diag, opts);
+      autoDiag.ultimo = diag;
+      autoDiag.ultimoAt = diag.at;
+      autoDiag.historial.push({
+        at:diag.at, origen:opts.origen || "ui", reparar:!!opts.reparar,
+        problemas:diag.problemas.length, corregidos:diag.corregidos.length,
+        enCurso:diag.enCurso.length, pendientes:diag.pendientes.length, resumen:diag.resumen
+      });
+      if(autoDiag.historial.length > 6) autoDiag.historial.shift();
+      if(outEl) outEl.textContent = diag.texto;
+      autoDiagMostrar(diag, opts);
+      return diag.resumen;
+    });
+  }).catch(function(e){
+    var msg = "No pude completar mi autoanálisis: " + ((e && e.message) || e);
+    log(msg);
+    if(outEl) outEl.textContent = msg;
+    return msg;
+  }).then(function(res){
+    autoDiag.ejecutando = false;
+    btns.forEach(function(id){ var b = $(id); if(b){ try{ b.disabled = false; }catch(e){} } });
+    return res;
+  });
+}
+function autoDiagEjecutarUI(reparar){
+  if(autoDiag.ejecutando){ toast("Ya estoy haciendo un autoanálisis; dame un momento.", "ok", 2600); return; }
+  autoDiagEjecutar({ reparar:!!reparar, origen:"ui", fpsMs:900 }).then(function(txt){
+    var d = autoDiag.ultimo;
+    if(!d) return;
+    var mal = d.pendientes && d.pendientes.length;
+    var corto = txt.length > 230 ? txt.slice(0, 227).replace(/\s+\S*$/, "") + "…" : txt;
+    toast(corto, mal ? "warn" : "ok", 5600);
+  });
+}
+function autoDiagVigilar(){
+  if(cfg.autoRepair === false || autoDiag.ejecutando || document.hidden) return;
+  if(!gLive.activo && !micOn) return;
+  autoDiagRecolectar({ rapido:true, sinRed:true, sinFps:true }).then(function(r){
+    if(autoDiag.ejecutando) return null;
+    var diag = autoDiagEvaluar(r);
+    var urgentes = diag.problemas.filter(function(p){
+      return p.reparable && AUTO_DIAG_VIGILANCIA[p.accion] && (p.nivel === "alta" || p.nivel === "media");
+    });
+    if(!urgentes.length) return null;
+    log("Autoanálisis: vigilancia detectó " + urgentes.length + " fallo(s) operativo(s); autorreparando");
+    return autoDiagEjecutar({ reparar:true, origen:"vigilancia", silencioso:true, rapido:true, sinRed:true, sinFps:true, soloVigilancia:true });
+  }).catch(function(e){ log("Autoanálisis: vigilancia falló · " + ((e && e.message) || e)); });
 }
 
 function initLock(){
@@ -10872,9 +11884,12 @@ var puenteVoz = { active:false, t0:0, vigia:null, ignorarHasta:0, cerrar:null };
    tiempo se espera a «Viernes» con el dictado del navegador o al botón Hablar. */
 var GLIVE_INICIAL_MS = 15000;
 var GLIVE_SEGUIMIENTO_MS = 12000;
-var GLIVE_PREROLL_MS = 450;
-var GLIVE_COLA_MS = 900;
+var GLIVE_PREROLL_MS = 500;
+var GLIVE_COLA_MS = 750;
 var GLIVE_RING_MS = 5000;
+var GLIVE_RING_BLOQUES = 120;
+var GLIVE_PCM_MUESTRAS = 800;      // 50 ms a 16 kHz: menos latencia de envío
+var GLIVE_WS_MAX_BUFFER = 96 * 1024; // evita acumular audio si la red se atasca
 var GLIVE_KEEPALIVE_MS = 30000;
 var GLIVE_WAKE_BUFFER_MS = 1500;
 var gLiveSilencioPcm = null;
@@ -10889,11 +11904,16 @@ var gLive = {
   micStream:null, micFuente:null, micSink:null, micNode:null, micEnvio:false, micIniciando:false, micGen:0,
   workletPromesa:null, workletCtx:null,
   toolCola:Promise.resolve(), toolPendiente:0, cancelados:{}, interrupciones:0,
-  gateAbierta:false, gateHasta:0, pcmRing:[], pcmSeq:0, pcmUltimoEnvioSeq:0,
+  gateAbierta:false, gateHasta:0, gateProrrogaDesde:0, pcmRing:[], pcmSeq:0, pcmUltimoEnvioSeq:0,
   pcmVozDesde:0, pcmUltimaVoz:0, pcmCercaAt:0, pcmCercaPico:0,
   pcmRuido:0.01, pcmNivel:0, pcmUmbral:0.035, pcmEnviando:false, ultimoEnvioAt:0,
   wakeRec:null, wakeQuiere:false, wakeActivo:false, wakeIniciando:false, wakeGen:0,
-  wakeTimer:null, wakeFallos:0, wakeFallo:false, wakeUltimo:0, wakeLogAt:0, wakeRechazoAt:0
+  wakeTimer:null, wakeFallos:0, wakeFallo:false, wakeUltimo:0, wakeLogAt:0, wakeRechazoAt:0,
+  /* v16.7 · telemetría para autoanálisis y autocuidado */
+  reconexiones:0, ultimaReconexionAt:0, ultimoError:"", ultimoErrorAt:0,
+  tiempos:{ token:0, setup:0, herramienta:0, conexionAt:0, setupAt:0, ultimoAudioAt:0, ultimoToolAt:0 },
+  micFaltaDesde:0, micInicioAt:0, ultimoPcmAt:0, ultimoAvisoBufferAt:0,
+  wakeRecAt:0, wakeInicioAt:0, wakeUltimoResultAt:0, wakeFalloMotivo:""
 };
 
 function gLiveActivo(){ return !!gLive.activo; }
@@ -10920,6 +11940,7 @@ function gLiveSystemPrompt(){
     "Habla español de México natural, cálido y con criterio, como una persona culta en una conversación de voz: frases cortas, ritmo humano y una idea por frase. " +
     "Estás en una conversación de voz en tiempo real: escucha con atención, responde en cuanto tengas claro qué se te pide y, si te interrumpen, atiende lo nuevo sin repetir lo que ya se oyó. " +
     "Tienes la herramienta consultar_asistente: úsala SIEMPRE que la petición dependa de datos o acciones de la app: agenda, citas, recordatorios, alarmas, temporizadores, listas, tareas, notas, memoria, perfil, contactos, cumpleaños, clima, ubicación actual, lugares cercanos, rutas, noticias, búsqueda en internet, abrir aplicaciones o sitios, cámara, visión, reconocimiento de rostros, traducir o cualquier acción de Viernes. " +
+    "También puedes autoanalizarte y autorrepararte: si el usuario pide «autoanalízate», «revisa qué pasa», «verifica qué sucede», «por qué no escuchas», «estás lenta», «qué te pasa», «soluciona los problemas», «arréglalo», «repara» u «optimiza tu rendimiento», pasa la petición literal a consultar_asistente; Viernes revisará rendimiento, audio, micrófono, conexión y almacenamiento, y corregirá fallos locales seguros. Si el usuario dice «solo diagnostica», «sin cambiar nada» o «no repares», no cambies nada. Para «modo ahorro», «desactiva modo ahorro» o «modo automático de rendimiento», pásalo también a consultar_asistente. " +
     "En peticion pasa la solicitud del usuario completa, en español y con el contexto necesario (por ejemplo: «recuérdale al usuario que mañana…» o «consulta la agenda de hoy»). La herramienta devuelve el resultado real; intégralo en tu respuesta hablada con tus propias palabras, sin mencionar la herramienta, el puente ni el proceso. " +
     "Para charla, saludos, opiniones, cultura general, matemáticas sencillas o apoyo emocional responde directamente sin usar la herramienta, para contestar rápido. " +
     "No inventes datos personales, citas, fechas, precios, noticias ni fuentes; si la herramienta no devuelve un dato o falla, dilo con franqueza y naturalidad. " +
@@ -10948,13 +11969,19 @@ function gLiveSetup(handle){
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       realtimeInputConfig: {
-        automaticActivityDetection: {
-          disabled: false,
-          startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
-          endOfSpeechSensitivity: "END_SENSITIVITY_LOW",
-          prefixPaddingMs: 250,
-          silenceDurationMs: 650
-        },
+        automaticActivityDetection: (function(){
+          // v16.7: en modo discreto el filtro local ya descarta TV y ruido, así
+          // que Gemini puede detectar antes el inicio y el final del turno. En
+          // continuo mantenemos sensibilidad baja para no reaccionar a todo.
+          var dic = gLiveDiscreto();
+          return {
+            disabled: false,
+            startOfSpeechSensitivity: dic ? "START_SENSITIVITY_HIGH" : "START_SENSITIVITY_LOW",
+            endOfSpeechSensitivity: dic ? "END_SENSITIVITY_HIGH" : "END_SENSITIVITY_LOW",
+            prefixPaddingMs: dic ? 120 : 250,
+            silenceDurationMs: dic ? 480 : 620
+          };
+        })(),
         turnCoverage: "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO"
       },
       proactivity: { proactiveAudio: true },
@@ -11264,11 +12291,13 @@ function gLiveReproducirPcm(b64){
       gg.exponentialRampToValueAtTime(Math.max(0.0002, gLiveVolumen()), ahora + 0.045);
     }catch(e){}
   }
-  if(!gLive.nextTime || gLive.nextTime < ahora + 0.015) gLive.nextTime = ahora + 0.05;
+  // v16.7: colchón inicial más corto (25 ms) para que la voz empiece antes.
+  if(!gLive.nextTime || gLive.nextTime < ahora + 0.015) gLive.nextTime = ahora + 0.025;
   var t0 = gLive.nextTime;
   try{ src.start(t0); }catch(e){ try{ src.start(); }catch(e2){ return; } }
   gLive.nextTime = t0 + (f.length / 24000);
   gLive.sonandoHasta = gLive.nextTime;
+  if(gLive.tiempos) gLive.tiempos.ultimoAudioAt = Date.now();
   var reg = src;
   gLive.fuentes.push(reg);
   src.onended = function(){
@@ -11279,6 +12308,7 @@ function gLiveReproducirPcm(b64){
   if(!gLive.sonando){
     gLive.sonando = true;
     if(gLive.finPendiente) gLive.finPendiente = false;
+    if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
     gLiveRefrescarEstado();
   }
 }
@@ -11289,6 +12319,15 @@ function gLiveEnviarAudio(u8){
   if(!gLive.activo || !gLive.setupOk || gLive.pausado) return false;
   var ws = gLive.ws;
   if(!ws || ws.readyState !== 1) return false;
+  // v16.7: si la red se atasca, no acumulo audio indefinidamente en el socket.
+  if(typeof ws.bufferedAmount === "number" && ws.bufferedAmount > GLIVE_WS_MAX_BUFFER){
+    var ahoraBuf = Date.now();
+    if(!gLive.ultimoAvisoBufferAt || ahoraBuf - gLive.ultimoAvisoBufferAt > 5000){
+      gLive.ultimoAvisoBufferAt = ahoraBuf;
+      log("Gemini Live: buffer de envío saturado (" + Math.round(ws.bufferedAmount / 1024) + " KB); pauso el audio");
+    }
+    return false;
+  }
   var b64;
   try{ b64 = gLiveB64(u8); }catch(e){ return false; }
   try{
@@ -11322,14 +12361,17 @@ function gLivePcmEntrante(u8){
   if(!u8 || !u8.length) return;
   if(!gLive.activo) return;
   var ahora = Date.now();
+  gLive.ultimoPcmAt = ahora;
   var nivel = gLivePcmNivel(u8);
+  // v16.7: bloques de 50 ms; el ruido sube despacio y baja algo más rápido
+  // para detectar antes el inicio de la voz sin confundirla con el fondo.
   var ruido = gLive.pcmRuido || 0.01;
-  if(nivel < ruido) ruido += (nivel - ruido) * 0.12;
-  else ruido += (nivel - ruido) * 0.004;
+  if(nivel < ruido) ruido += (nivel - ruido) * 0.06;
+  else ruido += (nivel - ruido) * 0.002;
   if(ruido < 0.003) ruido = 0.003; else if(ruido > 0.08) ruido = 0.08;
   gLive.pcmRuido = ruido;
-  var umbral = ruido * 2.6 + 0.014;
-  if(umbral < 0.028) umbral = 0.028; else if(umbral > 0.12) umbral = 0.12;
+  var umbral = ruido * 2.4 + 0.012;
+  if(umbral < 0.022) umbral = 0.022; else if(umbral > 0.11) umbral = 0.11;
   gLive.pcmUmbral = umbral;
   gLive.pcmNivel = nivel;
   var voz = nivel > umbral;
@@ -11340,13 +12382,16 @@ function gLivePcmEntrante(u8){
     gLive.pcmVozDesde = 0;
   }
   if(nivel > umbral * 0.75){
+    if(!gLive.pcmCercaAt || ahora - gLive.pcmCercaAt > 2000) gLive.pcmCercaPico = 0;
     gLive.pcmCercaAt = ahora;
-    gLive.pcmCercaPico = nivel;
+    if(nivel > (gLive.pcmCercaPico || 0)) gLive.pcmCercaPico = nivel;
+  } else if(gLive.pcmCercaAt && ahora - gLive.pcmCercaAt > 2000){
+    gLive.pcmCercaPico = 0;
   }
   var copia = new Uint8Array(u8);
   var seq = ++gLive.pcmSeq;
   gLive.pcmRing.push({ seq:seq, at:ahora, data:copia });
-  while(gLive.pcmRing.length && (gLive.pcmRing.length > 60 || ahora - gLive.pcmRing[0].at > GLIVE_RING_MS)){
+  while(gLive.pcmRing.length && (gLive.pcmRing.length > GLIVE_RING_BLOQUES || ahora - gLive.pcmRing[0].at > GLIVE_RING_MS)){
     gLive.pcmRing.shift();
   }
   if(!gLive.setupOk || gLive.pausado) return;
@@ -11399,6 +12444,7 @@ function gLiveProgramarSeguimiento(){
 function gLivePuertaAbrir(ms){
   if(!gLive.activo) return;
   var ahora = Date.now();
+  if(!gLive.gateAbierta) gLive.gateProrrogaDesde = 0;
   gLive.gateAbierta = true;
   gLive.gateHasta = Math.max(gLive.gateHasta || 0, ahora + (ms || GLIVE_INICIAL_MS));
   gLiveCentinelaDetener();
@@ -11409,6 +12455,7 @@ function gLivePuertaCerrar(){
   if(!gLive.activo || !gLiveDiscreto() || !gLive.gateAbierta) return;
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
+  gLive.gateProrrogaDesde = 0;
   gLive.pcmEnviando = false;
   gLive.pcmVozDesde = 0;
   if(gLive.setupOk && !gLive.pausado && !onHold && !gLive.sonando) gLiveCentinelaIniciar();
@@ -11442,6 +12489,9 @@ function gLiveCentinelaDetener(){
   gLive.wakeRec = null;
   gLive.wakeActivo = false;
   gLive.wakeIniciando = false;
+  gLive.wakeRecAt = 0;
+  gLive.wakeInicioAt = 0;
+  gLive.wakeUltimoResultAt = 0;
   if(r){
     try{ r.onstart = r.onresult = r.onend = r.onerror = null; }catch(e){}
     try{ r.abort(); }catch(e){ try{ r.stop(); }catch(e2){} }
@@ -11453,9 +12503,14 @@ function gLiveCentinelaEscuchar(texto){
   if(ahora - (gLive.wakeUltimo || 0) < 1800) return;
   var w = detectarWake(texto);
   if(!w || !w.tiene || w.esDia) return;
-  var reciente = ahora - (gLive.pcmCercaAt || 0) <= 2800;
+  // v16.7: ventana algo más amplia (3.5 s) y umbral más permisivo (55 %),
+  // porque el dictado del navegador suele entregar el texto con retraso.
+  var reciente = ahora - (gLive.pcmCercaAt || 0) <= 3500;
   var umbral = gLive.pcmUmbral || 0.035;
-  if(!reciente || (gLive.pcmCercaPico || 0) < umbral * 0.75){
+  var pico = gLive.pcmCercaPico || 0;
+  gLive.wakeUltimoResultAt = ahora;
+  if(!reciente || pico < umbral * 0.55){
+    gLive.wakeFalloMotivo = reciente ? "voz demasiado baja para despertar" : "sin voz cercana reciente";
     if(!gLive.wakeRechazoAt || ahora - gLive.wakeRechazoAt > 5000){
       gLive.wakeRechazoAt = ahora;
       log("Gemini Live: «Viernes» oído sin voz cercana; no despierto");
@@ -11463,6 +12518,7 @@ function gLiveCentinelaEscuchar(texto){
     return;
   }
   gLive.wakeUltimo = ahora;
+  gLive.wakeFalloMotivo = "";
   log("Gemini Live: «Viernes» detectado por voz · despierto");
   gLiveDespertar("voz");
 }
@@ -11483,16 +12539,22 @@ function gLiveCentinelaIniciar(){
   }catch(e){
     gLive.wakeFallo = true;
     gLive.wakeQuiere = false;
+    gLive.wakeFalloMotivo = (e && e.message) || "reconocimiento no disponible";
+    gLive.wakeRecAt = 0; gLive.wakeInicioAt = 0;
     log("Gemini Live: centinela de voz no disponible · " + ((e && e.message) || e));
     gLiveRefrescarEstado();
     return;
   }
   gLive.wakeIniciando = true;
   gLive.wakeRec = r;
+  gLive.wakeInicioAt = Date.now();
+  gLive.wakeRecAt = 0;
+  gLive.wakeFalloMotivo = "";
   r.onstart = function(){
     if(gen !== gLive.wakeGen) return;
     gLive.wakeIniciando = false;
     gLive.wakeActivo = true;
+    gLive.wakeRecAt = Date.now();
     if(!gLive.wakeLogAt || Date.now() - gLive.wakeLogAt > 20000){
       gLive.wakeLogAt = Date.now();
       log("Gemini Live: centinela escuchando «Viernes»");
@@ -11516,6 +12578,7 @@ function gLiveCentinelaIniciar(){
   r.onerror = function(e){
     if(gen !== gLive.wakeGen) return;
     var err = (e && e.error) || "";
+    if(err && err !== "aborted" && err !== "no-speech") gLive.wakeFalloMotivo = err;
     if(err === "not-allowed" || err === "service-not-allowed"){
       log("Gemini Live: centinela sin permiso de micrófono (" + err + ")");
       gLive.wakeFallo = true;
@@ -11533,6 +12596,8 @@ function gLiveCentinelaIniciar(){
     gLive.wakeIniciando = false;
     gLive.wakeActivo = false;
     gLive.wakeRec = null;
+    gLive.wakeRecAt = 0;
+    gLive.wakeInicioAt = 0;
     if(!gLive.wakeQuiere) return;
     if(!gLive.activo || !gLive.setupOk || !gLiveDiscreto() || gLive.gateAbierta || gLive.pausado || onHold) return;
     var espera = Math.min(8000, 350 * Math.pow(1.7, Math.min(gLive.wakeFallos || 0, 5)));
@@ -11547,6 +12612,9 @@ function gLiveCentinelaIniciar(){
     gLive.wakeIniciando = false;
     gLive.wakeActivo = false;
     gLive.wakeRec = null;
+    gLive.wakeRecAt = 0;
+    gLive.wakeInicioAt = 0;
+    gLive.wakeFalloMotivo = (e && e.message) || "no pude iniciar el centinela";
     gLive.wakeFallos = Math.min(6, (gLive.wakeFallos || 0) + 1);
     clearTimeout(gLive.wakeTimer);
     gLive.wakeTimer = setTimeout(function(){
@@ -11565,10 +12633,63 @@ function gLiveCentinelaAsegurar(){
 function gLiveTick(){
   if(!gLive.activo || !gLive.setupOk) return;
   var ahora = Date.now();
+  // v16.7 · autocuidado: si el WebSocket desapareció sin evento de cierre, reconecto.
+  if(!gLive.ws || gLive.ws.readyState > 1){
+    var desdeSetup = (gLive.tiempos && gLive.tiempos.setupAt) ? ahora - gLive.tiempos.setupAt : 99999;
+    if(desdeSetup > 2500 && !gLive.pidiendoToken && !gLive.reTimer){
+      log("Gemini Live: autocuidado detectó la conexión caída; reconecto");
+      gLiveReconectar(gLive.gen, "autocuidado");
+    }
+    return;
+  }
+  // v16.7 · autocuidado: liberar una reproducción de voz colgada.
+  try{
+    if(gLive.sonando && gLive.outGainCtx && gLive.sonandoHasta &&
+       typeof gLive.outGainCtx.currentTime === "number" &&
+       gLive.outGainCtx.currentTime > gLive.sonandoHasta + 2.5){
+      log("Gemini Live: autocuidado detectó audio colgado; lo libero");
+      gLiveCortarAudio();
+      if(gLive.finPendiente) gLiveCierreTurno();
+      else { gLiveAudioAgotado(); gLiveRefrescarEstado(); }
+      return;
+    }
+  }catch(e){}
   if(!gLive.pausado && !gLive.sonando){
     if(!gLive.ultimoEnvioAt || ahora - gLive.ultimoEnvioAt >= GLIVE_KEEPALIVE_MS){
       if(!gLiveSilencioPcm || gLiveSilencioPcm.length !== 3200) gLiveSilencioPcm = new Uint8Array(3200);
       gLiveEnviarAudio(gLiveSilencioPcm);
+    }
+  }
+  // v16.7 · autocuidado del micrófono: pista desconectada, capturador mudo,
+  // inicio trabado o micrófono ausente durante más de 6 s.
+  if(micOn && !gLive.pausado){
+    if(gLive.micEnvio && !gLive.micIniciando){
+      gLive.micFaltaDesde = 0;
+      var refPcm = gLive.ultimoPcmAt || gLive.micInicioAt || 0;
+      var pistaMuerta = false;
+      try{
+        var trs = (gLive.micStream && gLive.micStream.getAudioTracks) ? gLive.micStream.getAudioTracks() : [];
+        if(trs && trs.length && trs[0].readyState === "ended") pistaMuerta = true;
+      }catch(e){}
+      if(pistaMuerta || (refPcm && ahora - refPcm > 10000)){
+        log("Gemini Live: autocuidado reinicia el micrófono (" + (pistaMuerta ? "pista desconectada" : "sin muestras de audio") + ")");
+        clearTimeout(gLive.micRetry); gLive.micRetry = null;
+        gLiveDetenerMicro();
+        gLiveIniciarMicro(gLive.gen);
+      }
+    } else if(gLive.micIniciando && gLive.micInicioAt && ahora - gLive.micInicioAt > 10000){
+      log("Gemini Live: autocuidado reinicia el micrófono que tardaba demasiado en iniciar");
+      clearTimeout(gLive.micRetry); gLive.micRetry = null;
+      gLiveDetenerMicro();
+      gLiveIniciarMicro(gLive.gen);
+    } else if(!gLive.micEnvio && !gLive.micIniciando && !gLive.micRetry){
+      if(!gLive.micFaltaDesde) gLive.micFaltaDesde = ahora;
+      else if(ahora - gLive.micFaltaDesde > 6000){
+        log("Gemini Live: autocuidado repone el micrófono que faltaba");
+        gLive.micFaltaDesde = 0;
+        gLiveDetenerMicro();
+        gLiveIniciarMicro(gLive.gen);
+      }
     }
   }
   if(!gLiveDiscreto()){
@@ -11580,11 +12701,42 @@ function gLiveTick(){
     }
     return;
   }
+  // v16.7 · autocuidado del centinela de «Viernes»: inicio trabado (>15 s) o
+  // reconocedor activo demasiado tiempo (~2 min) → lo reinicio.
+  if(!gLive.gateAbierta && !gLive.pausado && !onHold && !gLive.sonando){
+    if(gLive.wakeRec && gLive.wakeIniciando && gLive.wakeInicioAt && ahora - gLive.wakeInicioAt > 15000){
+      log("Gemini Live: autocuidado reinicia el centinela trabado al iniciar");
+      gLiveCentinelaDetener();
+      gLiveCentinelaIniciar();
+    } else if(gLive.wakeActivo && gLive.wakeRecAt && ahora - gLive.wakeRecAt > 120000){
+      log("Gemini Live: renuevo el centinela de «Viernes»");
+      gLiveCentinelaDetener();
+      gLiveCentinelaIniciar();
+    }
+  }
   if(gLive.gateAbierta){
     if(ahora >= (gLive.gateHasta || 0)){
       if(gLive.sonando || gLive.finPendiente || (gLive.toolPendiente || 0) > 0 || (puenteVoz && puenteVoz.active)){
-        gLive.gateHasta = ahora + 2000;
+        var ultSon = (gLive.tiempos && gLive.tiempos.ultimoAudioAt) || 0;
+        var activoReciente = (gLive.sonando && ahora - ultSon < 3000)
+          || (gLive.pcmUltimaVoz && ahora - gLive.pcmUltimaVoz < 4000)
+          || (gLive.tiempos && gLive.tiempos.ultimoToolAt && ahora - gLive.tiempos.ultimoToolAt < 4000);
+        if(activoReciente){
+          gLive.gateProrrogaDesde = 0;
+          gLive.gateHasta = ahora + 2000;
+        } else {
+          if(!gLive.gateProrrogaDesde) gLive.gateProrrogaDesde = ahora;
+          if(ahora - gLive.gateProrrogaDesde > 45000){
+            log("Gemini Live: autocuidado cierra la puerta de escucha atascada");
+            gLive.gateProrrogaDesde = 0;
+            if(gLive.finPendiente && !gLive.sonando) gLive.finPendiente = false;
+            gLivePuertaCerrar();
+          } else {
+            gLive.gateHasta = ahora + 2000;
+          }
+        }
       } else {
+        gLive.gateProrrogaDesde = 0;
         gLivePuertaCerrar();
       }
     }
@@ -11595,6 +12747,9 @@ function gLiveTick(){
 function gLiveDetenerMicro(){
   gLive.micEnvio = false;
   gLive.micIniciando = false;
+  gLive.micFaltaDesde = 0;
+  gLive.micInicioAt = 0;
+  gLive.ultimoPcmAt = 0;
   gLive.micGen = (gLive.micGen || 0) + 1;
   try{
     if(gLive.micNode){
@@ -11617,9 +12772,10 @@ function gLiveDetenerMicro(){
 }
 function gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen){
   try{
-    var nodo = ctx.createScriptProcessor(4096, 1, 1);
+    // v16.7: bloques de 2048 muestras → ~50 ms de PCM por envío (antes ~100 ms).
+    var nodo = ctx.createScriptProcessor(2048, 1, 1);
     var ratio = ctx.sampleRate / 16000;
-    var phase = 0, acc = 0, n = 0, out = new Int16Array(1600), outLen = 0;
+    var phase = 0, acc = 0, n = 0, out = new Int16Array(GLIVE_PCM_MUESTRAS), outLen = 0;
     nodo.onaudioprocess = function(ev){
       if(myMic !== gLive.micGen || gen !== gLive.gen || !gLive.activo) return;
       var ch = ev.inputBuffer.getChannelData(0);
@@ -11631,7 +12787,7 @@ function gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen){
           if(v > 1) v = 1; else if(v < -1) v = -1;
           out[outLen++] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);
           acc = 0; n = 0; phase -= ratio;
-          if(outLen >= 1600){
+          if(outLen >= GLIVE_PCM_MUESTRAS){
             gLivePcmEntrante(new Uint8Array(out.subarray(0, outLen)));
             outLen = 0;
           }
@@ -11660,7 +12816,7 @@ function gLiveConectarWorklet(ctx, fuente, sink, myMic, gen){
       "    super();",
       "    this.ratio = sampleRate / 16000;",
       "    this.phase = 0; this.acc = 0; this.n = 0;",
-      "    this.out = new Int16Array(1600); this.outLen = 0;",
+      "    this.out = new Int16Array(" + GLIVE_PCM_MUESTRAS + "); this.outLen = 0;",
       "  }",
       "  process(inputs){",
       "    var input = inputs[0];",
@@ -11673,9 +12829,9 @@ function gLiveConectarWorklet(ctx, fuente, sink, myMic, gen){
       "        if(v > 1) v = 1; else if(v < -1) v = -1;",
       "        this.out[this.outLen++] = v < 0 ? Math.round(v * 32768) : Math.round(v * 32767);",
       "        this.acc = 0; this.n = 0; this.phase -= this.ratio;",
-      "        if(this.outLen >= 1600){",
+      "        if(this.outLen >= " + GLIVE_PCM_MUESTRAS + "){",
       "          this.port.postMessage(this.out.buffer, [this.out.buffer]);",
-      "          this.out = new Int16Array(1600); this.outLen = 0;",
+      "          this.out = new Int16Array(" + GLIVE_PCM_MUESTRAS + "); this.outLen = 0;",
       "        }",
       "      }",
       "    }",
@@ -11735,6 +12891,9 @@ function gLiveIniciarMicro(gen){
     return;
   }
   gLive.micIniciando = true;
+  gLive.micInicioAt = Date.now();
+  gLive.micFaltaDesde = 0;
+  gLive.ultimoPcmAt = 0;
   var myMic = ++gLive.micGen;
   navigator.mediaDevices.getUserMedia({ audio:{
     echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1,
@@ -11770,6 +12929,7 @@ function gLiveIniciarMicro(gen){
     gLive.micSink = sink;
     gLive.micEnvio = true;
     gLive.micIniciando = false;
+    gLive.ultimoPcmAt = Date.now();
     try{
       var tr = stream.getAudioTracks && stream.getAudioTracks()[0];
       if(tr){
@@ -11785,6 +12945,7 @@ function gLiveIniciarMicro(gen){
     gLiveConectarWorklet(ctx, fuente, sink, myMic, gen);
   }).catch(function(e){
     gLive.micIniciando = false;
+    gLive.micInicioAt = 0;
     if(gen !== gLive.gen || !gLive.activo) return;
     var nom = (e && e.name) || "";
     if(nom === "NotAllowedError" || nom === "SecurityError" || nom === "PermissionDeniedError"){
@@ -11927,8 +13088,11 @@ function gLiveToolCall(gen, tc){
         var baseInt = gLive.interrupciones || 0;
         log("Gemini Live → Viernes: " + peticion);
         gLive.toolPendiente = (gLive.toolPendiente || 0) + 1;
+        var tHerramienta = Date.now();
+        if(gLive.tiempos) gLive.tiempos.ultimoToolAt = tHerramienta;
         return puenteSilencioso(peticion).then(function(resp){
           if(gLive.toolPendiente > 0) gLive.toolPendiente--;
+          if(gLive.tiempos){ gLive.tiempos.herramienta = Date.now() - tHerramienta; gLive.tiempos.ultimoToolAt = Date.now(); }
           if(gen !== gLive.gen || !gLive.activo) return;
           if((id && gLive.cancelados && gLive.cancelados[id]) || (gLive.interrupciones || 0) !== baseInt){
             log("Gemini Live: descarto respuesta de herramienta (turno interrumpido o cancelado)");
@@ -11937,6 +13101,7 @@ function gLiveToolCall(gen, tc){
           gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { result: String(resp || "Listo.").slice(0, 1800) } }]);
         }, function(err){
           if(gLive.toolPendiente > 0) gLive.toolPendiente--;
+          if(gLive.tiempos){ gLive.tiempos.herramienta = Date.now() - tHerramienta; gLive.tiempos.ultimoToolAt = Date.now(); }
           log("Gemini Live: puente falló · " + ((err && err.message) || err));
           if(gen !== gLive.gen || !gLive.activo) return;
           if((id && gLive.cancelados && gLive.cancelados[id]) || (gLive.interrupciones || 0) !== baseInt) return;
@@ -11962,8 +13127,14 @@ function gLiveConectar(gen, token, handle){
   gLive.entradaTexto = "";
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
+  gLive.gateProrrogaDesde = 0;
   gLive.pcmEnviando = false;
   gLiveCentinelaDetener();
+  if(gLive.tiempos){
+    gLive.tiempos.conexionAt = Date.now();
+    gLive.tiempos.setupAt = 0;
+    gLive.tiempos.setup = 0;
+  }
   clearTimeout(gLive.tmoSetup);
   gLive.tmoSetup = null;
   if(gLive.ws){
@@ -12048,6 +13219,10 @@ function gLiveRecibir(gen, txt){
     gLive.setupOk = true;
     gLive.fase = "lista";
     gLive.intentos = 0;
+    if(gLive.tiempos){
+      gLive.tiempos.setupAt = Date.now();
+      if(gLive.tiempos.conexionAt) gLive.tiempos.setup = Math.max(0, gLive.tiempos.setupAt - gLive.tiempos.conexionAt);
+    }
     gLiveReiniciarGestion();
     gLiveEstadoUI("Gemini Live conectada · " + GEMINI_LIVE_MODEL + " · voz " + gLiveVoz());
     if(!gLive.avisado){
@@ -12066,6 +13241,9 @@ function gLiveRecibir(gen, txt){
     }
     gLiveRefrescarEstado();
     gLiveIniciarMicro(gen);
+    // v16.7: si la puerta quedó abierta al conectar, envío el audio reciente
+    // del anillo (lo que el usuario dijo mientras se establecía la sesión).
+    if(gLiveDiscreto() && gLive.gateAbierta && !gLive.pausado && !onHold) gLiveVolcarReciente(GLIVE_WAKE_BUFFER_MS);
     if(gLive.pausado) gLiveEnviarFinAudio();
     return;
   }
@@ -12163,10 +13341,12 @@ function gLiveRenovarTokenYConectar(gen){
   if(gen !== gLive.gen || !gLive.activo) return;
   if(gLive.pidiendoToken) return;
   gLive.pidiendoToken = true;
+  var tToken = Date.now();
   gLivePedirToken().then(function(j){
     if(gen !== gLive.gen) return;
     gLive.pidiendoToken = false;
     if(!gLive.activo) return;
+    if(gLive.tiempos) gLive.tiempos.token = Date.now() - tToken;
     gLive.token = j.token;
     gLive.tokenAt = Date.now();
     gLive.tokenExp = Date.parse(j.expiresAt) || (Date.now() + 30 * 60 * 1000);
@@ -12182,6 +13362,11 @@ function gLiveRenovarTokenYConectar(gen){
 function gLiveReconectar(gen, motivo){
   if(gen !== gLive.gen || !gLive.activo) return;
   gLive.intentos = 0;
+  gLive.reconexiones = (gLive.reconexiones || 0) + 1;
+  gLive.ultimaReconexionAt = Date.now();
+  gLive.ultimoError = String(motivo || "reconexión");
+  gLive.ultimoErrorAt = gLive.ultimaReconexionAt;
+  if(gLive.tiempos){ gLive.tiempos.setupAt = 0; gLive.tiempos.setup = 0; }
   clearTimeout(gLive.tmoSetup);
   gLive.tmoSetup = null;
   gLive.fase = "reconectando";
@@ -12189,6 +13374,7 @@ function gLiveReconectar(gen, motivo){
   gLive.finPendiente = false;
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
+  gLive.gateProrrogaDesde = 0;
   gLive.pcmEnviando = false;
   gLiveCentinelaDetener();
   updateLiveBar();
@@ -12205,12 +13391,17 @@ function gLiveReconectar(gen, motivo){
 }
 function gLiveCaida(gen, motivo, code){
   if(gen !== gLive.gen || !gLive.activo) return;
+  gLive.reconexiones = (gLive.reconexiones || 0) + 1;
+  gLive.ultimaReconexionAt = Date.now();
+  gLive.ultimoError = String(motivo || "caída de conexión");
+  gLive.ultimoErrorAt = gLive.ultimaReconexionAt;
   clearTimeout(gLive.tmoSetup);
   gLive.tmoSetup = null;
   gLive.setupOk = false;
   gLive.finPendiente = false;
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
+  gLive.gateProrrogaDesde = 0;
   gLive.pcmEnviando = false;
   gLiveCentinelaDetener();
   updateLiveBar();
@@ -12257,6 +13448,11 @@ function gLiveFalloToken(e){
   var status = (e && e.status) || 0;
   var det = gLiveTextoError((e && (e.detalle || e.message || e.error)) || e) || "error";
   var sinClave = code === "sin_clave" || status === 503 || /sin_clave/i.test(det);
+  gLive.reconexiones = (gLive.reconexiones || 0) + 1;
+  gLive.ultimaReconexionAt = Date.now();
+  gLive.ultimoError = "token: " + String(det).slice(0, 120);
+  gLive.ultimoErrorAt = gLive.ultimaReconexionAt;
+  gLive.gateProrrogaDesde = 0;
   gLive.intentos = (gLive.intentos || 0) + 1;
   gLive.fase = "reconectando";
   gLive.motivo = sinClave ? "sin_clave" : (code || "token");
@@ -12280,6 +13476,10 @@ function gLiveFalloLocal(motivo){
   var detalle = motivo || "error";
   log("Gemini Live: fallo local (" + detalle + ")");
   gLive.motivo = detalle;
+  gLive.reconexiones = (gLive.reconexiones || 0) + 1;
+  gLive.ultimaReconexionAt = Date.now();
+  gLive.ultimoError = "local: " + detalle;
+  gLive.ultimoErrorAt = gLive.ultimaReconexionAt;
   if(/micr|audio/i.test(detalle) && gLive.activo && micOn){
     gLiveDetenerMicro();
     gLiveEstadoUI("Gemini Live: recuperando el micrófono…");
@@ -12366,6 +13566,21 @@ function gLiveIniciar(){
   gLive.wakeUltimo = 0;
   gLive.wakeRechazoAt = 0;
   gLive.wakeLogAt = 0;
+  gLive.gateProrrogaDesde = 0;
+  /* v16.7 · telemetría limpia para el autoanálisis. */
+  gLive.reconexiones = 0;
+  gLive.ultimaReconexionAt = 0;
+  gLive.ultimoError = "";
+  gLive.ultimoErrorAt = 0;
+  gLive.tiempos = { token:0, setup:0, herramienta:0, conexionAt:0, setupAt:0, ultimoAudioAt:0, ultimoToolAt:0 };
+  gLive.micFaltaDesde = 0;
+  gLive.micInicioAt = 0;
+  gLive.ultimoPcmAt = 0;
+  gLive.ultimoAvisoBufferAt = 0;
+  gLive.wakeRecAt = 0;
+  gLive.wakeInicioAt = 0;
+  gLive.wakeUltimoResultAt = 0;
+  gLive.wakeFalloMotivo = "";
   gLiveCentinelaDetener();
   clearTimeout(gLive.tmoSetup); gLive.tmoSetup = null;
   clearTimeout(gLive.reTimer); gLive.reTimer = null;
@@ -12373,6 +13588,9 @@ function gLiveIniciar(){
   clearTimeout(gLive.micRetry); gLive.micRetry = null;
   updateLiveBar();
   gLiveEstadoUI("Pidiendo token efímero al Worker…");
+  // v16.7: abro el micrófono en paralelo mientras llega el token; el anillo
+  // local guarda lo que se diga durante la conexión para no perder el inicio.
+  gLiveIniciarMicro(gen);
   gLiveRenovarTokenYConectar(gen);
 }
 function gLiveDetener(silencioso){
@@ -12406,11 +13624,25 @@ function gLiveDetener(silencioso){
   gLiveCentinelaDetener();
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
+  gLive.gateProrrogaDesde = 0;
   gLive.pcmRing = [];
   gLive.pcmSeq = 0;
   gLive.pcmUltimoEnvioSeq = 0;
   gLive.pcmEnviando = false;
   gLive.ultimoEnvioAt = 0;
+  gLive.reconexiones = 0;
+  gLive.ultimaReconexionAt = 0;
+  gLive.ultimoError = "";
+  gLive.ultimoErrorAt = 0;
+  gLive.tiempos = { token:0, setup:0, herramienta:0, conexionAt:0, setupAt:0, ultimoAudioAt:0, ultimoToolAt:0 };
+  gLive.micFaltaDesde = 0;
+  gLive.micInicioAt = 0;
+  gLive.ultimoPcmAt = 0;
+  gLive.ultimoAvisoBufferAt = 0;
+  gLive.wakeRecAt = 0;
+  gLive.wakeInicioAt = 0;
+  gLive.wakeUltimoResultAt = 0;
+  gLive.wakeFalloMotivo = "";
   if(puenteVoz && puenteVoz.active) puenteTerminar("Sesión de voz terminada.", 1500);
   if(habia) gLiveEstadoUI("Gemini Live desconectada.");
   updateLiveBar();
@@ -12521,6 +13753,8 @@ function init(){
   setInterval(tickTimers, 1000);
   tickClock();
   setInterval(tickClock, 1000);
+  // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
+  perfIniciar();
   starfield();
   updateInstallUI();
 
@@ -12543,6 +13777,8 @@ function init(){
   checkReminders();
   setInterval(checkReminders, 20000);
   setInterval(gLiveTick, 250);
+  // v16.7: vigilancia silenciosa de autorreparación (solo con sesión/micrófono activos).
+  setInterval(autoDiagVigilar, 30000);
   renderBriefStatus();
   briefTick();
   setInterval(briefTick, 30000);
@@ -12550,8 +13786,8 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  if(window.requestAnimationFrame) requestAnimationFrame(orbNivelLoop);
-  log("VIERNES v16.6 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  orbNivelAsegurar();
+  log("VIERNES v16.7 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

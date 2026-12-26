@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.6>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.7>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.7
+
+- 🩺 **Autoanálisis y autorreparación**: Viernes se revisa a sí misma (fluidez, memoria, audio, micrófono, centinela de «Viernes», WebSocket de Gemini Live, Worker, almacenamiento y errores recientes) y corrige sola los fallos locales seguros: reanudar audio, liberar voz colgada, reconectar la sesión, reiniciar micrófono o centinela, cerrar una puerta atascada, limpiar cachés temporales, reparar la configuración dañada o activar el ahorro. Nunca enciende el micrófono por su cuenta, no borra datos y no cambia el motor de voz.
+- 🗣 **Comandos de voz nuevos**: «autoanalízate», «autodiagnóstico», «revisa qué pasa», «verifica qué sucede», «por qué no escuchas», «estás lenta», «qué te pasa», «revisa tu estado»; «solo diagnostica», «sin cambiar nada» o «no repares» solo informan sin tocar nada; «soluciona los problemas», «arréglalo», «repara» o «corrige los fallos» reparan lo que haga falta.
+- 🔋 **Modo ahorro y rendimiento**: en **Ajustes → Herramientas → Rendimiento** se elige **automático**, **ahorro siempre** o **máximo rendimiento**. En automático se activa si el equipo es modesto (≤4 núcleos o ≤4 GB), hay ahorro de datos, red lenta, movimiento reducido, batería baja (≤20 % sin carga) o se detectan menos de 45 FPS o fluidez inferior al 70 %. El ahorro apaga animaciones decorativas, filtros de fondo y estrellas. También por voz: «modo ahorro», «desactiva modo ahorro», «modo automático de rendimiento», «optimiza tu rendimiento» o «cómo va tu rendimiento».
+- ⚡ **Escucha más rápida y con menos consumo**: el micrófono se abre en paralelo mientras llega el token y el audio previo queda en el anillo local para no perder el inicio; los bloques de PCM pasan de ~100 ms a 50 ms, el colchón inicial baja a 25 ms y el audio usa latencia interactiva. En modo discreto el VAD de Gemini usa sensibilidad alta de inicio y fin (120 ms de prerrelleno, 480 ms de silencio); en continuo se mantiene conservador (250 ms, 620 ms). El orbe y el VAD se evalúan a ~30 fps, el campo de estrellas baja a 60 estrellas a ~20 fps y todos los bucles de pintado se pausan sin voz/micrófono activos o con la pestaña oculta.
+- 🛟 **Autocuidado y vigilancia**: el audio nunca acumula más de 96 KB en el socket; si el micrófono, el centinela, la reproducción o la puerta de escucha se quedan colgados, se reinician solos. Cada 30 s, solo con sesión o micrófono activos y autorreparación activada, Viernes vigila en silencio y repara únicamente fallos operativos de audio, micrófono, centinela, puerta o conexión.
+- 🧪 **Pruebas y diagnóstico**: **Ajustes → Pruebas** tiene ahora **Autoanálisis y autorreparación** («Autoanálisis y reparar», «Solo diagnosticar», «Comandos de voz» y el detalle completo), además del **Diagnóstico clásico** de siempre. **Ajustes → Herramientas** añade **Medir rendimiento**, **Solo diagnosticar** y el estado en vivo del modo y los FPS.
+- ✅ **Sin cambios en el Worker**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`) y mismo `proxy-worker.js`.
 
 ## ✨ Lo nuevo en v16.6
 
@@ -247,7 +257,7 @@ Tras cada respuesta tienes 12 segundos de seguimiento para seguir hablando sin r
 - **Modo discreto** (Ajustes → Herramientas → Escucha selectiva, activado por defecto): el audio se analiza en el dispositivo y solo se envía a Gemini durante una ventana de conversación y cuando hay **voz cercana**. La ventana inicial dura 15 s, el seguimiento tras responder dura 12 s y después la puerta se cierra: en espera, la TV y las conversaciones ajenas no llegan a Gemini.
 - **Centinela de «Viernes»**: en espera, el dictado del navegador (Chrome/Edge) escucha la palabra clave y el nivel PCM local confirma que viene de cerca; «el viernes tengo cita» no despierta. Si el centinela no está disponible o se deniega el micrófono, Viernes lo indica y queda el botón **🎙 Hablar** y el orbe.
 - **Al despertar no se pierde el inicio**: se envían a Gemini hasta 1.5 s del audio reciente (anillo PCM local) justo antes de la frase.
-- **VAD poco sensible y audio proactivo**: Gemini Live usa detección de inicio/fin en sensibilidad baja, 650 ms de silencio para cerrar turno, `proactivity.proactiveAudio` y una regla principal de escucha selectiva en el prompt (TV, anuncios, conversaciones ajenas y «viernes» como día de la semana); si duda, calla.
+- **VAD adaptado al modo y audio proactivo**: en modo discreto (el filtro local ya descarta TV y ruido) Gemini Live usa detección de inicio/fin en sensibilidad alta, 120 ms de prerrelleno y 480 ms de silencio para cerrar el turno antes; en modo continuo mantiene sensibilidad baja, 250 ms de prerrelleno y 620 ms de silencio. En ambos casos usa `proactivity.proactiveAudio` y una regla principal de escucha selectiva en el prompt (TV, anuncios, conversaciones ajenas y «viernes» como día de la semana); si duda, calla.
 - **Voz cercana**: el micrófono usa **cancelación de eco, supresión de ruido y ganancia automática**, y el umbral RMS se adapta al ruido de fondo.
 - **Keepalive**: cada ~30 s se envía un bloque de 100 ms de silencio PCM si no hay audio, sin hacerlo en pausa ni mientras Viernes habla, para que Google no cierre la sesión por inactividad.
 - **Si desactivas el modo discreto**, el micrófono vuelve a enviarse de forma continua a Gemini (más simple, pero la TV y las voces de fondo vuelven a oírse).
@@ -391,8 +401,8 @@ El panel de configuración tiene siete pestañas:
 - **Interacción** — motor fijo **Gemini Live 1**, voz de Gemini Live, estado de conexión, frase de acceso y notificaciones.
 - **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming para respuestas escritas y ubicación.
-- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **sonidos breves de interfaz**, **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades personalizadas y datos guardados.
-- **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **sonidos breves de interfaz**, **rendimiento** (modo automático/ahorro/máximo, autorreparación, medir rendimiento, solo diagnosticar y estado en vivo), **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades personalizadas y datos guardados.
+- **Pruebas** — **autoanálisis y autorreparación** (analizar y reparar, solo diagnosticar, comandos de voz y detalle completo de rendimiento, memoria, audio, sesión, centinela, red, almacenamiento y errores) y **diagnóstico clásico** de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
 
@@ -512,5 +522,7 @@ La URL del Worker se ajusta en **Ajustes → Conexión**; no hay archivos `confi
 | Repite el mismo saludo | Saludos variados desactivados o pocas variantes en ese tramo horario | Activa «Saludos variados e inteligentes»; hay 4–5 aperturas por tramo y se evitan las últimas 12 |
 | El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |
 | No aparece «Instalar app» | El navegador no la considera instalable todavía | Abre el menú ⋮ → «Instalar aplicación»; en iPhone usa Compartir → «Añadir a pantalla de inicio» |
+| Va lenta, consume mucha batería o el equipo se calienta | Animaciones y filtros activos, o modo de rendimiento forzado al máximo | Di «Viernes, optimiza tu rendimiento» o elige **Ajustes → Herramientas → Rendimiento → Ahorro siempre activado**; usa **Medir rendimiento** para ver FPS y fluidez |
+| No sabes por qué no escucha o falla la conexión | Audio suspendido, micrófono o centinela colgados, WS caído, Worker sin respuesta | Di «Viernes, autoanalízate» o «revisa qué pasa» (con autorreparación corrige fallos locales seguros); para solo informar, di «solo diagnostica». También en **Ajustes → Pruebas → Autoanálisis y autorreparación** |
 
-Diagnóstico rápido: **Ajustes → Pruebas → Ejecutar diagnóstico** y **Probar herramientas**.
+Diagnóstico rápido: **Ajustes → Pruebas → Autoanálisis y autorreparación** (autoanálisis, solo diagnosticar y comandos de voz), **Diagnóstico clásico → Ejecutar diagnóstico** y **Probar herramientas**.
