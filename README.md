@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.4>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.5>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.5
+
+- 🧹 **Optimización completa de herramientas y habilidades**: Viernes conserva solo lo que aporta a un asistente de voz cotidiano. El HTML baja más de 60 KB y desaparece el catálogo externo de 195 KB.
+- 🗑 **Biblioteca Muse eliminada**: se retiraron el catálogo `muse-skills.json`, su búsqueda e instalación desde Herramientas, los comandos de voz («busca habilidades…», «instala la habilidad…») y su estado guardado. Las habilidades ahora son solo las que tú creas.
+- 🧩 **Habilidades nativas fuera**: se retiraron los 20 presets que se activaban solos por palabras clave (cocina, entrevista, negociación, etc.). Quedan tus habilidades personalizadas, que se activan por palabras clave o por voz y duran 45 minutos.
+- 📉 **Menos ruido en el prompt**: sin hábitos, gastos ni diario inyectados en cada respuesta. El contexto ahora lleva perfil, agenda, tareas, listas, cumpleaños, notas e instrucciones.
+- 🎯 **Herramientas de nicho fuera**: se retiraron gastos, hábitos, diario/ánimo y utilidades rápidas (moneda, dados, elegir, cuenta regresiva, hora en ciudades); esas preguntas simples las resuelve Gemini Live directamente. Se mantienen agenda, listas, cumpleaños, notas, tareas, memoria, resumen, temporizadores, visión, ubicación, divisas, unidades, cálculo, imágenes, enlaces, llegada y el puente `consultar_asistente`.
+- 🧾 **Copia de seguridad y borrado más simples**: el JSON exportado incluye perfil, notas, tareas, agenda, listas, cumpleaños, habilidades personalizadas y recordatorios; las copias antiguas se importan igual (los campos retirados se ignoran).
+- 🧽 **Limpieza del repositorio**: se borraron los archivos heredados que `index.html` no cargaba (`app.js`, `styles.css`, `escucha.js`, `gmail.js`, `outlook.js`, `memoria.js`, `vozid.js`, `eagle.js`, `vosk-stt.js`).
 
 ## ✨ Lo nuevo en v16.4
 
@@ -196,7 +206,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 - 🎲 **Utilidades rápidas**: lanzar moneda o dados, elegir entre opciones, cuenta regresiva a una fecha o festivo («Navidad», «Año Nuevo») y hora en otras ciudades.
 - 🔗 **Contexto conectado**: el perfil, la agenda, las listas, los hábitos y los gastos se inyectan en el prompt para que las respuestas usen tu vida real sin recitarla.
 - 💾 **Copia de seguridad ampliada**: el JSON ahora incluye perfil, agenda, listas, cumpleaños, gastos, hábitos y diario, con importación que evita duplicados.
-- 🕐 **Todo lo de v13 sigue**: reloj a todo lo ancho, app de Chrome, dictado con reintentos, escucha selectiva, huella de voz, visión/OCR, imágenes, traducción, divisas y habilidades Muse.
+- 🕐 **Todo lo de v13 sigue**: reloj a todo lo ancho, app de Chrome, dictado con reintentos, escucha selectiva, huella de voz, visión/OCR, imágenes, traducción, divisas y habilidades Muse. *(Las utilidades de gastos, hábitos, diario y la biblioteca Muse se retiraron en v16.5.)*
 
 ## ✨ Lo nuevo en v13
 
@@ -216,7 +226,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 
 ## 🎤 Cómo se usa
 
-1. Abre la página en **Chrome o Edge** (recomendados; con Whisper también funciona en otros navegadores compatibles con MediaRecorder).
+1. Abre la página en **Chrome o Edge** (recomendados).
 2. Permite el **micrófono** una sola vez.
 3. Toca el **orbe** para activar la escucha.
 4. Di **«VIERNES, ¿qué hora es?»** y escucha la respuesta.
@@ -234,21 +244,16 @@ Tras cada respuesta tienes 12 segundos de seguimiento para seguir hablando sin r
 - **Si desactivas el modo discreto**, el micrófono vuelve a enviarse de forma continua a Gemini (más simple, pero la TV y las voces de fondo vuelven a oírse).
 - El análisis de proximidad y el anillo PCM ocurren en el dispositivo; no se guarda audio. El centinela usa la Web Speech API del navegador (ver **Privacidad y datos**).
 
-## 📚 Biblioteca de habilidades Muse
+## 🧩 Habilidades personalizadas
 
-Meta publicó el formato abierto **Agent Skills**: cada habilidad es un `SKILL.md` con instrucciones en texto. Viernes integra el catálogo comunitario [awesome-muse-skills](https://github.com/aicodedecode/awesome-muse-skills) (MIT), con **901 habilidades en 31 categorías**.
+Las habilidades son opcionales: cada una es un nombre, unas palabras clave y unas instrucciones de texto que Viernes sigue cuando se activa.
 
-- **Buscar**: Herramientas → Biblioteca Muse, o por voz: «busca habilidades de viaje», «qué habilidades hay de presupuesto».
-- **Instalar**: «instala la habilidad meal plan generator». Se descarga solo ese archivo y queda guardado en tu teléfono.
-- **Usar**: «usa la habilidad time tracker». Si no está instalada, la instala y la activa en un solo paso. También puedes decir el nombre: «usa pdf-pro».
-- **Quitar**: «quita la habilidad time tracker».
-- **Duración**: una habilidad Muse queda activa 20 minutos (las nativas, 45). «Sal del modo activo» la desactiva antes.
+- **Crear**: Herramientas → Habilidades → nombre, palabras clave e instrucciones → **Crear habilidad**. También se pueden importar desde una copia de seguridad.
+- **Usar**: «activa la habilidad …», «modo …», o simplemente habla usando una de sus palabras clave. Si hay una habilidad activa, se aplica a todas las respuestas; también puedes decir «sal del modo activo».
+- **Duración**: una habilidad activa dura 45 minutos. Las que se activan por palabras clave se aplican solo a ese turno.
+- **Ver o borrar**: «qué habilidades tienes» muestra la tarjeta; en Herramientas cada habilidad personalizada tiene su botón **Borrar**.
 
-Además hay **20 habilidades nativas** pensadas para voz: cocina, estudio, entrevista, negociación, viaje, finanzas, escritura, salud, debate, técnico, planificador, interrogatorio, diseño, investigación, decisiones, hábitos, accesibilidad, resumen, correo y seguridad.
-
-**Seguridad**: las habilidades son texto, nunca código. Se inyectan como guía de trabajo con un delimitador y una instrucción explícita de no obedecer intentos de revelar datos, desactivar confirmaciones o enviar información a terceros. No pueden ejecutar acciones por sí solas: toda herramienta sigue pasando por los permisos de Viernes.
-
-El catálogo vive en `muse-skills.json` y se carga aparte; si ese archivo no está disponible, la app funciona igual con las habilidades nativas.
+**Seguridad**: las instrucciones son texto, nunca código; se añaden al prompt como guía con prioridad sobre el estilo general, pero sin poder saltarse la seguridad ni los permisos de Viernes. No ejecutan acciones por sí solas.
 
 ## 🕐 Reloj a todo lo ancho y app de Chrome
 
@@ -299,11 +304,8 @@ La detección es **local**: MediaPipe detecta que hay caras y face-api calcula l
 | «Borra mi perfil» | Borra todo el perfil (pide confirmación) |
 | «Añade una instrucción: respóndeme directo» | Instrucción permanente |
 | «A partir de ahora háblame en inglés» | Instrucción permanente |
-| «Modo cocina» / «modo entrevista» | Activa una habilidad nativa |
-| «Busca habilidades de viaje» | Busca en la biblioteca Muse |
-| «Instala la habilidad meal plan generator» | Descarga y guarda esa habilidad |
-| «Usa la habilidad time tracker» | La instala si hace falta y la activa |
-| «Quita la habilidad time tracker» | La elimina del teléfono |
+| «Modo …» / «activa la habilidad …» | Activa una habilidad personalizada |
+| «Qué habilidades tienes» | Muestra tus habilidades personalizadas |
 | «Sal del modo activo» | Desactiva la habilidad |
 
 ### Agenda, listas y vida diaria
@@ -318,18 +320,10 @@ La detección es **local**: MediaPipe detecta que hay caras y face-api calcula l
 | «Marca leche en la lista del súper» / «quita el pan de la lista» | Marca o quita artículos |
 | «El cumpleaños de Ana es el 5 de mayo» | Guarda un cumpleaños |
 | «Quién cumple años este mes» / «cuánto falta para el cumpleaños de Ana» | Consulta cumpleaños |
-| «Gasté 250 en comida» | Registra un gasto con categoría |
-| «Cuánto he gastado hoy/esta semana/este mes» | Total y desglose |
-| «Crear hábito leer 10 minutos» / «marcar hábito leer» | Crea o marca un hábito |
-| «Racha del hábito leer» / «mis hábitos» | Racha y pendientes de hoy |
-| «Hoy me siento cansado» / «anota en mi diario…» | Registra ánimo o nota |
-| «Cómo me he sentido» / «mi diario» | Resumen de los últimos días |
-| «Dame el resumen del día» | Agenda, tareas, cumpleaños, hábitos y gastos |
+| «Dame el resumen del día» | Agenda, tareas y cumpleaños |
 | «Programa el resumen a las 7 de la mañana» | Activa el resumen diario con noticias, clima y tareas |
 | «Quiero el resumen todos los días a las 6:30» | Cambia la hora del resumen |
 | «A qué hora es el resumen» / «desactiva el resumen diario» | Consulta o cancela la programación |
-| «Lanza una moneda» / «lanza dos dados de 6» / «elige entre A, B y C» | Utilidades rápidas |
-| «Cuántos días faltan para Navidad» / «qué hora es en Tokio» | Cuenta regresiva y zonas horarias |
 
 ### Tiempo, números y datos
 
@@ -388,7 +382,7 @@ El panel de configuración tiene siete pestañas:
 - **Interacción** — motor fijo **Gemini Live 1**, voz de Gemini Live, estado de conexión, frase de acceso y notificaciones.
 - **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming para respuestas escritas y ubicación.
-- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades nativas, biblioteca Muse y datos guardados.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades personalizadas y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -399,23 +393,23 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 - **Modo extremo**: razona desde primeros principios, contrasta la web como evidencia parcial y llega a una conclusión propia. Se activa por voz («modo extremo») o en Ajustes.
 - **Streaming**: acelera las respuestas escritas del cerebro de Viernes; la voz de Gemini Live ya responde en tiempo real.
 - **Honestidad**: si no sabe o no puede verificar algo, lo dice; no inventa cifras ni fuentes.
-- **Contexto**: cada respuesta incorpora tus instrucciones, tu perfil aprendido, la agenda, las tareas pendientes, las listas, los hábitos, los gastos del día, las notas recientes y la habilidad activa.
+- **Contexto**: cada respuesta incorpora tus instrucciones, tu perfil aprendido, la agenda, las tareas pendientes, las listas, los cumpleaños próximos, las notas recientes y la habilidad activa.
 
 ## 🔒 Privacidad y datos
 
 - La clave de Groq y la de Gemini viven **solo en el Worker**, nunca en la página.
 - **Con Gemini Live 1 (único motor de voz desde v16.2)**, en **modo discreto** (por defecto) el navegador analiza el PCM 16 kHz en el dispositivo y solo envía a Google tu voz cercana durante la ventana de conversación (más hasta 1.5 s del anillo reciente al decir «Viernes»). La voz sintetizada (PCM 24 kHz) vuelve por el mismo WebSocket cifrado. **En espera, el detector de «Viernes» usa el reconocimiento de voz del navegador (Web Speech API de Chrome/Edge)**, que puede enviar el audio a los servidores de Google para dictarlo; solo se busca la palabra clave y se valida con el nivel local. Si desactivas el modo discreto, el micrófono vuelve a enviarse de forma continua a Gemini. El Worker solo emite el token efímero con `GEMINI_API_KEY`; no ve ni almacena el audio. Google procesa el audio para la conversación: en el **plan gratuito** de la API puede usar el contenido para mejorar sus servicios, así que si te importa la confidencialidad usa el nivel de pago. El puente a herramientas envía a Google solo el texto de `peticion` y el resultado textual de Viernes; las notas, tareas, agenda y demás siguen guardadas en tu navegador y nunca se suben salvo en ese texto necesario para responder.
 - El texto de las herramientas y la generación de respuestas del cerebro de Viernes se envían a Groq a través del Worker; la voz Edge ya no se usa para conversar. El dictado Whisper/Chrome queda como código heredado de versiones anteriores y no se activa en el flujo normal; en v16.4 el dictado de Chrome/Edge sí se usa en modo discreto como centinela de «Viernes» en espera. El VAD local, el anillo PCM y la detección de proximidad siguen siendo locales.
-- Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños, gastos, hábitos, diario**, habilidades, ajustes y temporizadores se guardan **en tu navegador**.
+- Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños**, habilidades personalizadas, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
 - Puedes ver, editar o borrar cualquier dato del perfil desde **Herramientas → Memoria profunda**.
 - El resumen programado consulta titulares públicos de Google News a través de `api.rss2json.com` y el clima de Open-Meteo. Solo se envía la dirección del feed y las coordenadas; no se envía tu perfil ni tu audio. Para el clima, si la geolocalización falla se usa la última ubicación guardada o, si no existe, una estimación aproximada por IP de BigDataCloud (`reverse-geocode-client`); esa estimación no se guarda como ubicación.
-- El catálogo Muse se descarga desde GitHub; solo se baja el cuerpo de las habilidades que instalas y queda en tu navegador. No se envía nada de tu audio ni de tus datos.
+- Las habilidades personalizadas que creas o importas se guardan solo en tu navegador; no se descargan catálogos externos ni se envía nada de tu audio o de tus datos.
 - El OCR se ejecuta **en tu dispositivo** con Tesseract.js.
 - El **reconocimiento facial** corre en tu dispositivo con face-api.js. Se guarda solo un descriptor numérico de 128 valores por persona en `localStorage` (`viernes_rostros_v1`); **no se guardan fotos ni video** y los rostros nunca se envían al Worker ni a Groq. Puedes borrar a una persona o todos los rostros desde Llegada.
 - Los **saludos de llegada** se generan en el dispositivo con la hora, el día, la agenda y las tareas; las últimas 12 aperturas se guardan en `viernes_saludos_v1` solo para no repetirlas. La pregunta de orden y el aviso de acompañantes no llaman a la nube. La confirmación pendiente caduca a los 90 segundos.
 - El **análisis visual** envía una foto a Groq solo cuando tú lo pides (botón «Analizar lo que ve ahora», «qué ves» o cámara). La foto se reduce antes de enviarse y no se guarda. El prompt prohíbe identificar personas por nombre; la identidad se resuelve aparte, en local.
-- Puedes exportar tu perfil, notas, tareas, agenda, listas, cumpleaños, gastos, hábitos, diario, habilidades y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
+- Puedes exportar tu perfil, notas, tareas, agenda, listas, cumpleaños, habilidades personalizadas y recordatorios a JSON, importarlos en otro dispositivo o borrarlos desde Herramientas. Los ajustes de cada dispositivo no se copian.
 
 ## 🚀 Puesta en marcha
 
@@ -452,8 +446,7 @@ El micrófono necesita **HTTPS** o **localhost**:
 
 ## ⚠️ Limitaciones
 
-- **Chrome y Edge** son los navegadores recomendados; sin Whisper solo ellos tienen dictado por voz y en otros navegadores funciona el texto.
-- **Whisper necesita conexión y el Worker actualizado** con `POST /stt`. Si falla, Viernes cae al dictado de Chrome; el audio de cada frase se sube a Groq y se factura ~$0.04 por hora (mínimo 10 s por petición). El primer uso tras cambiar de motor puede tardar un poco más mientras se abre el micrófono.
+- **Chrome y Edge** son los navegadores recomendados: el centinela de «Viernes» usa su dictado (Web Speech API) y el botón **🎙 Hablar** funciona en navegadores compatibles con micrófono; en los demás siempre queda el texto.
 - **Gemini Live 1** necesita conexión, el Worker actualizado con `/live-token` y el secreto `GEMINI_API_KEY`; su plan gratuito tiene límites de uso y puede usar el contenido para mejorar servicios (el de pago cuesta ~$0.005/min de audio de entrada y ~$0.018/min de salida). El WebSocket se cierra por inactividad tras ~120 s sin mensajes del cliente; en v16.4 un keepalive de 100 ms de silencio PCM cada ~30 s lo evita (no se envía en pausa ni mientras habla). Google puede pedir reconexión (`GoAway`) cada ~57 min: la app reconecta sola sin límite de intentos y nunca cambia al motor clásico. En **modo discreto**, si el navegador no soporta el dictado (Web Speech API) o se deniega el micrófono, el centinela de «Viernes» no está disponible y hay que usar **🎙 Hablar** o tocar el orbe/estado. Si el micrófono está bloqueado o no hay audio, revisa permisos y que la página esté en HTTPS/localhost. La voz y el acento dependen de la voz elegida; `es-MX` fuerza español mexicano. La primera prueba real con audio debe hacerse en la Surface Go.
 - La pestaña debe estar abierta; si el sistema la suspende, la escucha se pausa.
 - La cámara, la pantalla, el portapapeles y compartir necesitan un toque del usuario y permisos del navegador.
@@ -464,9 +457,9 @@ El micrófono necesita **HTTPS** o **localhost**:
 - La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
 - La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
-- La biblioteca Muse necesita internet para buscar e instalar; las habilidades ya instaladas siguen funcionando sin conexión.
+- Las habilidades personalizadas son texto local y funcionan sin conexión.
 - La extracción local del perfil funciona sin conexión; la consolidación con el cerebro (cada pocos turnos o al pedir «aprende ahora») necesita el Worker y puede fallar sin red sin perder lo ya aprendido localmente.
-- La agenda, las listas y los hábitos son locales a ese navegador: no se sincronizan entre dispositivos salvo con la exportación/importación JSON.
+- La agenda, las listas, los cumpleaños, las notas y las tareas son locales a ese navegador: no se sincronizan entre dispositivos salvo con la exportación/importación JSON.
 - El resumen programado **solo se entrega con Viernes abierta** (pestaña o app instalada). Los navegadores no permiten ejecutar tareas con la aplicación cerrada; si se abre más de 6 horas tarde, el resumen de ese día se omite para no sonar fuera de contexto.
 - Las noticias dependen del feed público de Google News y de `rss2json.com`; si ambos fallan, el resumen omite las noticias y sigue con clima y tareas.
 
@@ -475,7 +468,6 @@ El micrófono necesita **HTTPS** o **localhost**:
 ```
 viernes-asistente/
 ├── index.html            # app completa: UI, voz, herramientas y ajustes
-├── muse-skills.json      # catálogo abierto de 901 habilidades Muse
 ├── config.js             # URL pública del Worker
 ├── config.local.js       # clave local opcional (no se sube)
 ├── proxy-worker.js       # Groq + búsqueda web + voz Edge + Whisper + token Gemini Live + memoria
