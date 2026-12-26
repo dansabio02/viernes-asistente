@@ -293,6 +293,38 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
   .clock-state{margin-top:.3em;gap:10px}
 }
 </style>
+<style>
+/* v16.6 · ACABADOS VISUALES, AUDIO REACTIVO Y ACCESIBILIDAD */
+:root{--lvl:0}
+.reactor-core{transition:transform .09s linear}
+.level-halo{position:absolute;inset:-2%;border-radius:50%;border:2px solid rgba(0,242,255,.55);box-shadow:0 0 28px rgba(0,242,255,.45);opacity:calc(var(--lvl) * .85);transform:scale(calc(1 + var(--lvl) * .16));transition:opacity .1s linear;pointer-events:none}
+body[data-state="speaking"] .level-halo{border-color:rgba(255,82,82,.72);box-shadow:0 0 32px rgba(255,82,82,.55)}
+.containment-ring{transition:border-color .3s,box-shadow .3s}
+.scanner{transition:border-color .3s}
+body[data-state="listening"] .containment-ring{border-color:rgba(0,242,255,.5);box-shadow:0 0 30px rgba(0,242,255,.2)}
+body[data-state="thinking"] .containment-ring{border-color:rgba(255,209,102,.5);box-shadow:0 0 30px rgba(255,209,102,.22)}
+body[data-state="thinking"] .scanner{border-color:rgba(255,209,102,.55);animation-duration:2.2s}
+body[data-state="speaking"] .containment-ring{border-color:rgba(255,82,82,.52);box-shadow:0 0 30px rgba(255,82,82,.24)}
+body[data-state="speaking"] .scanner{border-color:rgba(255,82,82,.45)}
+body[data-state="error"] .containment-ring{border-color:rgba(255,82,82,.55);box-shadow:0 0 30px rgba(255,82,82,.24)}
+.status-main{transition:border-color .25s,box-shadow .25s}
+body[data-state="listening"] .status-main{border-color:rgba(0,242,255,.5);box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 18px rgba(0,242,255,.16)}
+body[data-state="speaking"] .status-main{border-color:rgba(255,82,82,.5);box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 18px rgba(255,82,82,.18)}
+body[data-state="thinking"] .status-main{border-color:rgba(255,209,102,.5);box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 18px rgba(255,209,102,.16)}
+.tabs{scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{transition:background .2s,color .2s,border-color .2s,box-shadow .2s}
+.tab.active{box-shadow:0 0 16px rgba(0,242,255,.16)}
+.modal .card{transform:translateY(10px) scale(.985);transition:transform .25s ease}
+.modal.open .card{transform:none}
+.live-btn,.chip,.btn,.mini-btn,.xbtn,.side-btn,.install-chip{transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #ffd166;outline-offset:3px}
+@media (prefers-reduced-motion: reduce){
+  .orbit,.coil,.scanner,.core-glow,.core-plasma,.core-spark,.mic-btn.active,.install-chip{animation:none !important}
+  .reactor-core,.containment-ring,.scanner,.level-halo,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
+  .modal .card{transform:none !important}
+}
+</style>
 </head>
 <body data-state="idle">
 
@@ -307,6 +339,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
       <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
     </div>
     <div class="containment-ring"></div>
+    <div class="level-halo" aria-hidden="true"></div>
     <div class="core"><div class="core-glow"></div><div class="core-plasma"></div><div class="core-spark"></div></div>
     <div class="scanner"></div>
   </div>
@@ -315,7 +348,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.5</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.6</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -430,17 +463,17 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
       <button class="xbtn" id="btnCloseConfig" aria-label="Cerrar">×</button>
     </header>
     <div class="body">
-      <nav class="tabs">
-        <button class="tab active" data-tab="conexion">Conexión</button>
-        <button class="tab" data-tab="voz">Voz</button>
-        <button class="tab" data-tab="interaccion">Interacción</button>
-        <button class="tab" data-tab="llegada">Llegada</button>
-        <button class="tab" data-tab="inteligencia">Inteligencia</button>
-        <button class="tab" data-tab="herramientas">Herramientas</button>
-        <button class="tab" data-tab="pruebas">Pruebas</button>
+      <nav class="tabs" role="tablist" aria-label="Secciones de configuración">
+        <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="conexion">Conexión</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="voz">Voz</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="interaccion">Interacción</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="llegada">Llegada</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="inteligencia">Inteligencia</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="herramientas">Herramientas</button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="pruebas">Pruebas</button>
       </nav>
 
-      <section class="panel active" data-panel="conexion">
+      <section class="panel active" role="tabpanel" data-panel="conexion">
         <h3>Núcleo de inferencia</h3>
         <div class="fg"><label for="setProxy">URL del proxy</label><input type="url" id="setProxy" spellcheck="false"></div>
         <div class="fg"><label for="setModel">Modelo de Groq</label><input type="text" id="setModel" spellcheck="false"></div>
@@ -454,7 +487,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         </div>
       </section>
 
-      <section class="panel" data-panel="voz">
+      <section class="panel" role="tabpanel" data-panel="voz">
         <h3>Motor de voz</h3>
         <div class="fg"><label for="setVoice">Voz neuronal (avisos y respuestas escritas)</label>
           <select id="setVoice">
@@ -475,6 +508,9 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <div class="fg"><label for="setRate">Velocidad: <span id="rateVal">1.0×</span></label>
           <input type="range" id="setRate" min="0.7" max="1.4" step="0.05" value="1" style="padding:0">
         </div>
+        <div class="fg"><label for="setGeminiVol">Volumen de la voz de Gemini Live: <span id="geminiVolVal">100%</span></label>
+          <input type="range" id="setGeminiVol" min="0.2" max="1.2" step="0.05" value="1" style="padding:0">
+        </div>
         <label class="check"><input type="checkbox" id="setAutoSpeak"><span>Leer en voz alta avisos y respuestas escritas (la voz de Gemini Live siempre suena)</span></label>
         <label class="check"><input type="checkbox" id="setShowHeard"><span>Mostrar brevemente lo que oigo</span></label>
         <small>Esta voz neuronal (Edge) se usa para recordatorios, alarmas, resumen diario, saludos de llegada y respuestas escritas; si falla la red, se usa la voz del sistema. En la conversación en vivo manda la voz elegida de Gemini Live.</small>
@@ -483,7 +519,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         </div>
       </section>
 
-      <section class="panel" data-panel="interaccion">
+      <section class="panel" role="tabpanel" data-panel="interaccion">
         <h3>Interacción</h3>
         <div class="fg"><label>Motor de conversación en vivo</label>
           <div class="data-line" id="liveEngineFixed">Gemini Live 1 · voz nativa full-duplex (Google) — único motor de voz</div>
@@ -510,7 +546,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         </div>
       </section>
 
-      <section class="panel" data-panel="llegada">
+      <section class="panel" role="tabpanel" data-panel="llegada">
         <h3>Vigilancia de llegada</h3>
         <small>Deja la cámara mirando hacia la entrada. Si no ve a nadie durante el tiempo de ausencia, queda esperando; cuando vuelve a ver una persona, te saluda en voz alta. Todo se procesa en este dispositivo: el video no se sube a ningún lado.</small>
         <label class="check"><input type="checkbox" id="setArrivalAuto"><span>Activar la vigilancia al abrir Viernes</span></label>
@@ -587,7 +623,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <small>Los rostros se guardan solo en este dispositivo como una huella numérica; no se guardan fotos. Si llega alguien contigo, Viernes lo menciona y puede registrarlo: di «registra a esta persona» o «se llama Ana». El análisis visual envía una foto a Groq solo cuando lo pides. Si la Surface se reinicia, toca una vez la pantalla para habilitar el sonido del saludo. Si la pestaña se oculta o el equipo se suspende, el navegador apaga la cámara y la vigilancia se pausa.</small>
       </section>
 
-      <section class="panel" data-panel="inteligencia">
+      <section class="panel" role="tabpanel" data-panel="inteligencia">
         <h3>Razonamiento y escucha</h3>
         <div class="fg"><label for="setReasoning">Profundidad al pensar</label>
           <select id="setReasoning">
@@ -609,11 +645,12 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <small>La ubicación se pide solo cuando hace falta y se guarda en tu teléfono. Nada se envía a mis servidores. Si el navegador o Windows no pueden obtenerla, el clima usa la última ubicación guardada o una aproximada por red (IP).</small>
       </section>
 
-      <section class="panel" data-panel="herramientas">
+      <section class="panel" role="tabpanel" data-panel="herramientas">
         <h3>Conversación en vivo</h3>
         <label class="check"><input type="checkbox" id="setCaptions"><span>Mostrar subtítulos de lo que digo</span></label>
         <label class="check"><input type="checkbox" id="setWakeLock"><span>Mantener la pantalla despierta durante la conversación</span></label>
         <label class="check"><input type="checkbox" id="setSuggestions"><span>Mostrar sugerencias rápidas después de responder</span></label>
+        <label class="check"><input type="checkbox" id="setUiSounds"><span>Sonidos breves al despertar, conectar, pausar y terminar</span></label>
 
         <h3>Escucha selectiva</h3>
         <label class="check"><input type="checkbox" id="setEscuchaDiscreta"><span>Modo discreto: ignorar la TV y conversaciones ajenas (recomendado)</span></label>
@@ -725,7 +762,7 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
         <small>Todo se guarda en este navegador. Exportar crea un archivo JSON que puedes importar en otro dispositivo.</small>
       </section>
 
-      <section class="panel" data-panel="pruebas">
+      <section class="panel" role="tabpanel" data-panel="pruebas">
         <h3>Diagnóstico</h3>
         <small>Esto comprueba cada pieza por separado: micrófono, cerebro (Groq) y voz (Edge).</small>
         <div class="actions">
@@ -802,6 +839,8 @@ var DEFAULT_CFG = {
   liveDuplex: true,
   liveEngine: "gemini",
   geminiVoice: "Aoede",
+  geminiVol: 1,
+  uiSounds: true,
   useLocation: true,
   name: "Señor Daniel",
   trato: "Señor",
@@ -891,6 +930,47 @@ function setState(stage, text){
     var map = { idle:"SISTEMA EN ESPERA", listening:"ESCUCHANDO", thinking:"PROCESANDO", speaking:"RESPONDIENDO", error:"REVISAR" };
     orbLabel.textContent = map[stage] || "VIERNES";
   }
+}
+
+/* v16.6 · Visualizador reactivo: el halo y el núcleo siguen el nivel real
+   del micrófono (escuchando) o de la voz de Gemini (respondiendo). */
+var orbNivelSuave = 0, orbNivelCss = -1, orbReducido = false;
+try{ orbReducido = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }catch(e){}
+try{
+  var orbMq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  if(orbMq && orbMq.addEventListener) orbMq.addEventListener("change", function(ev){ orbReducido = !!(ev && ev.matches); });
+}catch(e){}
+function orbNivelObjetivo(){
+  var n = 0;
+  try{
+    if(typeof gLive !== "undefined" && gLive){
+      if(gLive.sonando && !gLive.silenciadoHastaFin && !gLive.pausado){
+        var o = Number(gLive.outNivel) || 0;
+        if(gLive.outNivelAt && Date.now() - gLive.outNivelAt > 220){ gLive.outNivel = 0; o = 0; }
+        n = o;
+      } else if(gLive.activo && gLive.setupOk && !gLive.pausado && !onHold){
+        n = Number(gLive.pcmNivel) || 0;
+      }
+    }
+  }catch(e){}
+  return n > 0 ? n : 0;
+}
+function orbNivelLoop(){
+  var lvl = 0;
+  if(!orbReducido && !document.hidden){
+    var objetivo = Math.min(1, Math.pow(orbNivelObjetivo() / 0.24, 0.65));
+    if(!isFinite(objetivo) || objetivo < 0) objetivo = 0;
+    orbNivelSuave += (objetivo - orbNivelSuave) * (objetivo > orbNivelSuave ? 0.32 : 0.1);
+    if(orbNivelSuave < 0.004) orbNivelSuave = 0;
+    lvl = orbNivelSuave;
+  } else {
+    orbNivelSuave = 0;
+  }
+  if(Math.abs(lvl - orbNivelCss) > 0.004 || (lvl === 0 && orbNivelCss !== 0)){
+    orbNivelCss = lvl;
+    try{ document.documentElement.style.setProperty("--lvl", lvl.toFixed(3)); }catch(e){}
+  }
+  if(window.requestAnimationFrame) requestAnimationFrame(orbNivelLoop);
 }
 function setHeard(text){
   if(!cfg.showHeard || !heardEl) return;
@@ -1065,6 +1145,46 @@ function destinoVoz(ctx){
 function fijarGananciaVoz(v){
   try{
     if(vozGain) vozGain.gain.setTargetAtTime(clamp(Number(v) || 0, 0, 1), vozGain.context.currentTime, 0.02);
+  }catch(e){}
+}
+
+/* v16.6 · Sonidos breves de interfaz (earcons). Se sintetizan con WebAudio,
+   duran menos de 0.3 s y se pueden desactivar en Ajustes → Herramientas. */
+var uiSonidoAt = 0;
+var UI_SONIDOS = {
+  conecta:   [[784, 0, .09, .050], [1046, .08, .16, .055]],
+  despierta: [[587, 0, .07, .050], [880, .065, .12, .055]],
+  pausa:     [[523, 0, .08, .050], [392, .075, .14, .045]],
+  reanuda:   [[392, 0, .07, .045], [523, .065, .12, .050]],
+  apagar:    [[440, 0, .08, .045], [294, .075, .16, .040]],
+  silencio:  [[330, 0, .09, .040]],
+  error:     [[220, 0, .12, .050], [180, .13, .18, .045]]
+};
+function uiSonido(clase){
+  if(cfg.uiSounds === false) return;
+  var notas = UI_SONIDOS[clase];
+  if(!notas) return;
+  var ctx;
+  try{ ctx = ensureAudio(); }catch(e){ return; }
+  if(!ctx) return;
+  var ahora = Date.now();
+  if(ahora - uiSonidoAt < 90) return;
+  uiSonidoAt = ahora;
+  try{ if(ctx.state === "suspended") ctx.resume(); }catch(e){}
+  try{
+    var t0 = ctx.currentTime + 0.01;
+    for(var i = 0; i < notas.length; i++){
+      var n = notas[i];
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(n[0], t0 + n[1]);
+      var ini = t0 + n[1], fin = ini + n[2];
+      g.gain.setValueAtTime(0.0001, ini);
+      g.gain.exponentialRampToValueAtTime(n[3], ini + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, fin);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ini); o.stop(fin + 0.02);
+    }
   }catch(e){}
 }
 
@@ -2203,6 +2323,7 @@ function enableMic(){
 }
 
 function disableMic(){
+  var estabaActivo = micOn;
   micOn = false;
   micArmed = false;
   pushToTalk = false;
@@ -2224,6 +2345,7 @@ function disableMic(){
   updateLiveBar();
   $("btnMic").classList.remove("active");
   setState("idle", "Micrófono apagado");
+  if(estabaActivo) uiSonido("apagar");
 }
 
 function onRecError(e){
@@ -3025,31 +3147,6 @@ function actualizarEstadoVoz(){
   } else {
     el.textContent = "Huella de voz: no grabada. Graba 6 segundos con tu voz normal para distinguirla de la TV.";
   }
-}
-var calIntentos = 0;
-function iniciarCalibracionVoz(){
-  if(!vad.active){
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      toast("Este navegador no permite grabar con el micrófono.", "warn", 4500);
-      return;
-    }
-    if(calIntentos++ >= 3){
-      calIntentos = 0;
-      toast("No pude abrir el micrófono. Actívalo y vuelve a intentarlo.", "warn", 5000);
-      return;
-    }
-    startVAD();
-    setTimeout(iniciarCalibracionVoz, 800);
-    return;
-  }
-  calIntentos = 0;
-  vad.cal = [];
-  vad.calUntil = Date.now() + 6500;
-  showToolCard({
-    icon:"🎙", title:"HUELLA DE VOZ", sub:"Habla con tu voz normal durante 6 segundos",
-    body:"Cuéntame algo o lee en voz alta, manteniendo el teléfono a la distancia habitual. Evita que la TV hable durante la grabación. Todo se procesa en tu teléfono y no se envía a ningún servidor."
-  });
-  toast("Grabando tu voz… habla con naturalidad.", "ok", 2200);
 }
 function finalizarCalibracionVoz(){
   var frames = vad.cal || [];
@@ -5877,6 +5974,7 @@ function updateLiveBar(){
 function holdSession(){
   if(onHold) return;
   onHold = true;
+  uiSonido("pausa");
   if(typeof gLiveActivo === "function" && gLiveActivo()){
     if(typeof gLivePausar === "function") gLivePausar(true);
     clearCaption();
@@ -5902,6 +6000,7 @@ function resumeSession(){
     return;
   }
   onHold = false;
+  uiSonido("reanuda");
   updateLiveBar();
   if(typeof gLiveActivo === "function" && gLiveActivo()){
     if(typeof gLivePausar === "function") gLivePausar(false);
@@ -7693,7 +7792,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.5",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.6",
     list:[
       "«Qué sabes de mí» · «aprende de esta conversación» · «olvida que…»",
       "«Agenda una reunión mañana a las 3» · «qué tengo hoy»",
@@ -7899,7 +7998,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.5 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.6 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
   add("Habilidades: " + allSkills().length + " · Temporizadores: " + timers.length);
@@ -7952,6 +8051,9 @@ function wireTools(){
     if(on && micOn) requestWakeLock(); else if(!on) releaseWakeLock();
   });
   bindCheck("setSuggestions", "suggestions", function(on){ if(!on) hideChips(); });
+  bindCheck("setUiSounds", "uiSounds", function(on){
+    if(on){ try{ ensureAudio(); }catch(e){} uiSonido("conecta"); }
+  });
   bindCheck("setEscuchaDiscreta", "escuchaDiscreta", function(on){
     if(gLive.activo){
       if(on){
@@ -8699,7 +8801,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.5 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.6 · " + new Date().toLocaleString("es-MX"));
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
   add("Dictado por voz: " + (SR ? "soportado" : "NO soportado"));
   add("Whisper (Groq): " + (sttPuedeWhisper() ? "disponible" : "NO disponible") + " · motor elegido: " + (cfg.sttEngine || "auto") + (sttWhisperFallo ? " (Whisper falló; usando Chrome)" : ""));
@@ -8772,6 +8874,9 @@ function cargarCfgUI(){
   if(typeof toggleGeminiOpts === "function") toggleGeminiOpts();
   if($("setRate")) $("setRate").value = cfg.rate;
   if($("rateVal")) $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
+  var volGem = clamp(Number(cfg.geminiVol == null ? 1 : cfg.geminiVol), 0.2, 1.2);
+  if($("setGeminiVol")) $("setGeminiVol").value = volGem;
+  if($("geminiVolVal")) $("geminiVolVal").textContent = Math.round(volGem * 100) + "%";
   if($("setAutoSpeak")) $("setAutoSpeak").checked = !!cfg.autoSpeak;
   if($("setShowHeard")) $("setShowHeard").checked = !!cfg.showHeard;
   if($("setReasoning")) $("setReasoning").value = cfg.reasoning || "auto";
@@ -8785,7 +8890,12 @@ function cargarCfgUI(){
 function activarTab(nombre){
   var tabs = document.querySelectorAll(".tab");
   var panels = document.querySelectorAll(".panel");
-  for(var i=0;i<tabs.length;i++) tabs[i].classList.toggle("active", tabs[i].getAttribute("data-tab") === nombre);
+  for(var i=0;i<tabs.length;i++){
+    var activa = tabs[i].getAttribute("data-tab") === nombre;
+    tabs[i].classList.toggle("active", activa);
+    tabs[i].setAttribute("aria-selected", activa ? "true" : "false");
+    tabs[i].setAttribute("tabindex", activa ? "0" : "-1");
+  }
   for(var j=0;j<panels.length;j++) panels[j].classList.toggle("active", panels[j].getAttribute("data-panel") === nombre);
 }
 
@@ -8839,7 +8949,20 @@ function wire(){
   var tabs = document.querySelectorAll(".tab");
   for(var i=0;i<tabs.length;i++){
     tabs[i].addEventListener("click", function(){ activarTab(this.getAttribute("data-tab")); });
+    tabs[i].addEventListener("keydown", function(e){
+      if(e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      e.preventDefault();
+      var lista = Array.prototype.slice.call(tabs);
+      var idx = lista.indexOf(this);
+      var sig = lista[(idx + (e.key === "ArrowRight" ? 1 : -1) + lista.length) % lista.length];
+      if(sig){ activarTab(sig.getAttribute("data-tab")); sig.focus(); }
+    });
   }
+  document.addEventListener("keydown", function(e){
+    if(e.key !== "Escape") return;
+    if($("configModal").classList.contains("open")){ cerrarConfig(); return; }
+    if($("keySheet").classList.contains("open")) cerrarTeclado();
+  });
 
   function bindText(id, key){
     var el = $(id);
@@ -8865,6 +8988,12 @@ function wire(){
     cfg.rate = clamp(parseFloat(this.value) || 1, .6, 1.6);
     $("rateVal").textContent = Number(cfg.rate).toFixed(2).replace(/0$/,"") + "×";
     saveCfg();
+  });
+  if($("setGeminiVol")) $("setGeminiVol").addEventListener("input", function(){
+    cfg.geminiVol = clamp(parseFloat(this.value) || 1, 0.2, 1.2);
+    if($("geminiVolVal")) $("geminiVolVal").textContent = Math.round(cfg.geminiVol * 100) + "%";
+    saveCfg();
+    if(typeof gLiveAplicarVolumen === "function") gLiveAplicarVolumen();
   });
   function bindCheck(id, key, after){
     var el = $(id);
@@ -10754,7 +10883,7 @@ var gLive = {
   activo:false, fase:"idle", gen:0, ws:null, setupOk:false, tmoSetup:null, reTimer:null,
   token:"", tokenAt:0, tokenExp:0, handle:null, intentos:0, motivo:"",
   pausado:false, avisado:false, pidiendoToken:false, micRetry:null, ultimoAviso:0,
-  outGain:null, outGainCtx:null, nextTime:0, sonandoHasta:0, fuentes:[], sonando:false,
+  outGain:null, outLimiter:null, outGainCtx:null, outNivel:0, outNivelAt:0, nextTime:0, sonandoHasta:0, fuentes:[], sonando:false,
   finPendiente:false, silenciadoHastaFin:false, silSeguro:null,
   salidaTexto:"", entradaTexto:"", ultimoUso:0,
   micStream:null, micFuente:null, micSink:null, micNode:null, micEnvio:false, micIniciando:false, micGen:0,
@@ -11018,18 +11147,55 @@ function gLiveDecodificarPcm24(b64){
   for(var j = 0; j < n; j++) f[j] = i16[j] / 32768;
   return f;
 }
+function gLiveVolumen(){
+  var v = Number(cfg.geminiVol);
+  if(!isFinite(v)) v = 1;
+  return clamp(v, 0.2, 1.2);
+}
+function gLiveAplicarVolumen(){
+  var ctx = gLive.outGainCtx;
+  if(!gLive.outGain || !ctx) return;
+  try{
+    var ahora = ctx.currentTime;
+    var g = gLive.outGain.gain;
+    g.cancelScheduledValues(ahora);
+    g.setTargetAtTime(gLiveVolumen(), ahora, 0.03);
+  }catch(e){}
+}
 function gLiveCortarAudio(){
   var fs = gLive.fuentes || [];
   gLive.fuentes = [];
+  var ctx = gLive.outGainCtx, ahora = (ctx && typeof ctx.currentTime === "number") ? ctx.currentTime : 0;
+  var conFade = !!(fs.length && gLive.outGain && ctx);
+  if(conFade){
+    try{
+      var g = gLive.outGain.gain;
+      g.cancelScheduledValues(ahora);
+      g.setValueAtTime(Math.max(0.0001, g.value), ahora);
+      g.linearRampToValueAtTime(0.0001, ahora + 0.045);
+    }catch(e){ conFade = false; }
+  }
   for(var i = 0; i < fs.length; i++){
     var s = fs[i];
     try{ s.onended = null; }catch(e){}
-    try{ s.stop(); }catch(e){}
-    try{ s.disconnect(); }catch(e){}
+    try{
+      if(conFade) s.stop(ahora + 0.05);
+      else s.stop();
+    }catch(e){}
+    if(!conFade){
+      try{ s.disconnect(); }catch(e){}
+    }
+  }
+  if(conFade){
+    setTimeout(function(){
+      for(var k = 0; k < fs.length; k++){ try{ fs[k].disconnect(); }catch(e){} }
+    }, 130);
   }
   gLive.nextTime = 0;
   gLive.sonandoHasta = 0;
   gLive.sonando = false;
+  gLive.outNivel = 0;
+  gLive.outNivelAt = 0;
 }
 function gLiveAudioAgotado(){
   if(!gLive.activo) return;
@@ -11037,6 +11203,8 @@ function gLiveAudioAgotado(){
   gLive.sonando = false;
   gLive.nextTime = 0;
   gLive.sonandoHasta = 0;
+  gLive.outNivel = 0;
+  gLive.outNivelAt = 0;
   if(gLive.finPendiente && !gLive.silenciadoHastaFin) gLiveCierreTurno();
   else gLiveRefrescarEstado();
 }
@@ -11048,6 +11216,13 @@ function gLiveReproducirPcm(b64){
   try{ ctx = ensureAudio(); }catch(e){ return; }
   if(!ctx) return;
   if(ctx.state === "suspended"){ try{ ctx.resume(); }catch(e){} }
+  // Nivel de salida para el visualizador del orbe (RMS ligero).
+  try{
+    var suma = 0, cuenta = 0;
+    for(var q = 0; q < f.length; q += 8){ suma += f[q] * f[q]; cuenta++; }
+    gLive.outNivel = Math.sqrt(suma / Math.max(1, cuenta));
+    gLive.outNivelAt = Date.now();
+  }catch(e){}
   var ab;
   try{
     ab = ctx.createBuffer(1, f.length, 24000);
@@ -11058,14 +11233,37 @@ function gLiveReproducirPcm(b64){
   if(!gLive.outGain || gLive.outGainCtx !== ctx){
     try{
       var gn = ctx.createGain();
-      gn.gain.value = 1;
-      gn.connect(ctx.destination);
+      gn.gain.value = 0.0001;
+      var lim = null;
+      try{
+        lim = ctx.createDynamicsCompressor();
+        lim.threshold.value = -4;
+        lim.knee.value = 8;
+        lim.ratio.value = 12;
+        lim.attack.value = 0.003;
+        lim.release.value = 0.12;
+        gn.connect(lim);
+        lim.connect(ctx.destination);
+      }catch(e){
+        lim = null;
+        gn.connect(ctx.destination);
+      }
       gLive.outGain = gn;
+      gLive.outLimiter = lim;
       gLive.outGainCtx = ctx;
     }catch(e){ return; }
   }
   try{ src.connect(gLive.outGain); }catch(e){ return; }
   var ahora = ctx.currentTime;
+  var arrancando = !gLive.sonando;
+  if(arrancando){
+    try{
+      var gg = gLive.outGain.gain;
+      gg.cancelScheduledValues(ahora);
+      gg.setValueAtTime(Math.max(0.0001, gg.value), ahora);
+      gg.exponentialRampToValueAtTime(Math.max(0.0002, gLiveVolumen()), ahora + 0.045);
+    }catch(e){}
+  }
   if(!gLive.nextTime || gLive.nextTime < ahora + 0.015) gLive.nextTime = ahora + 0.05;
   var t0 = gLive.nextTime;
   try{ src.start(t0); }catch(e){ try{ src.start(); }catch(e2){ return; } }
@@ -11229,6 +11427,7 @@ function gLiveDespertar(origen){
   }
   try{ ensureAudio(); }catch(e){}
   log("Gemini Live: puerta local abierta · " + (origen || "manual"));
+  uiSonido("despierta");
   gLiveRefrescarEstado();
 }
 function gLiveCentinelaDisponible(){
@@ -11636,6 +11835,7 @@ function gLiveCierreTurno(){
 function gLiveSilenciar(){
   if(!gLive.activo) return;
   gLiveCortarAudio();
+  uiSonido("silencio");
   gLive.finPendiente = false;
   gLive.silenciadoHastaFin = true;
   gLiveProgramarSeguimiento();
@@ -11856,6 +12056,7 @@ function gLiveRecibir(gen, txt){
     }
     gLive.ultimoEnvioAt = Date.now();
     gLive.pcmEnviando = false;
+    uiSonido("conecta");
     if(!gLiveDiscreto()){
       gLive.gateAbierta = true;
       gLive.gateHasta = 0;
@@ -12097,6 +12298,7 @@ function gLiveFalloLocal(motivo){
   gLive.fase = "error";
   gLiveEstadoUI("Gemini Live no disponible (" + detalle + "). Toca el micrófono para reintentar.");
   setState("error", "Gemini Live no disponible");
+  uiSonido("error");
   if(Date.now() - (gLive.ultimoAviso || 0) > 15000){
     gLive.ultimoAviso = Date.now();
     toast("Gemini Live no pudo usar el micrófono. Toca el micrófono para reintentar.", "error", 6000);
@@ -12274,8 +12476,10 @@ function gLiveProbar(){
   }).then(function(msg){
     gLiveEstadoUI("Prueba OK · " + msg);
     toast("Gemini Live: prueba correcta.", "ok", 3500);
+    uiSonido("conecta");
     log("Gemini Live: prueba OK · " + msg);
   }).catch(function(e){
+    uiSonido("error");
     var det = gLiveTextoError((e && (e.detalle || e.message || e.error)) || e) || "error";
     if((e && (e.code === "sin_clave" || e.status === 503)) || /sin_clave/i.test(det)){
       gLiveEstadoUI("Sin clave: añade GEMINI_API_KEY como secreto en Cloudflare y vuelve a desplegar el Worker.");
@@ -12346,7 +12550,8 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  log("VIERNES v16.5 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
+  if(window.requestAnimationFrame) requestAnimationFrame(orbNivelLoop);
+  log("VIERNES v16.6 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

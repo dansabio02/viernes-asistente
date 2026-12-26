@@ -2,9 +2,18 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.5>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.6>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.6
+
+- ✨ **Orbe reactivo**: el halo y el núcleo laten con el nivel real del micrófono mientras escuchas y con la voz de Gemini mientras responde; los anillos cambian de color según el estado (cian al escuchar, amarillo al procesar, rojo al hablar o si hay error).
+- 🎵 **Sonidos breves de interfaz**: tonos suaves sintetizados con WebAudio al conectar, despertar con «Viernes»/🎙 Hablar, pausar, reanudar, silenciar o apagar el micrófono, y al fallar la conexión. Se pueden desactivar en **Ajustes → Herramientas → Sonidos breves**.
+- 🔊 **Audio más limpio**: la voz de Gemini Live pasa por un limitador suave para evitar saturaciones, entra y sale con un fundido corto (sin chasquidos al interrumpir o silenciar) y tiene control de volumen propio en **Ajustes → Voz** (20 %–120 %).
+- ♿ **Interfaz más cómoda y accesible**: foco visible en botones y campos, pestañas de Ajustes con roles ARIA y navegación con flechas, cierre con Escape de Ajustes y del teclado, y respeto a `prefers-reduced-motion` (se detienen las animaciones decorativas).
+- 🧹 **Limpieza profunda del repositorio**: se borraron `viernes-desktop/node_modules` (≈547 MB), los archivos de configuración heredados que `index.html` ya no cargaba (`config.example.js`, `config.js` y `config.local.js`) y la función muerta `iniciarCalibracionVoz`. Se actualizó la documentación de estructura, ajustes y diagnóstico.
+- ✅ **Sin cambios en el Worker**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`) y mismo `proxy-worker.js`.
 
 ## ✨ Lo nuevo en v16.5
 
@@ -378,11 +387,11 @@ La detección es **local**: MediaPipe detecta que hay caras y face-api calcula l
 El panel de configuración tiene siete pestañas:
 
 - **Conexión** — URL del Worker, modelo de Groq, tu nombre y cómo te llamo.
-- **Voz** — voz neuronal de Edge, velocidad, **leer en voz alta avisos y respuestas escritas** (la voz de Gemini Live siempre suena) y aviso de lo que oye.
+- **Voz** — voz neuronal de Edge, velocidad, **volumen de la voz de Gemini Live**, **leer en voz alta avisos y respuestas escritas** (la voz de Gemini Live siempre suena) y aviso de lo que oye.
 - **Interacción** — motor fijo **Gemini Live 1**, voz de Gemini Live, estado de conexión, frase de acceso y notificaciones.
 - **Llegada** — vigilancia con cámara, alcance, minutos de ausencia y entre saludos, saludo genérico y saludo con nombre, **saludos variados**, **preguntar si quieres dar una orden**, **avisar de acompañantes**, cámara, reanudar micrófono, activación automática y **personas reconocidas** (registrar persona, registrar acompañante, probar, borrar, exigencia y margen).
 - **Inteligencia** — profundidad de razonamiento (automática, rápida, equilibrada, profunda o extrema), streaming para respuestas escritas y ubicación.
-- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades personalizadas y datos guardados.
+- **Herramientas** — memoria profunda (aprendizaje automático, ver/editar/borrar perfil), **resumen programado (hora, prueba y estado)**, subtítulos, pantalla despierta, sugerencias, **sonidos breves de interfaz**, **modo discreto de escucha selectiva** (filtro local de TV y conversaciones ajenas), idioma del intérprete, instrucciones permanentes, permisos, visión/OCR, habilidades personalizadas y datos guardados.
 - **Pruebas** — diagnóstico de micrófono, cerebro, voz Edge y herramientas.
 
 Todo se guarda en `localStorage` del navegador. La conversación no se muestra en una lista: solo existe la tarjeta del resultado actual y la voz.
@@ -399,7 +408,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 
 - La clave de Groq y la de Gemini viven **solo en el Worker**, nunca en la página.
 - **Con Gemini Live 1 (único motor de voz desde v16.2)**, en **modo discreto** (por defecto) el navegador analiza el PCM 16 kHz en el dispositivo y solo envía a Google tu voz cercana durante la ventana de conversación (más hasta 1.5 s del anillo reciente al decir «Viernes»). La voz sintetizada (PCM 24 kHz) vuelve por el mismo WebSocket cifrado. **En espera, el detector de «Viernes» usa el reconocimiento de voz del navegador (Web Speech API de Chrome/Edge)**, que puede enviar el audio a los servidores de Google para dictarlo; solo se busca la palabra clave y se valida con el nivel local. Si desactivas el modo discreto, el micrófono vuelve a enviarse de forma continua a Gemini. El Worker solo emite el token efímero con `GEMINI_API_KEY`; no ve ni almacena el audio. Google procesa el audio para la conversación: en el **plan gratuito** de la API puede usar el contenido para mejorar sus servicios, así que si te importa la confidencialidad usa el nivel de pago. El puente a herramientas envía a Google solo el texto de `peticion` y el resultado textual de Viernes; las notas, tareas, agenda y demás siguen guardadas en tu navegador y nunca se suben salvo en ese texto necesario para responder.
-- El texto de las herramientas y la generación de respuestas del cerebro de Viernes se envían a Groq a través del Worker; la voz Edge ya no se usa para conversar. El dictado Whisper/Chrome queda como código heredado de versiones anteriores y no se activa en el flujo normal; en v16.4 el dictado de Chrome/Edge sí se usa en modo discreto como centinela de «Viernes» en espera. El VAD local, el anillo PCM y la detección de proximidad siguen siendo locales.
+- El texto de las herramientas y la generación de respuestas del cerebro de Viernes se envían a Groq a través del Worker. La voz Edge solo se usa para avisos, recordatorios y respuestas escritas; en la conversación en vivo manda Gemini Live. En modo discreto, el dictado de Chrome/Edge se usa como centinela de «Viernes» en espera. El VAD local, el anillo PCM y la detección de proximidad siguen siendo locales.
 - Notas, tareas, datos personales, **perfil aprendido, agenda, listas, cumpleaños**, habilidades personalizadas, ajustes y temporizadores se guardan **en tu navegador**.
 - La extracción local del perfil ocurre en tu dispositivo y funciona sin red. Nunca guarda contraseñas, teléfonos, direcciones, tarjetas ni datos bancarios; esas frases se descartan.
 - Puedes ver, editar o borrar cualquier dato del perfil desde **Herramientas → Memoria profunda**.
@@ -421,11 +430,7 @@ Todo se guarda en `localStorage` del navegador. La conversación no se muestra e
 4. En *Variables* añade el secreto `GROQ_API_KEY` con tu clave de [console.groq.com/keys](https://console.groq.com/keys).
 5. **Obligatorio (Gemini Live)** — crea una clave en [Google AI Studio](https://aistudio.google.com/apikey) (tiene nivel gratuito con límites) y añádela como secreto `GEMINI_API_KEY` en el mismo Worker. Sin este secreto Gemini Live no puede conversar: la app queda reintentando cada 60 s, lo indica en Ajustes y `/ping` devuelve `live: false`; no vuelve al motor clásico.
 6. **Deploy** y copia la URL (`https://viernes-proxy.tu-usuario.workers.dev`).
-7. Pon esa URL en `config.js`:
-
-```js
-window.VIERNES_PROXY_URL = "https://viernes-proxy.tu-usuario.workers.dev";
-```
+7. Abre Viernes y, si usas otro Worker, pon su URL en **Ajustes → Conexión → URL del proxy** (se guarda en este navegador). La URL por defecto está en `index.html` (`DEFAULT_CFG.proxy`).
 
 > **Importante (v16.0):** el Worker ahora incluye `POST /live-token` (token efímero de Gemini) y `/ping` informa `live: true` / `liveModel`. Si ya lo tenías desplegado, vuelve a pegar el `proxy-worker.js` completo y pulsa **Deploy**; si no, Gemini Live no podrá abrir sesión y lo indicará en Ajustes. Las versiones v15.3–v15.5 ya pedían `POST /stt` (Whisper); la v16.0 añade lo de Gemini sin cambiar `/stt` ni `/tts-edge`. La v16.4 no cambia el Worker.
 >
@@ -444,6 +449,11 @@ El micrófono necesita **HTTPS** o **localhost**:
 
 `alexa-skill/` contiene un puente para usar el mismo Worker desde una skill de Alexa. Requiere configurar la skill en la consola de Amazon; no es necesario para la web.
 
+### 4. Android y escritorio (opcional)
+
+- `android/` contiene el proyecto mínimo del APK (alarmas y servicio de voz); GitHub Actions lo compila con `.github/workflows/android.yml` al cambiar esa carpeta o manualmente con *workflow_dispatch*.
+- `viernes-desktop/` contiene el envoltorio Electron para abrir Viernes como app de escritorio con integración local. No incluye `node_modules`: ejecuta `instalar-deps.bat` (o `npm install`) dentro de esa carpeta la primera vez.
+
 ## ⚠️ Limitaciones
 
 - **Chrome y Edge** son los navegadores recomendados: el centinela de «Viernes» usa su dictado (Web Speech API) y el botón **🎙 Hablar** funciona en navegadores compatibles con micrófono; en los demás siempre queda el texto.
@@ -455,7 +465,6 @@ El micrófono necesita **HTTPS** o **localhost**:
 - El reconocimiento facial necesita luz razonable y el rostro a partir de ~100 px; puede confundir gemelos o parecidos. Con varias personas funciona mejor si están separadas y de frente; si el acompañante está de perfil o muy lejos, puede no detectarlo. La primera vez descarga ≈8.4 MB (librería y modelos) y el registro se hace por persona en ese dispositivo. Un rostro es un dato biométrico: registra solo a quienes den su consentimiento y borra el registro si deja de ser necesario.
 - El aviso de acompañante se repite como máximo cada 90 segundos y la confirmación «sí/no» caduca en 90 segundos; si llega tarde, no se ejecuta ninguna acción vieja. Los saludos variados solo cambian la forma de saludar, no la identidad de quien llega.
 - La generación de imágenes usa un servicio externo gratuito (Pollinations) y puede tardar o fallar puntualmente.
-- La huella de voz depende del micrófono: si cambias de dispositivo o de posición habitual, vuelve a grabarla.
 - La voz Edge necesita conexión; si falla, se usa la voz del sistema.
 - Las habilidades personalizadas son texto local y funcionan sin conexión.
 - La extracción local del perfil funciona sin conexión; la consolidación con el cerebro (cada pocos turnos o al pedir «aprende ahora») necesita el Worker y puede fallar sin red sin perder lo ya aprendido localmente.
@@ -468,14 +477,18 @@ El micrófono necesita **HTTPS** o **localhost**:
 ```
 viernes-asistente/
 ├── index.html            # app completa: UI, voz, herramientas y ajustes
-├── config.js             # URL pública del Worker
-├── config.local.js       # clave local opcional (no se sube)
 ├── proxy-worker.js       # Groq + búsqueda web + voz Edge + Whisper + token Gemini Live + memoria
 ├── manifest.webmanifest  # PWA: nombre, íconos y modo standalone
 ├── sw.js                 # service worker mínimo para poder instalarla (sin caché)
-├── icon.svg              # ícono
-└── alexa-skill/          # puente opcional para Alexa
+├── icon.svg / icon-192.png / icon-512.png  # íconos
+├── servidor.bat          # servidor local rápido en Windows (Python)
+├── alexa-skill/          # puente opcional para Alexa
+├── android/              # proyecto opcional del APK (alarmas y voz)
+├── viernes-desktop/      # envoltorio opcional Electron (sin node_modules; usar instalar-deps.bat)
+└── .github/workflows/android.yml  # compilación opcional del APK
 ```
+
+La URL del Worker se ajusta en **Ajustes → Conexión**; no hay archivos `config*.js` que editar.
 
 ## 🔧 Solución de problemas
 
@@ -485,11 +498,11 @@ viernes-asistente/
 | `403 Origen no autorizado` | El Worker no permite ese dominio | Añade el origen en `proxy-worker.js` |
 | El micrófono pide permiso cada vez | Abriste `file://` o cambiaste de puerto | Usa `localhost` o HTTPS y el mismo origen |
 | Dice que el dictado se cortó | El servicio de voz de Chrome falló un momento | Sigue reintentando solo; si es constante, escribe con el teclado o revisa la conexión |
-| Whisper no parece usarse y cae a Chrome | El Worker desplegado aún no tiene `/stt` o falló la red | Pega el `proxy-worker.js` actualizado en Cloudflare y pulsa **Deploy**; en Ajustes → Pruebas, `/ping` debe decir «Whisper /stt disponible» |
+| No se oye el sonido de interfaz | Sonidos breves desactivados o volumen del dispositivo | Activa **Ajustes → Herramientas → Sonidos breves** y revisa el volumen del sistema |
 | «falta GEMINI_API_KEY» / Gemini Live no conecta | El Worker no tiene el secreto, no se redesplegó o la clave es inválida | Añade `GEMINI_API_KEY` en Cloudflare, pega de nuevo `proxy-worker.js` y pulsa **Deploy**; comprueba que `/ping` diga `live: true` y usa **Probar Gemini Live** |
 | Gemini Live se corta o no conecta | Cuota/límite del plan, token caducado, red o `GoAway` | Se reconecta sola sin límite de intentos con token nuevo; revisa `geminiStatus` y la cuota en Google AI Studio. Si Google responde `You exceeded your current quota`, reintenta cada 60 s con Gemini Live; la cuota es por proyecto, así que una clave nueva del mismo proyecto no sirve: usa otro proyecto o activa facturación y actualiza `GEMINI_API_KEY` en el Worker con **Deploy**. Si falta `GEMINI_API_KEY`, reintenta cada 60 s y lo indica |
 | Gemini responde pero no ejecuta agenda o listas | La petición no se entendió como acción | Pídelo explícitamente («consulta mi agenda de hoy», «agrega leche a la lista»); el puente silencioso llama a Viernes y devuelve el resultado |
-| No suena la voz | Edge no responde o el navegador bloqueó el audio | Toca la pantalla una vez y prueba «Probar Edge» |
+| No suena la voz | El navegador bloqueó el audio, Gemini Live no conectó o el volumen está bajo | Toca la pantalla una vez, revisa el estado de Gemini Live y el volumen en **Ajustes → Voz**; prueba **Probar voz** o **Probar Gemini Live** |
 | La cámara no abre | Permiso denegado o falta HTTPS | Revisa los permisos del sitio y usa HTTPS |
 | No reconoce a una persona registrada | Poca luz, ángulo, distancia o umbral exigente | Baja la exigencia a 0.55–0.60, mira de frente a ~1 m y repite el registro |
 | Confunde a dos personas parecidas | Margen entre personas demasiado bajo | Sube el margen a 0.08–0.10 y registra de nuevo con más luz |
