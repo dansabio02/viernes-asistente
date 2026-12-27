@@ -359,7 +359,7 @@ body.app-oculta #starfield{visibility:hidden}
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.7</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.8</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -682,7 +682,18 @@ body.app-oculta #starfield{visibility:hidden}
 
         <h3>Escucha selectiva</h3>
         <label class="check"><input type="checkbox" id="setEscuchaDiscreta"><span>Modo discreto: ignorar la TV y conversaciones ajenas (recomendado)</span></label>
-        <small>Viernes filtra el micrófono en este dispositivo: solo envía a Gemini tu voz cercana durante la conversación y deja de escuchar cuando no le hablas. Al terminar una respuesta mantiene unos segundos de seguimiento y después se queda en espera hasta que digas «Viernes» o toques 🎙 Hablar. Además, Gemini Live está configurado con detección de voz poco sensible, pausas más largas y audio proactivo para no contestar a lo que no va dirigido a ella. Si desactivas el modo discreto, el micrófono vuelve a enviarse de forma continua como antes.</small>
+        <small>Viernes filtra el micrófono en este dispositivo: solo envía a Gemini tu voz cercana durante la conversación y deja de escuchar cuando no le hablas. Al terminar una respuesta cierra la puerta de escucha y vuelve a esperar «Viernes» o toques 🎙 Hablar, para no perder respuestas por pausas breves, ruido o ecos; el silencio del servidor es más paciente y espera a que termines de pedir. Gemini Live usa detección de inicio alta, fin baja y audio proactivo para no contestar a lo que no va dirigido a ella. Si desactivas el modo discreto, el micrófono vuelve a enviarse de forma continua como antes.</small>
+        <label class="check"><input type="checkbox" id="setSeguimientoLive"><span>Mantener 12 s de seguimiento después de cada respuesta (sin repetir «Viernes»)</span></label>
+        <small>Por defecto está desactivado: al terminar de responder, Viernes cierra la puerta y espera de nuevo la palabra clave. Actívalo si prefieres seguir preguntando de corrido; mientras habla o piensa no se envía tu micrófono para evitar ecos.</small>
+
+        <h3>Huella de voz</h3>
+        <label class="check"><input type="checkbox" id="setVoiceGate"><span>Solo atender la voz del dueño (ignorar TV y otras voces)</span></label>
+        <div class="data-line" id="voiceStatus">Huella de voz: no grabada.</div>
+        <div class="actions">
+          <button class="btn" id="btnVoiceCal">Grabar mi voz (6 s)</button>
+          <button class="btn alt" id="btnVoiceDel">Borrar huella</button>
+        </div>
+        <small>Graba 6 segundos con tu voz normal. Viernes compara la forma del espectro de cada frase con tu huella y, con el filtro activo, ignora voces distintas en el centinela de «Viernes», la puerta de escucha y las confirmaciones. Si hay pocas muestras o no hay huella, deja pasar la voz: nunca te bloquea por dudar. Todo se calcula en tu dispositivo.</small>
 
         <div class="fg"><label for="setTranslateTo">Idioma del modo intérprete</label>
           <select id="setTranslateTo">
@@ -845,8 +856,103 @@ function titleCase(s){
   return String(s||"").toLowerCase().replace(/\b[a-záéíóúñ]/g, function(c){ return c.toUpperCase(); });
 }
 
+/* ── v16.8 · REDACCIÓN DE SECRETOS ────────────────────────────────────────
+   Inspirado en OpenUltron (ultron_safety.py, Apache 2.0). Oculta claves,
+   tokens, contraseñas, códigos OTP, cookies, cabeceras y tarjetas antes de
+   que un texto llegue al modelo, a la memoria, a los registros o a la
+   exportación. Es por patrones: algo muy raro podría escaparse, por eso
+   además la huella de voz y el filtro de datos sensibles actúan aparte. */
+var SECRETO_OCULTO = "[hidden]";
+var RX_SECRETO_CLAVE = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
+var RX_SECRETOS_FIJOS = [
+  /\b(?:sk|rk|pk)-[A-Za-z0-9_-]{16,}/g,
+  /\bnvapi-[A-Za-z0-9_-]{20,}/g,
+  /\brm-[A-Za-z0-9_-]{16,}/g,
+  /\b(?:ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{20,}/g,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+  /\bAIza[0-9A-Za-z_-]{35}\b/g,
+  /\bxox[abpr]-[A-Za-z0-9-]{10,}/g,
+  /\b\d{8,10}:AA[A-Za-z0-9_-]{30,}/g,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g
+];
+var RX_SECRETO_JSON = /("[A-Za-z0-9_.-]*(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|id[_-]?token|launch[_-]?token|session[_-]?id|sessionid|session[_-]?token|secret|password|passwd|contrase[nñ]a|clave|cookie|set-cookie|bearer|token|authorization)"\s*:\s*")((?:\\.|[^"\\]){4,})(")/gi;
+var RX_SECRETO_ENV = /^([ \t]*(?:export[ \t]+)?)([A-Za-z0-9_.-]+)([ \t]*=)(.*)$/;
+var RX_SECRETO_COOKIE_HDR = /^([ \t]*(?:set-)?cookie[ \t]*:[ \t]*).*$/gim;
+var RX_SECRETO_COOKIE_PAR = /\b(sessionid|session_id|sid|hsid|ssid|apisid|sapisid|__secure-[a-z0-9_-]+|xs|s|nid|launch_token|connect\.sid|csrf_token|csrftoken|_gh_sess|__requestverificationtoken)(\s*=\s*)([^;&\s"']+)/gi;
+var RX_SECRETO_BEARER = /\b(bearer[ \t]+)([A-Za-z0-9._~+/=-]{8,})/gi;
+var RX_SECRETO_AUTH_HDR = /^([ \t]*authorization[ \t]*:[ \t]*)(.+)$/gim;
+var RX_SECRETO_ETIQUETA = /\b(password|passcode|passwd|pwd|pin|cvv|cvc|secret|api[ _-]?key|access[ _-]?token|auth[ _-]?token|contrase[nñ]a|clave(?:[ _-]de[ _-]acceso)?|token(?:[ _-]de[ _-]acceso)?)(\s*(?:is|es|:|=|-)\s*)([^\s&]+)/gi;
+var RX_SECRETO_OTP = /\b(c[oó]digo\s+(?:de\s+)?(?:verificaci[oó]n|seguridad|confirmaci[oó]n|acceso|un solo uso)|otp|one[- ]time|verification|security|login|sign[- ]?in|auth\w*|confirmation|verificaci[oó]n|autenticaci[oó]n|confirmaci[oó]n|inicio de sesi[oó]n)\b([^.\n\d]{0,40}?)\b(\d{4,8})\b/gi;
+var RX_SECRETO_QUERY = /([?&](?:access_token|refresh_token|id_token|api_key|apikey|key|token|password|passwd|secret|session|sessionid|auth|authorization|cookie)=)([^&#\s]+)/gi;
+var RX_SECRETO_TARJETA = /\b(?:\d[ -]?){12,18}\d\b/g;
+var SECRETO_PARTES_FUERTES = { PASSWORD:1, PASSWD:1, PASSPHRASE:1, PASSCODE:1, SECRET:1, SECRETS:1, TOKEN:1, CREDENTIAL:1, CREDENTIALS:1, AUTHORIZATION:1, BEARER:1, ICS:1, APIKEY:1, CONTRASENA:1, CLAVE:1, SECRETO:1 };
+var SECRETO_CLAVE_CALIF = { API:1, SECRET:1, PRIVATE:1, ACCESS:1, CLIENT:1, SIGNING:1, ENCRYPTION:1, MASTER:1, AUTH:1, ACCOUNT:1 };
+function secretoNombreEsSecreto(nombre){
+  var partes = String(nombre || "").replace(/([a-z])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).filter(Boolean).map(function(p){ return p.toUpperCase(); });
+  for(var i = 0; i < partes.length; i++){
+    if(SECRETO_PARTES_FUERTES[partes[i]]) return true;
+    if(partes[i] === "KEY" && i > 0 && SECRETO_CLAVE_CALIF[partes[i - 1]]) return true;
+    if((partes[i] === "ID" || partes[i] === "COOKIE" || partes[i] === "SESSION") && i > 0 && partes[i - 1] === "SESSION") return true;
+  }
+  return false;
+}
+function secretoPareceCredencial(v){
+  if(!v) return false;
+  if(/\d/.test(v)) return true;
+  if(v !== v.toLowerCase() && v !== v.toUpperCase()) return true;
+  return v.length >= 32;
+}
+function secretoValorCookie(v){
+  if(!/^[A-Za-z0-9._~+/=-]+$/.test(v || "")) return false;
+  var dig = /\d/.test(v), alf = /[A-Za-z]/.test(v);
+  return (dig && alf) || v.length >= 16;
+}
+function luhnValido(digitos){
+  var total = 0, alt = false;
+  for(var i = digitos.length - 1; i >= 0; i--){
+    var d = digitos.charCodeAt(i) - 48;
+    if(alt){ d = d * 2; if(d > 9) d -= 9; }
+    total += d; alt = !alt;
+  }
+  return total % 10 === 0;
+}
+function redactarSecretos(texto){
+  if(texto == null) return texto;
+  var s = String(texto);
+  if(!s) return s;
+  s = s.replace(RX_SECRETO_CLAVE, SECRETO_OCULTO);
+  for(var i = 0; i < RX_SECRETOS_FIJOS.length; i++) s = s.replace(RX_SECRETOS_FIJOS[i], SECRETO_OCULTO);
+  s = s.replace(RX_SECRETO_JSON, function(m, a, b, c){ return a + SECRETO_OCULTO + c; });
+  if(s.indexOf("=") >= 0){
+    var lineas = s.split("\n");
+    for(var li = 0; li < lineas.length; li++){
+      var mEnv = lineas[li].match(RX_SECRETO_ENV);
+      if(mEnv && secretoNombreEsSecreto(mEnv[2])) lineas[li] = mEnv[1] + mEnv[2] + mEnv[3] + SECRETO_OCULTO;
+    }
+    s = lineas.join("\n");
+  }
+  s = s.replace(RX_SECRETO_COOKIE_HDR, function(m, a){ return a + SECRETO_OCULTO; });
+  s = s.replace(RX_SECRETO_COOKIE_PAR, function(m, a, b, c){ return secretoValorCookie(c) ? (a + b + SECRETO_OCULTO) : m; });
+  s = s.replace(RX_SECRETO_BEARER, function(m, a, b){ return secretoPareceCredencial(b) ? (a + SECRETO_OCULTO) : m; });
+  s = s.replace(RX_SECRETO_ETIQUETA, function(m, a, b){ return a + b + SECRETO_OCULTO; });
+  s = s.replace(RX_SECRETO_OTP, function(m, a, b){ return a + b + SECRETO_OCULTO; });
+  s = s.replace(RX_SECRETO_AUTH_HDR, function(m, a){ return a + SECRETO_OCULTO; });
+  s = s.replace(RX_SECRETO_QUERY, function(m, a){ return a + SECRETO_OCULTO; });
+  s = s.replace(RX_SECRETO_TARJETA, function(m){
+    var digitos = m.replace(/\D/g, "");
+    return (digitos.length >= 13 && digitos.length <= 19 && luhnValido(digitos)) ? SECRETO_OCULTO : m;
+  });
+  return s;
+}
+function looksSecret(texto){
+  if(texto == null) return false;
+  var s = String(texto);
+  return !!s && redactarSecretos(s) !== s;
+}
+
 var LOG = [];
 function log(msg){
+  msg = redactarSecretos(String(msg == null ? "" : msg));
   var line = new Date().toLocaleTimeString("es-MX",{hour12:false}) + "  " + msg;
   LOG.push(line);
   if(LOG.length > 120) LOG.shift();
@@ -894,6 +1000,7 @@ var DEFAULT_CFG = {
   strictWake: false,
   addressedOnly: true,
   escuchaDiscreta: true,
+  seguimientoLive: false,
   autoLearn: true,
   performanceMode: "auto",
   autoRepair: true,
@@ -953,7 +1060,7 @@ var mem = loadJSON(MEM_KEY, []);
 if(!Array.isArray(mem)) mem = [];
 mem = mem.filter(function(m){ return m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string"; }).slice(-24);
 function remember(role, content){
-  mem.push({ role: role, content: String(content||"").slice(0, 1600) });
+  mem.push({ role: role, content: redactarSecretos(String(content||"")).slice(0, 1600) });
   if(mem.length > 24) mem = mem.slice(-24);
   saveJSON(MEM_KEY, mem);
 }
@@ -2060,6 +2167,58 @@ function esEco(texto){
   if(!hablado) return false;
   return ecoSolapa(tokensDe(n), tokensDe(hablado));
 }
+
+/* ── v16.8 · ANTI-ECO Y BARGE-IN (inspirado en OpenUltron, echo.ts) ──────
+   esEcoPasado: lo oído es eco si 4+ palabras y el 70 % aparecen en rachas
+   de 3+ palabras seguidas que Viernes acaba de decir (se comparan las 4
+   primeras letras porque el reconocedor confunde un poco).
+   esBargeIn: alguien habla por encima si dice 3+ palabras largas y menos
+   del 30 % coinciden con lo que Viernes está diciendo.
+   esStopWordLive: una orden corta («para», «espera», «basta»…) detiene la
+   voz aunque Viernes esté hablando o pensando.
+   demasiadoCortoParaJuzgar: un «sí» o «no» de 1-2 palabras no se juzga por
+   huella de voz porque su clip es casi todo ruido o el último eco. */
+function palabrasEco(s){
+  return String(s == null ? "" : s).toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9']+/g) || [];
+}
+function esEcoPasado(heard, said){
+  var h = palabrasEco(heard);
+  if(h.length < 4) return false;
+  var p = palabrasEco((Array.isArray(said) ? said : [said]).join(" "));
+  if(!p.length) return false;
+  function iguales(a, b){ return a === b || (a.length >= 4 && b.indexOf(a.slice(0, 4)) === 0); }
+  var cut = new Array(h.length);
+  for(var i = 0; i < h.length; i++){
+    for(var j = 0; j < p.length; j++){
+      var k = 0;
+      while(i + k < h.length && j + k < p.length && iguales(h[i + k], p[j + k])) k++;
+      if(k >= 3) for(var n = i; n < i + k; n++) cut[n] = true;
+    }
+  }
+  var enRacha = 0;
+  for(var q = 0; q < h.length; q++) if(cut[q]) enRacha++;
+  return enRacha >= 0.7 * h.length;
+}
+function esBargeIn(heard, speaking){
+  var dichas = palabrasEco(speaking);
+  var largas = palabrasEco(heard).filter(function(w){ return w.length > 3; });
+  var mias = largas.filter(function(w){
+    return dichas.some(function(r){ return r === w || r.indexOf(w.slice(0, 4)) === 0; });
+  });
+  return largas.length >= 3 && mias.length < 0.3 * largas.length;
+}
+var RX_STOP_WORD_LIVE = /^\s*(ok(ay)?\s+)?((viernes|vienes|biernes|birnes)\s+)?(stop|para|parate|párate|espera|esperate|espérate|aguanta|basta|ya basta|silencio|cállate|callate|chiton|chitón|quieta|quieto|suficiente|detente|alto|no sigas)\b[\s.!,]*(viernes|por favor|please)?[\s.!]*$/i;
+function esStopWordLive(texto){
+  var s = String(texto == null ? "" : texto).trim();
+  if(!s) return false;
+  if(RX_STOP_WORD_LIVE.test(s)) return true;
+  return RX_STOP_WORD_LIVE.test(norm(s));
+}
+function demasiadoCortoParaJuzgar(heard){
+  var m = String(heard || "").match(/[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ']+/g);
+  return !m || m.length <= 2;
+}
 /* ¿La frase parece dirigida a Viernes? 0 = charla de otras personas,
    1 = podría ser para ella, 2 = pregunta u orden clara. Sin la palabra
    clave, esto evita que se cuele en una conversación ajena. */
@@ -2986,8 +3145,16 @@ function commitHeard(text){
     if(esSiNoTexto(nConf)){
       if(!vozCercaDeMi()){ setHeard(t); log("Confirmación ignorada: voz lejana o de fondo"); return; }
       if(vozEsMia() === false){ setHeard(t); log("Confirmación ignorada: la voz no coincide con tu huella"); return; }
+      log("Confirmación aceptada por voz");
       if(handleConfirm(t)) return;
     }
+  }
+  // v16.8: una orden corta («para», «espera», «basta») detiene la voz sin
+  // esperar a que termine la frase ni a que pase el filtro de eco.
+  if(esStopWordLive(t) && (speaking || estaOcupada() || document.body.getAttribute("data-state") === "speaking")){
+    log("Orden de detención por voz: " + t);
+    cancelarVoz();
+    return;
   }
   // «pausa» solo tiene sentido si hay algo en marcha; una conversación ajena
   // que diga «espera un segundo» no debe dejar a Viernes en pausa.
@@ -3134,12 +3301,15 @@ function updateLevel(v){
    huella grabada por el usuario. También comprobamos que la voz venga de
    cerca (nivel sobre el ruido de fondo). Nada de esto se envía a la red. */
 var VOICE_BANDS = 18;
-function espectroFrame(){
-  if(!vad.analyser || !vad.freqData) return null;
-  var n = vad.analyser.frequencyBinCount;
-  if(vad.freqData.length !== n) vad.freqData = new Uint8Array(n);
-  vad.analyser.getByteFrequencyData(vad.freqData);
-  var sr = (vad.ctx && vad.ctx.sampleRate) || 48000;
+/* v16.8: la forma del espectro se calcula sobre cualquier AnalyserNode (el
+   VAD clásico o el micrófono de Gemini Live), con su búfer reutilizable. */
+function espectroDeAnalyser(an, buf, ctx){
+  if(!an) return null;
+  var n = an.frequencyBinCount;
+  if(!n) return null;
+  if(!buf || buf.length !== n) buf = new Uint8Array(n);
+  an.getByteFrequencyData(buf);
+  var sr = (ctx && ctx.sampleRate) || 48000;
   var binHz = sr / (2 * n);
   var fmin = 120, fmax = 6800;
   var sums = new Array(VOICE_BANDS), count = new Array(VOICE_BANDS);
@@ -3151,12 +3321,18 @@ function espectroFrame(){
     var b = Math.floor(VOICE_BANDS * Math.log(f / fmin) / logRatio);
     if(b < 0) b = 0;
     if(b >= VOICE_BANDS) b = VOICE_BANDS - 1;
-    sums[b] += vad.freqData[i];
+    sums[b] += buf[i];
     count[b]++;
   }
   var vec = new Array(VOICE_BANDS);
   for(var j=0;j<VOICE_BANDS;j++) vec[j] = count[j] ? sums[j] / count[j] : 0;
   return vec;
+}
+function espectroFrame(){
+  if(!vad.analyser || !vad.freqData) return null;
+  var an = vad.analyser;
+  if(vad.freqData.length !== an.frequencyBinCount) vad.freqData = new Uint8Array(an.frequencyBinCount);
+  return espectroDeAnalyser(an, vad.freqData, vad.ctx);
 }
 function perfilDeFrames(frames){
   if(!frames || !frames.length) return null;
@@ -3226,22 +3402,152 @@ function recordarVozDelTurno(){
 }
 function actualizarEstadoVoz(){
   var el = $("voiceStatus");
+  if($("setVoiceGate")) $("setVoiceGate").checked = !!cfg.voiceGate;
   if(!el) return;
   if(cfg.voiceProfile && cfg.voiceProfile.length){
     el.textContent = "Huella de voz: grabada" + (cfg.voiceGate ? " · activa" : " · desactivada") +
-      ". Umbral " + (Number(cfg.voiceThreshold) || 0.82).toFixed(2) + ".";
+      ". Umbral " + (Number(cfg.voiceThreshold) || 0.82).toFixed(2) + ". Funciona en Gemini Live y en el filtro local.";
   } else {
-    el.textContent = "Huella de voz: no grabada. Graba 6 segundos con tu voz normal para distinguirla de la TV.";
+    el.textContent = "Huella de voz: no grabada. Graba 6 segundos con tu voz normal para distinguirla de la TV y de otras personas." +
+      (cfg.voiceGate ? " El filtro está marcado pero no se aplicará hasta que grabes tu huella." : "");
   }
 }
-function finalizarCalibracionVoz(){
-  var frames = vad.cal || [];
-  vad.cal = null;
-  frames = frames.filter(function(f){ return !!f; });
-  if(frames.length < 40){
-    toast("No alcancé a oírte bien. Acércate al teléfono y repite la grabación.", "warn", 5500);
-    showToolCard({ icon:"🎙", title:"NO PUDE GRABAR", sub:"Muy pocas muestras de voz", body:"Acércate un poco, evita ruido de fondo y toca otra vez «Grabar mi voz»." });
+/* v16.8: la calibración ahora también funciona con Gemini Live. Usa el
+   analizador del micrófono de la sesión activa o abre uno temporal; en
+   ambos casos mide la forma del espectro y nunca envía audio a la nube. */
+var vozCal = { activa:false, usaLive:false, frames:[], t0:0, tmo:null, raf:0, stream:null, fuente:null,
+  analyser:null, buf:null, ctx:null, sink:null, lastSampleAt:0, gen:0 };
+function calibrarVozUI(activa){
+  var b = $("btnVoiceCal");
+  if(b){ b.disabled = !!activa; b.textContent = activa ? "Grabando… habla con normalidad" : "Grabar mi voz (6 s)"; }
+}
+function detenerCalibracionVozTemporal(){
+  try{ cancelAnimationFrame(vozCal.raf); }catch(e){}
+  vozCal.raf = 0;
+  try{ if(vozCal.fuente && vozCal.fuente.disconnect) vozCal.fuente.disconnect(); }catch(e){}
+  try{ if(vozCal.analyser && vozCal.analyser.disconnect) vozCal.analyser.disconnect(); }catch(e){}
+  try{ if(vozCal.sink && vozCal.sink.disconnect) vozCal.sink.disconnect(); }catch(e){}
+  try{
+    if(vozCal.stream && vozCal.stream.getTracks){
+      vozCal.stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+    }
+  }catch(e){}
+  vozCal.stream = null; vozCal.fuente = null; vozCal.analyser = null; vozCal.buf = null; vozCal.ctx = null; vozCal.sink = null;
+}
+function cancelarCalibracionVoz(){
+  vozCal.gen++;
+  vozCal.activa = false;
+  clearTimeout(vozCal.tmo); vozCal.tmo = null;
+  detenerCalibracionVozTemporal();
+  vozCal.frames = [];
+  calibrarVozUI(false);
+}
+function finalizarCalibracionVozLive(){
+  if(!vozCal.activa) return;
+  vozCal.activa = false;
+  clearTimeout(vozCal.tmo); vozCal.tmo = null;
+  var frames = vozCal.frames.slice();
+  var usabaLive = vozCal.usaLive;
+  vozCal.frames = [];
+  detenerCalibracionVozTemporal();
+  calibrarVozUI(false);
+  log("Huella de voz: calibración terminada con " + frames.length + " muestras" + (usabaLive ? " (micrófono de Gemini Live)" : ""));
+  aplicarHuellaVoz(frames);
+}
+function iniciarCalibracionVoz(){
+  if(vozCal.activa){ toast("Ya estoy grabando tu voz.", "warn", 2500); return; }
+  if(typeof vad !== "undefined" && vad.cal){ toast("Ya estoy grabando tu voz.", "warn", 2500); return; }
+  var usaLive = !!(gLive.activo && gLive.setupOk && gLive.micEnvio && gLive.micAnalyser);
+  vozCal.frames = [];
+  vozCal.activa = true;
+  vozCal.usaLive = usaLive;
+  vozCal.gen++;
+  var gen = vozCal.gen;
+  vozCal.t0 = Date.now();
+  calibrarVozUI(true);
+  try{ ensureAudio(); }catch(e){}
+  toast("Grabando tu voz durante 6 segundos. Habla con normalidad.", "ok", 4200);
+  vozCal.tmo = setTimeout(function(){ if(gen === vozCal.gen) finalizarCalibracionVozLive(); }, 6000);
+  if(usaLive){
+    log("Huella de voz: usando el analizador del micrófono de Gemini Live");
     return;
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    cancelarCalibracionVoz();
+    toast("Este navegador no permite grabar tu huella de voz.", "warn", 5000);
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } }).then(function(stream){
+    if(gen !== vozCal.gen || !vozCal.activa){
+      try{ stream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} }); }catch(e){}
+      return;
+    }
+    vozCal.stream = stream;
+    var ctx;
+    try{ ctx = ensureAudio(); }catch(e){ ctx = null; }
+    if(!ctx){ cancelarCalibracionVoz(); toast("No pude iniciar el audio para grabar tu huella.", "warn", 5000); return; }
+    if(ctx.state === "suspended"){ try{ ctx.resume(); }catch(e){} }
+    var fuente;
+    try{ fuente = ctx.createMediaStreamSource(stream); }
+    catch(e){ cancelarCalibracionVoz(); toast("No pude conectar el micrófono para grabar tu huella.", "warn", 5000); return; }
+    var an, buf;
+    try{
+      an = ctx.createAnalyser();
+      an.fftSize = 2048;
+      an.smoothingTimeConstant = 0.55;
+      buf = new Uint8Array(an.frequencyBinCount);
+    }catch(e){ cancelarCalibracionVoz(); toast("No pude analizar tu voz en este navegador.", "warn", 5000); return; }
+    try{
+      var sink = ctx.createGain();
+      sink.gain.value = 0;
+      sink.connect(ctx.destination);
+      fuente.connect(an);
+      an.connect(sink);
+      vozCal.sink = sink;
+    }catch(e){}
+    vozCal.ctx = ctx; vozCal.fuente = fuente; vozCal.analyser = an; vozCal.buf = buf;
+    vozCal.lastSampleAt = 0;
+    function paso(){
+      if(gen !== vozCal.gen || !vozCal.activa) return;
+      var ahora = Date.now();
+      if(ahora - vozCal.lastSampleAt >= 80){
+        vozCal.lastSampleAt = ahora;
+        var forma = espectroDeAnalyser(an, buf, ctx);
+        if(forma && vozCal.frames.length < 240){
+          var media = 0;
+          for(var k = 0; k < forma.length; k++) media += forma[k];
+          media /= forma.length;
+          if(media > 22) vozCal.frames.push(forma);
+        }
+      }
+      if(ahora - vozCal.t0 < 6000) vozCal.raf = requestAnimationFrame(paso);
+    }
+    vozCal.raf = requestAnimationFrame(paso);
+  }).catch(function(e){
+    if(gen !== vozCal.gen || !vozCal.activa) return;
+    log("Huella de voz: no pude abrir el micrófono · " + ((e && e.message) || e));
+    cancelarCalibracionVoz();
+    toast("No pude acceder al micrófono para grabar tu huella.", "warn", 5000);
+  });
+}
+function borrarHuellaVoz(){
+  if(vozCal.activa) cancelarCalibracionVoz();
+  if(typeof vad !== "undefined" && vad.cal){ vad.cal = null; vad.calUntil = 0; }
+  cfg.voiceProfile = null;
+  cfg.voiceGate = false;
+  saveCfg();
+  if(gLive && gLive.vozFrames) gLive.vozFrames = [];
+  if($("setVoiceGate")) $("setVoiceGate").checked = false;
+  actualizarEstadoVoz();
+  log("Huella de voz borrada por el usuario");
+  toast("Huella de voz borrada.", "ok", 3000);
+}
+function aplicarHuellaVoz(frames){
+  frames = (frames || []).filter(function(f){ return !!f; });
+  if(frames.length < 40){
+    toast("No alcancé a oírte bien. Acércate al micrófono y repite la grabación.", "warn", 5500);
+    showToolCard({ icon:"🎙", title:"NO PUDE GRABAR", sub:"Muy pocas muestras de voz", body:"Acércate un poco, evita ruido de fondo y toca otra vez «Grabar mi voz (6 s)». Puedes hacerlo con el micrófono de Viernes activo o apagado." });
+    return false;
   }
   var mitad = Math.floor(frames.length / 2);
   var p1 = perfilDeFrames(frames.slice(0, mitad));
@@ -3249,17 +3555,24 @@ function finalizarCalibracionVoz(){
   var propia = similitudPerfil(p1, p2);
   var umbral = clamp(isFinite(propia) ? propia - 0.14 : 0.80, 0.68, 0.88);
   var perfil = perfilDeFrames(frames);
-  if(!perfil){ toast("No pude calcular tu huella. Inténtalo otra vez.", "warn", 5000); return; }
+  if(!perfil){ toast("No pude calcular tu huella. Inténtalo otra vez.", "warn", 5000); return false; }
   cfg.voiceProfile = perfil;
   cfg.voiceThreshold = Math.round(umbral * 1000) / 1000;
   cfg.voiceGate = true;
   saveCfg();
   actualizarEstadoVoz();
+  log("Huella de voz guardada · umbral " + cfg.voiceThreshold + " · " + frames.length + " muestras");
   showToolCard({
     icon:"✅", title:"HUELLA LISTA", sub:"Solo tu voz activará los turnos sin palabra clave",
-    body:"Umbral " + cfg.voiceThreshold.toFixed(2) + ". Si alguna vez no te reconoce, di «Viernes»: la palabra clave siempre funciona. La TV o voces parecidas quedarán fuera."
+    body:"Umbral " + cfg.voiceThreshold.toFixed(2) + ". Funciona en Gemini Live y en el filtro local. Si alguna vez no te reconoce, di «Viernes»: la palabra clave siempre funciona. La TV o voces parecidas quedarán fuera."
   });
   toast("Huella de voz guardada.", "ok", 3500);
+  return true;
+}
+function finalizarCalibracionVoz(){
+  var frames = vad.cal || [];
+  vad.cal = null;
+  aplicarHuellaVoz(frames);
 }
 
 /* ── ESCUCHA LIVE (v15.5) ────────────────────────────────────────────────
@@ -4354,6 +4667,8 @@ function addInstruction(texto){
 
 function addFact(texto){
   var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/[.]+$/, "").trim();
+  if(looksSecret(t)){ log("Dato personal no guardado: contenía un secreto o credencial"); return null; }
+  t = redactarSecretos(t);
   if(t.length < 3) return null;
   // Las reglas de comportamiento se guardan como instrucciones, no como datos.
   if(/\b(siempre|nunca|a partir de ahora|de ahora en adelante|desde ahora|cada vez que|cuando te (hable|pregunte)|responde|respondeme|háblame|hablame|trátame|tratame)\b/i.test(t) && t.length < 240){
@@ -4411,6 +4726,8 @@ function forgetFacts(query){
 /* ── NOTAS ─────────────────────────────────────────────────────────────── */
 function addNote(texto){
   var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/^[:,]\s*/, "");
+  if(looksSecret(t)){ log("Nota no guardada: contenía un secreto o credencial"); return null; }
+  t = redactarSecretos(t);
   if(t.length < 2) return null;
   var n = { id:uid(), t:Date.now(), text:t.slice(0, 600) };
   notes.unshift(n);
@@ -4426,6 +4743,8 @@ function notesContext(){
 /* ── TAREAS ────────────────────────────────────────────────────────────── */
 function addTask(texto, due){
   var t = String(texto || "").trim().replace(/^que\s+/i, "").replace(/^[:,]\s*/, "");
+  if(looksSecret(t)){ log("Tarea no guardada: contenía un secreto o credencial"); return null; }
+  t = redactarSecretos(t);
   if(t.length < 2) return null;
   var item = { id:uid(), t:Date.now(), text:t.slice(0,500), done:false, due:due || null };
   tasks.unshift(item);
@@ -4506,7 +4825,8 @@ function perfilClave(text){
     .replace(/\s+/g," ").trim();
 }
 function perfilSensible(text){
-  return /\b(contrasena|password|clave de acceso|pin|nip|tarjeta|credito|debito|cvv|codigo de seguridad|cuenta bancaria|clabe|rfc|curp|seguro social|pasaporte|telefono|celular|whatsapp|direccion|domicilio|calle|avenida|colonia|codigo postal)\b/.test(norm(text));
+  if(looksSecret(text)) return true;
+  return /\b(contrasena|password|passwd|clave de acceso|clave|claves|pin|nip|token|secret|secreto|api key|apikey|otp|codigo de verificacion|codigo de seguridad|cvv|cvc|tarjeta|credito|debito|cuenta bancaria|clabe|iban|swift|bic|rfc|curp|seguro social|pasaporte|licencia|telefono|celular|whatsapp|direccion|domicilio|calle|avenida|colonia|codigo postal|biometria|huella dactilar|reconocimiento facial|firma electronica|respuesta secreta|pregunta secreta)\b/.test(norm(text));
 }
 function perfilCategoria(text){
   var n = norm(text);
@@ -4541,7 +4861,9 @@ function perfilAgregar(texto, opts){
   opts = opts || {};
   var text = perfilLimpio(texto);
   if(text.length < 4 || text.length > 220) return null;
+  if(looksSecret(text)){ log("Perfil: dato con secreto ignorado"); return null; }
   if(!opts.manual && perfilSensible(text)){ log("Perfil: dato sensible ignorado"); return null; }
+  text = redactarSecretos(text);
   if(!opts.manual && /^https?:/i.test(text)) return null;
   var cat = opts.cat || perfilCategoria(text);
   if(!perfil[cat]) cat = "otros";
@@ -4896,6 +5218,7 @@ function aprenderDeTexto(texto){
   if(cfg.autoLearn === false) return 0;
   var raw = String(texto || "").trim();
   if(raw.length < 5 || raw.length > 700) return 0;
+  if(looksSecret(raw)){ log("Aprendizaje: turno con secreto; no se guarda en el perfil"); return 0; }
   var n = norm(raw);
   if(/^(recuerda|aprende|olvida|borra|elimina|agrega|anade|anota|apunta|pon|crea|quita|muestra|dime|busca|abre|activa|desactiva|traduce|genera|haz|lista|cuentame|explicame)\b/.test(n)) return 0;
   if(/^(que|como|cual|cuando|donde|quien|cuanto|por que)\b/.test(n)) return 0;
@@ -4938,12 +5261,12 @@ function programarConsolidacion(){
 
 function consolidarPerfil(manual){
   if(mem.length < 2) return Promise.resolve(0);
-  var hilo = mem.slice(-12).map(function(m){
+  var hilo = redactarSecretos(mem.slice(-12).map(function(m){
     return (m.role === "user" ? "Usuario: " : "Viernes: ") + String(m.content || "").slice(0, 700);
-  }).join("\n");
-  var hiloUsuario = mem.slice(-12).filter(function(m){ return m.role === "user"; })
-    .map(function(m){ return String(m.content || ""); }).join("\n");
-  var base = perfilEntries().slice(-40).map(function(x){ return "- " + x.e.text; }).join("\n");
+  }).join("\n"));
+  var hiloUsuario = redactarSecretos(mem.slice(-12).filter(function(m){ return m.role === "user"; })
+    .map(function(m){ return String(m.content || ""); }).join("\n"));
+  var base = redactarSecretos(perfilEntries().slice(-40).map(function(x){ return "- " + x.e.text; }).join("\n"));
   var sistema = "Eres un extractor de memoria duradera. Lee la conversación y devuelve SOLO líneas con el formato exacto categoria|dato. " +
     "Categorías válidas: identidad, trabajo, familia, gustos, rutinas, salud, metas, lugares, fechas, preferencias, otros. " +
     "Reglas: solo hechos explícitos y estables que el USUARIO dijo sobre sí mismo; nunca inferencias, opiniones de Viernes, emociones pasajeras, " +
@@ -4964,7 +5287,7 @@ function consolidarPerfil(manual){
       var dato = perfilLimpio(m[2]);
       if(dato.length < 4 || dato.length > 200) return;
       if(/^nada$/i.test(dato)) return;
-      if(perfilSensible(dato)) return;
+      if(perfilSensible(dato) || looksSecret(dato)) return;
       if(!compartePalabra(dato, hiloUsuario)) return;
       var r = perfilAgregar(dato, { cat:cat, source:"ia" });
       if(r && !r.dup) added++;
@@ -6271,8 +6594,10 @@ function apiChat(messages, opts){
 }
 
 function recordAnswer(user, answer){
-  lastUser = String(user || "").slice(0, 1200);
-  lastAnswer = String(answer || "").slice(0, 4000);
+  user = redactarSecretos(String(user || ""));
+  answer = redactarSecretos(String(answer || ""));
+  lastUser = String(user).slice(0, 1200);
+  lastAnswer = String(answer).slice(0, 4000);
   saveJSON(LAST_KEY, lastAnswer);
   // Aprender del turno del usuario, sin bloquear la respuesta. La extracción
   // local es instantánea; la consolidación con IA se agenda aparte.
@@ -6295,11 +6620,13 @@ function runToolResult(res, miTurno, cmd){
   Promise.resolve(res).then(function(out){
     if(miTurno !== turnSeq || out == null || out === "") return;
     if(typeof out === "string"){
+      out = redactarSecretos(out);
       recordAnswer(cmd, out);
       return decir(out);
     }
     if(out.handled) return;
     if(out.say){
+      out.say = redactarSecretos(String(out.say || ""));
       if(out.record !== false) recordAnswer(cmd, out.say);
       return decirEn(out.say, out.voz);
     }
@@ -7699,11 +8026,11 @@ function abrirDestino(target){
 function exportarDatos(){
   if(!can("files")) return "Importar y exportar archivos está desactivado en los permisos de Herramientas.";
   var payload = {
-    app:"VIERNES", version:14, exportedAt:new Date().toISOString(),
+    app:"VIERNES", version:16, exportedAt:new Date().toISOString(),
     facts:facts, notes:notes, tasks:tasks, skills:customSkills, reminders:reminders,
     profile:perfil, agenda:agenda, lists:listas, contacts:contactos
   };
-  var txt = JSON.stringify(payload, null, 2);
+  var txt = redactarSecretos(JSON.stringify(payload, null, 2));
   var blob = new Blob([txt], { type:"application/json" });
   var nombre = "viernes-datos-" + new Date().toISOString().slice(0, 10) + ".json";
   showToolCard({
@@ -7732,8 +8059,10 @@ function pedirImportacion(){
 }
 function importarDatos(raw){
   var data;
+  raw = redactarSecretos(String(raw || ""));
   try{ data = JSON.parse(raw); }catch(e){ return "El archivo no es un JSON válido."; }
   if(!data || typeof data !== "object") return "El archivo no tiene el formato de Viernes.";
+  if(/\[hidden\]/.test(raw)) log("Importación: se ocultaron secretos o credenciales encontrados en el archivo");
   var added = { notes:0, tasks:0, facts:0, skills:0, reminders:0, profile:0, agenda:0, lists:0, contacts:0 };
   var nSet = {};
   notes.forEach(function(x){ nSet[norm(x.text)] = true; });
@@ -7885,7 +8214,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.7",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.8",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8098,7 +8427,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.7 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.8 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -8194,6 +8523,25 @@ function wireTools(){
     }
     toast(on ? "Modo discreto activado: filtro la TV y espero «Viernes» o 🎙 Hablar." : "Modo discreto desactivado: el micrófono se envía de forma continua.", on ? "ok" : "warn", 3800);
   });
+  bindCheck("setSeguimientoLive", "seguimientoLive", function(on){
+    if(gLive.activo && gLive.setupOk && gLiveDiscreto() && !gLive.pausado && !onHold){
+      if(on && !gLive.gateAbierta && !gLive.sonando){
+        gLive.gateAbierta = true;
+        gLive.gateHasta = Date.now() + GLIVE_SEGUIMIENTO_MS;
+        gLiveCentinelaDetener();
+        gLiveRefrescarEstado();
+      }
+    }
+    toast(on ? "Seguimiento de 12 s activado tras cada respuesta." : "Seguimiento desactivado: al terminar cada respuesta esperaré «Viernes» o 🎙 Hablar.", on ? "ok" : "warn", 3800);
+  });
+  bindCheck("setVoiceGate", "voiceGate", function(on){
+    if(gLive && gLive.vozFrames) gLive.vozFrames = [];
+    actualizarEstadoVoz();
+    if(on && !(cfg.voiceProfile && cfg.voiceProfile.length)) toast("Huella de voz activada, pero aún no hay huella grabada: toca «Grabar mi voz (6 s)».", "warn", 4600);
+    else toast(on ? "Filtro de huella de voz activado: solo atenderé tu voz." : "Filtro de huella de voz desactivado.", on ? "ok" : "warn", 3400);
+  });
+  if($("btnVoiceCal")) $("btnVoiceCal").addEventListener("click", function(){ iniciarCalibracionVoz(); });
+  if($("btnVoiceDel")) $("btnVoiceDel").addEventListener("click", function(){ borrarHuellaVoz(); });
   bindCheck("setAutoLearn", "autoLearn", function(on){
     toast(on ? "Aprendizaje automático activado: iré recordando lo que me cuentes." : "Aprendizaje automático desactivado. Solo recordaré lo que me pidas.", on ? "ok" : "warn", 4200);
     renderDataCounts();
@@ -8925,7 +9273,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.7 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.8 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -8943,7 +9291,10 @@ function selfTest(){
   var micRuido = vad.settings ? (vad.settings.noiseSuppression !== false ? "suprimido" : "sin confirmar") : "se activa con el micrófono";
   add("Micrófono: eco " + micEco + " · ruido " + micRuido);
   add("Huella de voz: " + (cfg.voiceProfile && cfg.voiceProfile.length ? ("grabada · umbral " + (Number(cfg.voiceThreshold) || 0.82).toFixed(2)) : "no grabada") +
-      " · " + (cfg.voiceGate ? "activa" : "inactiva"));
+      " · " + (cfg.voiceGate ? "activa" : "inactiva") + " · " + (cfg.voiceGate && cfg.voiceProfile ? "filtrando centinela, puerta y confirmaciones" : "sin filtrar"));
+  add("Escucha Live v16.8: modo " + (cfg.escuchaDiscreta !== false ? "discreto" : "continuo") +
+      " · seguimiento tras respuesta: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado (espera «Viernes» o 🎙 Hablar)") +
+      " · anti-eco y barge-in: activos · secretos redactados: sí");
   add("Modo estricto (TV): " + (cfg.strictWake ? "sí · «Viernes» en cada turno" : "no · ventana de seguimiento de " + Math.round(FOLLOWUP_MS / 1000) + " s"));
   add("Escucha selectiva: " + (cfg.addressedOnly !== false ? "sí · solo frases dirigidas a mí" : "no · sigue la conversación"));
   add("Habilidades personalizadas: " + customSkills.length);
@@ -9011,6 +9362,9 @@ function cargarCfgUI(){
   if($("setAutoLearn")) $("setAutoLearn").checked = cfg.autoLearn !== false;
   if($("setPerfMode")) $("setPerfMode").value = (cfg.performanceMode === "on" || cfg.performanceMode === "off") ? cfg.performanceMode : "auto";
   if($("setAutoRepair")) $("setAutoRepair").checked = cfg.autoRepair !== false;
+  if($("setSeguimientoLive")) $("setSeguimientoLive").checked = cfg.seguimientoLive === true;
+  if($("setVoiceGate")) $("setVoiceGate").checked = !!cfg.voiceGate;
+  if(typeof actualizarEstadoVoz === "function") actualizarEstadoVoz();
   if($("setLock")) $("setLock").value = cfg.lock || "";
   updateLocStatus();
 }
@@ -9443,7 +9797,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.7",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.8",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -9630,6 +9984,12 @@ function autoDiagRecolectar(opts){
       gateAbierta: !!gLive.gateAbierta, gateHasta: gLive.gateHasta || 0, gateProrrogaDesde: gLive.gateProrrogaDesde || 0,
       sonando: !!gLive.sonando, sonandoHasta: gLive.sonandoHasta || 0, finPendiente: !!gLive.finPendiente,
       toolPendiente: gLive.toolPendiente || 0, puente: !!(puenteVoz && puenteVoz.active),
+      seguimiento: cfg.seguimientoLive === true,
+      vozGate: !!cfg.voiceGate, vozPerfil: !!(cfg.voiceProfile && cfg.voiceProfile.length),
+      vozUmbral: Number(cfg.voiceThreshold) || 0.82,
+      vozFrames: gLive.vozFrames ? gLive.vozFrames.length : 0,
+      vozRechazoAt: gLive.vozRechazoAt || 0,
+      ultimaSalidaAt: gLive.ultimaSalidaAt || 0,
       centinela: {
         disponible: !!SR, quiere: !!gLive.wakeQuiere, activo: !!gLive.wakeActivo, iniciando: !!gLive.wakeIniciando,
         rec: !!gLive.wakeRec, fallo: !!gLive.wakeFallo, fallos: gLive.wakeFallos || 0,
@@ -9648,7 +10008,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.7", at:ahora,
+      version:"16.8", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -9695,6 +10055,7 @@ function autoDiagEvaluar(r){
         if(refPcm && ahora - refPcm > 10000) add("micro_mudo", "alta", "El micrófono estaba abierto pero dejó de enviar muestras de audio.", "reiniciarMicro");
       }
     }
+    if(gl.vozGate && !gl.vozPerfil) notas.push("El filtro de huella de voz está marcado, pero aún no hay huella grabada: no está filtrando voces.");
     if(gl.setupOk && gl.discreto && !gl.pausado && !gl.gateAbierta && !gl.sonando){
       var c = gl.centinela;
       if(!c.disponible) notas.push("Este navegador no ofrece centinela de voz para despertar con «Viernes»; hay que tocar 🎙 Hablar.");
@@ -9925,7 +10286,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.7 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.8 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -9936,6 +10297,10 @@ function autoDiagTextoPlano(d, opts){
   var micTxt = gl.micOn ? (gl.micEnvio ? "enviando (" + gl.micTipo + ")" : gl.micIniciando ? "iniciando" : "sin envío") : "apagado";
   var cenTxt = gl.centinela.disponible ? (gl.centinela.activo ? "activo" : gl.centinela.iniciando ? "iniciando" : gl.centinela.fallo ? "falló: " + (gl.centinela.motivo || "sin detalle") : "en espera") : "no soportado";
   L.push("Sesión de voz: " + sesionTxt + " · micrófono " + micTxt + " · centinela " + cenTxt);
+  L.push("Escucha selectiva: " + (gl.discreto ? "modo discreto" : "modo continuo") +
+    " · seguimiento tras respuesta: " + (gl.seguimiento ? "12 s" : "cerrado (espera «Viernes»)") +
+    " · huella de voz: " + (gl.vozPerfil ? ("grabada · umbral " + gl.vozUmbral + (gl.vozGate ? " · activa" : " · inactiva")) : (gl.vozGate ? "marcada sin grabar" : "no grabada")) +
+    (gl.vozFrames ? " · muestras recientes: " + gl.vozFrames : ""));
   if(gl.activo){
     L.push("Latencias: token " + (gl.tiempos.token || "—") + " ms · setup " + (gl.tiempos.setup || "—") + " ms · última herramienta " + (gl.tiempos.herramienta || "—") + " ms");
     L.push("Reconexiones y recuperaciones: " + gl.reconexiones + " · último error: " + (gl.ultimoError || "ninguno"));
@@ -9991,7 +10356,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.7 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.8 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -11885,7 +12250,7 @@ var puenteVoz = { active:false, t0:0, vigia:null, ignorarHasta:0, cerrar:null };
 var GLIVE_INICIAL_MS = 15000;
 var GLIVE_SEGUIMIENTO_MS = 12000;
 var GLIVE_PREROLL_MS = 500;
-var GLIVE_COLA_MS = 750;
+var GLIVE_COLA_MS = 1300;
 var GLIVE_RING_MS = 5000;
 var GLIVE_RING_BLOQUES = 120;
 var GLIVE_PCM_MUESTRAS = 800;      // 50 ms a 16 kHz: menos latencia de envío
@@ -11901,6 +12266,9 @@ var gLive = {
   outGain:null, outLimiter:null, outGainCtx:null, outNivel:0, outNivelAt:0, nextTime:0, sonandoHasta:0, fuentes:[], sonando:false,
   finPendiente:false, silenciadoHastaFin:false, silSeguro:null,
   salidaTexto:"", entradaTexto:"", ultimoUso:0,
+  /* v16.8 · anti-eco, huella de voz y cierre seguro de turno */
+  ultimaSalida:"", ultimaSalidaAt:0, vozFrames:[], vozFrameAt:0, vozRechazoAt:0, vozRechazadaHasta:0,
+  micAnalyser:null, micAnalyserCtx:null, micFreqData:null,
   micStream:null, micFuente:null, micSink:null, micNode:null, micEnvio:false, micIniciando:false, micGen:0,
   workletPromesa:null, workletCtx:null,
   toolCola:Promise.resolve(), toolPendiente:0, cancelados:{}, interrupciones:0,
@@ -11938,7 +12306,10 @@ function gLiveSystemPrompt(){
     "La palabra «viernes» dicha como día de la semana (por ejemplo «el viernes», «hoy es viernes», «el próximo viernes», «viernes 13») no es una llamada para ti; solo es tu nombre cuando te llaman o te hablan a ti. " +
     "Si dudas de si una frase va dirigida a ti, calla: es preferible quedarte en silencio a responder a una conversación ajena. No pidas que te repitan solo porque oíste ruido o voces de fondo. " +
     "Habla español de México natural, cálido y con criterio, como una persona culta en una conversación de voz: frases cortas, ritmo humano y una idea por frase. " +
+    "ESPERA LA PETICIÓN COMPLETA: si el usuario duda, hace una pausa breve o dice «este…», «a ver…», «o sea…», no respondas todavía ni supongas lo que iba a pedir; espera a que termine su frase. Solo contesta cuando la petición esté clara, y no tomes tus propias pausas, el silencio o ruidos de fondo como una nueva petición. " +
     "Estás en una conversación de voz en tiempo real: escucha con atención, responde en cuanto tengas claro qué se te pide y, si te interrumpen, atiende lo nuevo sin repetir lo que ya se oyó. " +
+    "SECRETOS Y PRIVACIDAD: nunca leas en voz alta contraseñas, claves, tokens, códigos de verificación, números de tarjeta, datos bancarios ni credenciales, aunque aparezcan en la conversación o en el resultado de la herramienta; si te los piden, di que no los repites en voz alta. " +
+    "CONFIRMACIONES: antes de borrar, enviar, compartir o modificar algo importante, explica en una frase qué vas a hacer y pide confirmación; solo actúa si el usuario confirma claramente. " +
     "Tienes la herramienta consultar_asistente: úsala SIEMPRE que la petición dependa de datos o acciones de la app: agenda, citas, recordatorios, alarmas, temporizadores, listas, tareas, notas, memoria, perfil, contactos, cumpleaños, clima, ubicación actual, lugares cercanos, rutas, noticias, búsqueda en internet, abrir aplicaciones o sitios, cámara, visión, reconocimiento de rostros, traducir o cualquier acción de Viernes. " +
     "También puedes autoanalizarte y autorrepararte: si el usuario pide «autoanalízate», «revisa qué pasa», «verifica qué sucede», «por qué no escuchas», «estás lenta», «qué te pasa», «soluciona los problemas», «arréglalo», «repara» u «optimiza tu rendimiento», pasa la petición literal a consultar_asistente; Viernes revisará rendimiento, audio, micrófono, conexión y almacenamiento, y corregirá fallos locales seguros. Si el usuario dice «solo diagnostica», «sin cambiar nada» o «no repares», no cambies nada. Para «modo ahorro», «desactiva modo ahorro» o «modo automático de rendimiento», pásalo también a consultar_asistente. " +
     "En peticion pasa la solicitud del usuario completa, en español y con el contexto necesario (por ejemplo: «recuérdale al usuario que mañana…» o «consulta la agenda de hoy»). La herramienta devuelve el resultado real; intégralo en tu respuesta hablada con tus propias palabras, sin mencionar la herramienta, el puente ni el proceso. " +
@@ -11970,16 +12341,17 @@ function gLiveSetup(handle){
       outputAudioTranscription: {},
       realtimeInputConfig: {
         automaticActivityDetection: (function(){
-          // v16.7: en modo discreto el filtro local ya descarta TV y ruido, así
-          // que Gemini puede detectar antes el inicio y el final del turno. En
-          // continuo mantenemos sensibilidad baja para no reaccionar a todo.
+          // v16.8: en modo discreto el filtro local ya descarta TV y ruido,
+          // así que Gemini detecta el inicio con sensibilidad alta, pero el FIN
+          // con sensibilidad baja y casi un segundo de silencio: así no corta
+          // la respuesta del usuario en pausas breves ni pierde peticiones.
           var dic = gLiveDiscreto();
           return {
             disabled: false,
             startOfSpeechSensitivity: dic ? "START_SENSITIVITY_HIGH" : "START_SENSITIVITY_LOW",
-            endOfSpeechSensitivity: dic ? "END_SENSITIVITY_HIGH" : "END_SENSITIVITY_LOW",
-            prefixPaddingMs: dic ? 120 : 250,
-            silenceDurationMs: dic ? 480 : 620
+            endOfSpeechSensitivity: dic ? "END_SENSITIVITY_LOW" : "END_SENSITIVITY_LOW",
+            prefixPaddingMs: dic ? 150 : 250,
+            silenceDurationMs: dic ? 950 : 620
           };
         })(),
         turnCoverage: "TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO"
@@ -12103,6 +12475,30 @@ function puenteSilencioso(peticion){
       return Promise.resolve("Entendido, no hice cambios.");
     }
   }catch(e){}
+  // v16.8: una confirmación pendiente («sí»/«no») pedida por la herramienta
+  // se resuelve aquí mismo, verificando la huella de voz cuando existe.
+  try{
+    if(pendingConfirm && esSiNoTexto(sinVocativo(norm(texto)))){
+      var confVoz = (typeof gLiveVozEsMia === "function") ? gLiveVozEsMia() : null;
+      if(confVoz === false){
+        log("Puente: confirmación ignorada, la voz no coincide con tu huella");
+        toast("Confirmación ignorada: la voz no parece la tuya.", "warn", 4000);
+        return Promise.resolve("No confirmé la acción porque la voz no coincide con la del dueño. Pide al usuario que confirme él mismo o desde la pantalla.");
+      }
+      log("Puente: confirmación por voz Live" + (confVoz === null ? " (sin muestras suficientes de huella)" : " verificada"));
+      var salidaConf = "";
+      var antesActivo = puenteVoz.active, antesCerrar = puenteVoz.cerrar;
+      puenteVoz.active = true;
+      puenteVoz.cerrar = function(t){ salidaConf = String(t == null ? "" : t); };
+      var confHecha = false;
+      try{ confHecha = handleConfirm(texto); }
+      catch(e){ log("Puente: error al aplicar confirmación · " + ((e && e.message) || e)); }
+      puenteVoz.cerrar = antesCerrar;
+      puenteVoz.active = antesActivo;
+      if(!confHecha) return Promise.resolve("La confirmación ya venció o no pude aplicarla. Pide al usuario que repita la acción.");
+      return Promise.resolve(salidaConf || "Listo, confirmación aplicada.");
+    }
+  }catch(e){ log("Puente: error al comprobar confirmación · " + ((e && e.message) || e)); }
   return new Promise(function(resolve){
     var prev = {
       streaming: cfg.streaming,
@@ -12308,6 +12704,11 @@ function gLiveReproducirPcm(b64){
   if(!gLive.sonando){
     gLive.sonando = true;
     if(gLive.finPendiente) gLive.finPendiente = false;
+    // v16.8: al empezar a sonar detengo el centinela y limpio las muestras de
+    // voz para que el eco del altavoz no se confunda con la voz del usuario.
+    gLiveCentinelaDetener();
+    gLive.vozFrames = [];
+    gLive.vozFrameAt = 0;
     if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
     gLiveRefrescarEstado();
   }
@@ -12357,6 +12758,33 @@ function gLivePcmNivel(u8){
   }
   return Math.sqrt(sum / n) / 32768;
 }
+/* v16.8 · Huella de voz en Gemini Live: cada bloque de voz (50 ms) guarda
+   la forma de su espectro; si hay un hueco de más de 700 ms se empieza de
+   nuevo. gLiveVozEsMia() devuelve true/false, o null si aún no hay
+   muestras suficientes (fail-open: nunca bloquea por dudar). */
+function gLiveCapturarForma(){
+  if(!gLive.micAnalyser) return null;
+  try{
+    var forma = espectroDeAnalyser(gLive.micAnalyser, gLive.micFreqData, gLive.micAnalyserCtx);
+    if(!forma) return null;
+    var ahora = Date.now();
+    if(gLive.vozFrameAt && ahora - gLive.vozFrameAt > 700) gLive.vozFrames = [];
+    gLive.vozFrameAt = ahora;
+    gLive.vozFrames.push(forma);
+    if(gLive.vozFrames.length > 240) gLive.vozFrames.shift();
+    if(typeof vozCal !== "undefined" && vozCal && vozCal.activa && vozCal.usaLive && vozCal.frames.length < 240) vozCal.frames.push(forma);
+    return forma;
+  }catch(e){ return null; }
+}
+function gLiveVozEsMia(){
+  if(!cfg.voiceGate || !cfg.voiceProfile) return true;
+  var frames = (gLive.vozFrames || []).slice(-80);
+  if(frames.length < 10) return null;
+  var perfil = perfilDeFrames(frames);
+  if(!perfil) return null;
+  var umbral = Number(cfg.voiceThreshold) || 0.82;
+  return similitudPerfil(perfil, cfg.voiceProfile) >= umbral;
+}
 function gLivePcmEntrante(u8){
   if(!u8 || !u8.length) return;
   if(!gLive.activo) return;
@@ -12375,9 +12803,22 @@ function gLivePcmEntrante(u8){
   gLive.pcmUmbral = umbral;
   gLive.pcmNivel = nivel;
   var voz = nivel > umbral;
+  var ocupadaVoz = gLive.sonando || gLive.silenciadoHastaFin || gLive.finPendiente;
+  if(voz && !ocupadaVoz) gLiveCapturarForma();
+  var bloqueoVoz = false;
   if(voz){
     if(!gLive.pcmVozDesde) gLive.pcmVozDesde = ahora;
     gLive.pcmUltimaVoz = ahora;
+    if(!ocupadaVoz && cfg.voiceGate && cfg.voiceProfile && gLiveVozEsMia() === false){
+      bloqueoVoz = true;
+      gLive.vozRechazadaHasta = ahora + GLIVE_COLA_MS;
+      gLive.pcmVozDesde = 0;
+      gLive.pcmUltimaVoz = 0;
+      if(!gLive.vozRechazoAt || ahora - gLive.vozRechazoAt > 5000){
+        gLive.vozRechazoAt = ahora;
+        log("Huella de voz: voz distinta a la del dueño; no la envío a Gemini");
+      }
+    }
   } else {
     gLive.pcmVozDesde = 0;
   }
@@ -12401,6 +12842,16 @@ function gLivePcmEntrante(u8){
   }
   if(!gLive.gateAbierta){
     if(gLive.pcmEnviando) gLive.pcmEnviando = false;
+    return;
+  }
+  // v16.8: mientras Viernes habla, piensa o atiende una herramienta no se
+  // envía micrófono: así su propia voz o el eco no cortan la respuesta ni
+  // cuentan como una petición nueva. Tampoco se envía mientras grabas tu huella.
+  var ocupada = gLive.sonando || gLive.silenciadoHastaFin || gLive.finPendiente ||
+    (gLive.toolPendiente || 0) > 0 || (puenteVoz && puenteVoz.active) ||
+    (typeof vozCal !== "undefined" && vozCal && vozCal.activa);
+  if(ocupada || bloqueoVoz || ahora < (gLive.vozRechazadaHasta || 0)){
+    gLive.pcmEnviando = false;
     return;
   }
   var enCola = gLive.pcmUltimaVoz && (ahora - gLive.pcmUltimaVoz <= GLIVE_COLA_MS);
@@ -12437,9 +12888,24 @@ function gLiveVolcarReciente(ms){
 }
 function gLiveProgramarSeguimiento(){
   if(!gLive.activo || !gLive.setupOk || !gLiveDiscreto() || gLive.pausado || onHold) return;
-  gLive.gateAbierta = true;
-  gLive.gateHasta = Math.max(gLive.gateHasta || 0, Date.now() + GLIVE_SEGUIMIENTO_MS);
-  gLiveCentinelaDetener();
+  // v16.8: por defecto NO se deja la puerta abierta tras responder. Se cierra
+  // la puerta y el centinela vuelve a esperar «Viernes» o 🎙 Hablar; así una
+  // pausa, la TV o un eco no abren un turno perdido. Con seguimientoLive=true
+  // se conserva la ventana de 12 s de siempre.
+  if(cfg.seguimientoLive === true){
+    gLive.gateAbierta = true;
+    gLive.gateHasta = Math.max(gLive.gateHasta || 0, Date.now() + GLIVE_SEGUIMIENTO_MS);
+    gLiveCentinelaDetener();
+    return;
+  }
+  if(gLive.gateAbierta){
+    if(gLive.sonando || gLive.silenciadoHastaFin || gLive.finPendiente ||
+       (gLive.toolPendiente || 0) > 0 || (puenteVoz && puenteVoz.active)) return;
+    gLivePuertaCerrar();
+  } else if(!gLive.sonando && !gLive.silenciadoHastaFin && !gLive.finPendiente &&
+            (gLive.toolPendiente || 0) <= 0 && !(puenteVoz && puenteVoz.active)){
+    gLiveCentinelaAsegurar();
+  }
 }
 function gLivePuertaAbrir(ms){
   if(!gLive.activo) return;
@@ -12458,7 +12924,9 @@ function gLivePuertaCerrar(){
   gLive.gateProrrogaDesde = 0;
   gLive.pcmEnviando = false;
   gLive.pcmVozDesde = 0;
-  if(gLive.setupOk && !gLive.pausado && !onHold && !gLive.sonando) gLiveCentinelaIniciar();
+  var ocupada = gLive.sonando || gLive.silenciadoHastaFin || gLive.finPendiente ||
+    (gLive.toolPendiente || 0) > 0 || (puenteVoz && puenteVoz.active);
+  if(gLive.setupOk && !gLive.pausado && !onHold && !ocupada) gLiveCentinelaIniciar();
   log("Gemini Live: puerta local cerrada · en espera de «Viernes»");
   gLiveRefrescarEstado();
 }
@@ -12471,6 +12939,10 @@ function gLiveDespertar(origen){
     gLive.pcmEnviando = true;
     gLive.pcmUltimaVoz = ahora;
     gLive.gateHasta = Math.max(gLive.gateHasta || 0, ahora + GLIVE_SEGUIMIENTO_MS);
+    // La huella ya se comprobó en el centinela; empezamos muestras nuevas.
+    gLive.vozFrames = [];
+    gLive.vozFrameAt = 0;
+    gLive.entradaTexto = "";
   }
   try{ ensureAudio(); }catch(e){}
   log("Gemini Live: puerta local abierta · " + (origen || "manual"));
@@ -12501,6 +12973,15 @@ function gLiveCentinelaEscuchar(texto){
   if(!gLive.wakeQuiere || gLive.gateAbierta) return;
   var ahora = Date.now();
   if(ahora - (gLive.wakeUltimo || 0) < 1800) return;
+  // v16.8: si lo oído es eco de lo último que dijo Viernes, no es una llamada.
+  if(gLive.ultimaSalida && ahora - (gLive.ultimaSalidaAt || 0) < 10000 &&
+     esEcoPasado(texto, [gLive.ultimaSalida])){
+    if(!gLive.ecoIgnoradoAt || ahora - gLive.ecoIgnoradoAt > 5000){
+      gLive.ecoIgnoradoAt = ahora;
+      log("Gemini Live: eco de mi propia voz en el centinela; lo ignoro");
+    }
+    return;
+  }
   var w = detectarWake(texto);
   if(!w || !w.tiene || w.esDia) return;
   // v16.7: ventana algo más amplia (3.5 s) y umbral más permisivo (55 %),
@@ -12517,9 +12998,20 @@ function gLiveCentinelaEscuchar(texto){
     }
     return;
   }
+  // v16.8: huella de voz también en el centinela (solo bloquea si hay
+  // suficientes muestras y la voz claramente no coincide con la del dueño).
+  var mia = gLiveVozEsMia();
+  if(mia === false){
+    gLive.wakeFalloMotivo = "la voz no coincide con tu huella";
+    if(!gLive.vozRechazoAt || ahora - gLive.vozRechazoAt > 5000){
+      gLive.vozRechazoAt = ahora;
+      log("Gemini Live: «Viernes» oído con voz distinta a la del dueño; no despierto");
+    }
+    return;
+  }
   gLive.wakeUltimo = ahora;
   gLive.wakeFalloMotivo = "";
-  log("Gemini Live: «Viernes» detectado por voz · despierto");
+  log("Gemini Live: «Viernes» detectado por voz · despierto" + (mia === true ? " (huella verificada)" : ""));
   gLiveDespertar("voz");
 }
 function gLiveCentinelaIniciar(){
@@ -12760,6 +13252,7 @@ function gLiveDetenerMicro(){
   }catch(e){}
   try{ if(gLive.micFuente && gLive.micFuente.disconnect) gLive.micFuente.disconnect(); }catch(e){}
   try{ if(gLive.micSink && gLive.micSink.disconnect) gLive.micSink.disconnect(); }catch(e){}
+  try{ if(gLive.micAnalyser && gLive.micAnalyser.disconnect) gLive.micAnalyser.disconnect(); }catch(e){}
   try{
     if(gLive.micStream){
       gLive.micStream.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
@@ -12769,6 +13262,9 @@ function gLiveDetenerMicro(){
   gLive.micFuente = null;
   gLive.micSink = null;
   gLive.micStream = null;
+  gLive.micAnalyser = null;
+  gLive.micAnalyserCtx = null;
+  gLive.micFreqData = null;
 }
 function gLiveUsarScriptProcessor(ctx, fuente, sink, myMic, gen){
   try{
@@ -12925,6 +13421,20 @@ function gLiveIniciarMicro(gen){
       sink.gain.value = 0;
       sink.connect(ctx.destination);
     }catch(e){ gLiveFalloLocal("audio"); return; }
+    // v16.8 · analizador para la huella de voz en Gemini Live.
+    try{
+      var anMic = ctx.createAnalyser();
+      anMic.fftSize = 2048;
+      anMic.smoothingTimeConstant = 0.55;
+      fuente.connect(anMic);
+      gLive.micAnalyser = anMic;
+      gLive.micAnalyserCtx = ctx;
+      gLive.micFreqData = new Uint8Array(anMic.frequencyBinCount);
+    }catch(e){
+      gLive.micAnalyser = null;
+      gLive.micAnalyserCtx = null;
+      gLive.micFreqData = null;
+    }
     gLive.micFuente = fuente;
     gLive.micSink = sink;
     gLive.micEnvio = true;
@@ -12981,6 +13491,11 @@ function gLiveRefrescarEstado(){
 }
 function gLiveCierreTurno(){
   if(!gLive.activo) return;
+  // v16.8: conservo lo último dicho para que el centinela reconozca su eco.
+  if(gLive.salidaTexto && String(gLive.salidaTexto).trim()){
+    gLive.ultimaSalida = String(gLive.salidaTexto).trim().slice(-1200);
+    gLive.ultimaSalidaAt = Date.now();
+  }
   gLive.finPendiente = false;
   gLive.silenciadoHastaFin = false;
   clearTimeout(gLive.silSeguro);
@@ -13001,6 +13516,8 @@ function gLiveSilenciar(){
   gLive.silenciadoHastaFin = true;
   gLiveProgramarSeguimiento();
   clearTimeout(gLive.silSeguro);
+  /* v16.8: programarSeguimiento con la puerta abierta y silenciadoHastaFin
+     activo no cierra; al llegar turnComplete se cierra sola. */
   gLive.silSeguro = setTimeout(function(){
     if(!gLive.activo) return;
     if(gLive.silenciadoHastaFin){
@@ -13098,7 +13615,7 @@ function gLiveToolCall(gen, tc){
             log("Gemini Live: descarto respuesta de herramienta (turno interrumpido o cancelado)");
             return;
           }
-          gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { result: String(resp || "Listo.").slice(0, 1800) } }]);
+          gLiveEnviarToolRespuesta(gen, [{ id: id, name: nombre, response: { result: redactarSecretos(String(resp || "Listo.")).slice(0, 1800) } }]);
         }, function(err){
           if(gLive.toolPendiente > 0) gLive.toolPendiente--;
           if(gLive.tiempos){ gLive.tiempos.herramienta = Date.now() - tHerramienta; gLive.tiempos.ultimoToolAt = Date.now(); }
@@ -13125,6 +13642,9 @@ function gLiveConectar(gen, token, handle){
   gLive.sonandoHasta = 0;
   gLive.salidaTexto = "";
   gLive.entradaTexto = "";
+  gLive.vozFrames = [];
+  gLive.vozFrameAt = 0;
+  gLive.vozRechazadaHasta = 0;
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
   gLive.gateProrrogaDesde = 0;
@@ -13297,11 +13817,50 @@ function gLiveRecibir(gen, txt){
   }
   if(sc.outputTranscription && sc.outputTranscription.text){
     gLive.salidaTexto = (gLive.salidaTexto || "") + sc.outputTranscription.text;
+    gLive.ultimaSalida = String(gLive.salidaTexto).trim().slice(-1200);
+    gLive.ultimaSalidaAt = Date.now();
     setCaption(gLive.salidaTexto.slice(-360));
   }
   if(sc.inputTranscription && sc.inputTranscription.text){
-    gLive.entradaTexto = (gLive.entradaTexto || "") + sc.inputTranscription.text;
-    setHeard(gLive.entradaTexto.slice(-160));
+    var enTxt = String(sc.inputTranscription.text);
+    var acumEnt = (gLive.entradaTexto || "") + enTxt;
+    // v16.8 · anti-eco: si la transcripción repite lo que Viernes acaba de
+    // decir, es su propia voz o el eco del altavoz: se ignora.
+    if((gLive.sonando || (gLive.ultimaSalidaAt && Date.now() - gLive.ultimaSalidaAt < 9000)) &&
+       esEcoPasado(acumEnt, [gLive.ultimaSalida || "", gLive.salidaTexto || ""])){
+      if(!gLive.ecoLiveAt || Date.now() - gLive.ecoLiveAt > 5000){
+        gLive.ecoLiveAt = Date.now();
+        log("Gemini Live: eco de mi voz en la transcripción; lo ignoro");
+      }
+      gLive.entradaTexto = "";
+    } else if(gLive.sonando && (esStopWordLive(enTxt) || esStopWordLive(acumEnt))){
+      // v16.8 · orden corta («para», «espera», «basta»): detiene la voz ya.
+      log("Gemini Live: orden de detención oída («" + enTxt.trim().slice(0, 40) + "»); detengo la voz");
+      gLive.interrupciones = (gLive.interrupciones || 0) + 1;
+      gLiveCortarAudio();
+      gLive.finPendiente = false;
+      gLive.silenciadoHastaFin = true;
+      gLiveReiniciarGestion();
+      gLive.salidaTexto = "";
+      gLive.entradaTexto = "";
+      if(puenteVoz && puenteVoz.active) puenteCancelar("El usuario interrumpió antes de completar la acción.");
+      clearTimeout(gLive.silSeguro);
+      gLive.silSeguro = setTimeout(function(){
+        if(!gLive.activo) return;
+        if(gLive.silenciadoHastaFin){ gLive.silenciadoHastaFin = false; gLiveRefrescarEstado(); }
+      }, 9000);
+      setHeard(enTxt.slice(-160));
+      gLiveRefrescarEstado();
+    } else {
+      if(gLive.sonando && esBargeIn(acumEnt, gLive.salidaTexto || "")){
+        if(!gLive.bargeLiveAt || Date.now() - gLive.bargeLiveAt > 4000){
+          gLive.bargeLiveAt = Date.now();
+          log("Gemini Live: voz del usuario por encima de mi respuesta");
+        }
+      }
+      gLive.entradaTexto = acumEnt.slice(-600);
+      setHeard(gLive.entradaTexto.slice(-160));
+    }
   }
   if(sc.turnComplete || sc.generationComplete){
     if(gLive.silenciadoHastaFin){
@@ -13544,6 +14103,12 @@ function gLiveIniciar(){
   gLive.toolCola = Promise.resolve();
   gLive.salidaTexto = "";
   gLive.entradaTexto = "";
+  gLive.ultimaSalida = "";
+  gLive.ultimaSalidaAt = 0;
+  gLive.vozFrames = [];
+  gLive.vozFrameAt = 0;
+  gLive.vozRechazoAt = 0;
+  gLive.vozRechazadaHasta = 0;
   gLive.motivo = "";
   gLive.pidiendoToken = false;
   gLive.ultimoAviso = 0;
@@ -13621,6 +14186,12 @@ function gLiveDetener(silencioso){
   gLive.toolCola = Promise.resolve();
   gLive.salidaTexto = "";
   gLive.entradaTexto = "";
+  gLive.ultimaSalida = "";
+  gLive.ultimaSalidaAt = 0;
+  gLive.vozFrames = [];
+  gLive.vozFrameAt = 0;
+  gLive.vozRechazoAt = 0;
+  gLive.vozRechazadaHasta = 0;
   gLiveCentinelaDetener();
   gLive.gateAbierta = false;
   gLive.gateHasta = 0;
@@ -13787,7 +14358,7 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.7 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · proxy: " + proxyBase());
+  log("VIERNES v16.8 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 
