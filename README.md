@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.10>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.11>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.11
+
+- 👀 **Solo ojos, más grandes y reactivos**: la mascota pierde por completo el cuerpo, el halo, los tintes y el brillo; quedan únicamente dos ojos blancos grandes. Su tamaño, brillo y resplandor siguen el nivel real de la voz (micrófono o Gemini Live), y cambian de expresión según el estado: atentos al escuchar, entrecerrados al pensar, bajos y apagados si hay error.
+- 👄 **Boca solo al hablar, con gesto cambiante**: al pasar a `speaking` se despliega una boca blanca debajo de los ojos que cambia de forma (ovalada, abierta, redonda, ancha) a manera de estado de ánimo y abre al ritmo de la voz. En espera, escucha, pensamiento o error permanece oculta; con movimiento reducido o modo ahorro se muestra abierta y quieta, y se pausa con la pestaña oculta.
+- 📱 **Encaje en móvil y horizontal**: los ojos se reajustan en pantallas estrechas, ventanas bajas y teléfonos acostados para seguir siendo grandes sin tapar el reloj ni los controles.
+- ✅ **Sin cambios en el Worker ni en el motor de voz**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`), mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.10
 
@@ -304,9 +311,10 @@ Las habilidades son opcionales: cada una es un nombre, unas palabras clave y una
 
 **Seguridad**: las instrucciones son texto, nunca código; se añaden al prompt como guía con prioridad sobre el estilo general, pero sin poder saltarse la seguridad ni los permisos de Viernes. No ejecutan acciones por sí solas.
 
-## 🕐 Bot monocromo, boca al hablar y app de Chrome
+## 👀 Ojos grandes, boca expresiva y app de Chrome
 
-- **Bot de ojos blancos sin contorno**: un blob orgánico gris grafito (sin borde ni halo exterior) con dos ojos blancos que parpadean y miran según el estado. Al hablar se despliega una boca blanca redondeada, del mismo estilo que los ojos, que se abre y cierra con la voz; fuera de `speaking` queda oculta. El halo y el tamaño del bot laten con el nivel real de la voz (micrófono o Gemini Live) y se pausan con la pestaña oculta o en modo ahorro.
+- **Solo ojos, grandes y reactivos**: sin cuerpo, halo, tintes ni brillo; dos ojos blancos grandes que parpadean y miran según el estado (atentos al escuchar, entrecerrados al pensar, bajos y apagados si hay error). Su escala, brillo y sombra siguen el nivel real de la voz (micrófono o Gemini Live), y se pausan con la pestaña oculta o en modo ahorro.
+- **Boca al hablar**: oculta fuera de `speaking`; al hablar se despliega debajo de los ojos, con el mismo brillo blanco, y cambia de gesto (ovalada, abierta, redonda, ancha) a manera de estado de ánimo mientras abre y cierra al ritmo de la voz. Con movimiento reducido o modo ahorro queda abierta y quieta.
 - **Tema blanco y negro**: fondo negro profundo, estrellas blancas tenues y toda la interfaz en escala de grises (reloj, controles, tarjetas, modales, teclado y ajustes). Los estados se transmiten con intensidad de gris, la expresión de ojos y boca y el brillo del reloj.
 - **Reloj compacto en la parte inferior**: hora y segundos con ancho fijo para que no baile al cambiar de minuto, con la fecha debajo. Sin etiqueta de estado permanente: la píldora solo aparece ante errores reales.
 - **Controles como burbujas**: los botones de la conversación (hablar, pausa/continuar, cámara, llegada, pantalla, intérprete y fin) son círculos solo con icono en blanco y gris; el nombre y el estado se leen en `title` y `aria-label`. El intérprete muestra una insignia con el idioma activo.

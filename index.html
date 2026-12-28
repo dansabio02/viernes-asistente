@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.10">
+<meta name="viernes-version" content="16.11">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,47 +23,24 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
-/* v16.10 · BOT MONOCROMO: sin contorno, ojos blancos y boca al hablar */
-.reactor-shell{position:fixed;top:38%;left:50%;width:min(62vw,260px);height:min(62vw,260px);transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none}
+/* v16.11 · CARA DE SOLO OJOS: ojos grandes y reactivos + boca expresiva al hablar */
+.reactor-shell{position:fixed;top:36%;left:50%;width:min(74vw,330px);height:min(74vw,330px);transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .reactor-core{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
 .reactor-core:active{transform:scale(.97)}
-.level-halo{position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(circle at center,rgba(255,255,255,.22) 0%,rgba(255,255,255,.07) 42%,rgba(255,255,255,0) 70%);opacity:calc(var(--lvl, 0) * .9);transform:scale(calc(1 + var(--lvl, 0) * .18));transition:opacity .1s linear,transform .1s linear;pointer-events:none;z-index:0}
-body[data-state="speaking"] .level-halo{background:radial-gradient(circle at center,rgba(255,255,255,.3) 0%,rgba(255,255,255,.1) 42%,rgba(255,255,255,0) 70%)}
-body[data-state="thinking"] .level-halo{background:radial-gradient(circle at center,rgba(255,255,255,.17) 0%,rgba(255,255,255,.05) 42%,rgba(255,255,255,0) 70%)}
-.bot-level{position:relative;z-index:1;width:74%;height:74%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .1));transition:transform .12s ease-out;will-change:transform}
-.bot-blob{position:relative;width:100%;height:100%;border-radius:46% 54% 52% 48% / 52% 46% 54% 48%;background:radial-gradient(circle at 34% 28%,#4a4a4a 0%,#333333 22%,#1f1f1f 52%,#101010 82%,#080808 100%);border:0;box-shadow:inset -14px -18px 34px rgba(0,0,0,.6),inset 10px 12px 26px rgba(255,255,255,.09),0 22px 40px rgba(0,0,0,.55);animation:botMorph 9s ease-in-out infinite;transition:box-shadow .35s}
-.bot-tint{position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .35s ease;pointer-events:none;z-index:0}
-.bot-tint-listen{background:radial-gradient(circle at 34% 28%,#666666 0%,#4a4a4a 22%,#2f2f2f 52%,#161616 82%,#0a0a0a 100%)}
-.bot-tint-think{background:radial-gradient(circle at 34% 28%,#404040 0%,#2c2c2c 24%,#1a1a1a 54%,#0d0d0d 84%,#060606 100%)}
-.bot-tint-speak{background:radial-gradient(circle at 34% 28%,#707070 0%,#525252 22%,#343434 50%,#191919 80%,#0b0b0b 100%)}
-.bot-tint-error{background:radial-gradient(circle at 34% 28%,#303030 0%,#222222 30%,#151515 60%,#0a0a0a 86%,#050505 100%)}
-.bot-shine{position:absolute;left:17%;top:11%;width:36%;height:19%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.16) 0%,rgba(255,255,255,0) 72%);transform:rotate(-22deg);pointer-events:none;z-index:1}
-.bot-eyes{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:16%;padding-bottom:12%;animation:botGaze 8.5s ease-in-out infinite}
-.bot-eye{display:block;width:15%;height:32%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff 0%,#ffffff 58%,#e2e2e2 100%);box-shadow:0 0 14px rgba(255,255,255,.85),0 0 30px rgba(255,255,255,.32),inset 0 -2px 5px rgba(0,0,0,.2);animation:botBlink 5.6s ease-in-out infinite}
+.bot-level{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .18));transition:transform .09s ease-out;will-change:transform}
+.bot-eyes{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:15%;padding-bottom:18%;animation:botGaze 8.5s ease-in-out infinite}
+.bot-eye{display:block;width:24%;height:46%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff 0%,#ffffff 60%,#dedede 100%);box-shadow:0 0 calc(18px + var(--lvl, 0) * 26px) rgba(255,255,255,.88),0 0 calc(42px + var(--lvl, 0) * 54px) rgba(255,255,255,.34),inset 0 -4px 8px rgba(0,0,0,.18);filter:brightness(calc(1 + var(--lvl, 0) * .25));animation:botBlink 5.6s ease-in-out infinite;transition:height .25s ease,box-shadow .12s linear,filter .12s linear;will-change:transform,filter}
 .bot-eye-r{animation-delay:.04s}
-.bot-mouth{position:absolute;left:50%;top:73%;z-index:2;width:30%;height:12%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff 0%,#ffffff 58%,#e2e2e2 100%);box-shadow:0 0 14px rgba(255,255,255,.85),0 0 30px rgba(255,255,255,.32),inset 0 -2px 5px rgba(0,0,0,.2);opacity:0;transform:translate(-50%,-50%) scaleX(.3) scaleY(.12);transform-origin:50% 50%;pointer-events:none;transition:opacity .18s ease,transform .24s ease}
-body[data-state="listening"] .bot-tint-listen{opacity:1}
-body[data-state="listening"] .bot-blob{box-shadow:inset -14px -18px 34px rgba(0,0,0,.55),inset 10px 12px 26px rgba(255,255,255,.13),0 22px 40px rgba(0,0,0,.55);animation-duration:5s}
+.bot-mouth{position:absolute;left:50%;top:76%;z-index:2;width:23%;height:12%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff 0%,#ffffff 60%,#dedede 100%);box-shadow:0 0 calc(16px + var(--lvl, 0) * 22px) rgba(255,255,255,.88),0 0 calc(38px + var(--lvl, 0) * 48px) rgba(255,255,255,.32),inset 0 -3px 6px rgba(0,0,0,.18);opacity:0;transform:translate(-50%,-50%) scaleX(.25) scaleY(.1);transform-origin:50% 50%;pointer-events:none;transition:opacity .2s ease,transform .26s cubic-bezier(.2,.9,.3,1.2)}
 body[data-state="listening"] .bot-eyes{animation:botGazeAtento 3.6s ease-in-out infinite}
-body[data-state="listening"] .bot-eye{height:34%}
-body[data-state="thinking"] .bot-tint-think{opacity:1}
-body[data-state="thinking"] .bot-blob{box-shadow:inset -14px -18px 34px rgba(0,0,0,.62),inset 10px 12px 26px rgba(255,255,255,.07),0 22px 40px rgba(0,0,0,.55);animation-duration:4.2s}
+body[data-state="listening"] .bot-eye{height:50%;filter:brightness(1.06)}
 body[data-state="thinking"] .bot-eyes{animation:botGazePiensa 2.8s ease-in-out infinite}
-body[data-state="thinking"] .bot-eye{height:29%;animation-duration:4.4s}
-body[data-state="speaking"] .bot-tint-speak{opacity:1}
-body[data-state="speaking"] .bot-blob{box-shadow:inset -14px -18px 34px rgba(0,0,0,.5),inset 10px 12px 28px rgba(255,255,255,.14),0 22px 40px rgba(0,0,0,.55);animation-duration:2.6s}
+body[data-state="thinking"] .bot-eye{height:40%;animation-duration:4.4s;filter:brightness(.86)}
 body[data-state="speaking"] .bot-eyes{animation:botGazeHabla 1.8s ease-in-out infinite}
-body[data-state="speaking"] .bot-eye{height:28%;animation-duration:3.6s}
-body[data-state="speaking"] .bot-mouth{opacity:1;transform:translate(-50%,-50%) scaleX(1) scaleY(.82);animation:botTalk .44s ease-in-out infinite alternate}
-body[data-state="error"] .bot-tint-error{opacity:1}
-body[data-state="error"] .bot-blob{box-shadow:inset -14px -18px 34px rgba(0,0,0,.68),inset 10px 12px 26px rgba(255,255,255,.05),0 22px 40px rgba(0,0,0,.55);animation-duration:11s}
+body[data-state="speaking"] .bot-eye{height:46%;animation-duration:3.6s;box-shadow:0 0 calc(20px + var(--lvl, 0) * 30px) rgba(255,255,255,.95),0 0 calc(50px + var(--lvl, 0) * 60px) rgba(255,255,255,.42),inset 0 -4px 8px rgba(0,0,0,.18)}
+body[data-state="speaking"] .bot-mouth{opacity:1;transform:translate(-50%,-50%) scaleX(1) scaleY(calc(.55 + var(--lvl, 0) * .35));animation:botTalk .5s ease-in-out infinite alternate}
 body[data-state="error"] .bot-eyes{animation:botGazeError 4.6s ease-in-out infinite}
-body[data-state="error"] .bot-eye{height:24%;animation-duration:7s}
-@keyframes botMorph{
-  0%,100%{border-radius:46% 54% 52% 48% / 52% 46% 54% 48%;transform:rotate(-2deg) translateY(0) scale(1)}
-  33%{border-radius:53% 47% 44% 56% / 47% 53% 47% 53%;transform:rotate(2deg) translateY(-6px) scale(1.02)}
-  66%{border-radius:48% 52% 57% 43% / 55% 45% 55% 45%;transform:rotate(-1deg) translateY(2px) scale(.99)}
-}
+body[data-state="error"] .bot-eye{height:32%;animation-duration:7s;filter:brightness(.7)}
 @keyframes botBlink{
   0%,88%,100%{transform:scaleY(1)}
   91%,95%{transform:scaleY(.08)}
@@ -95,10 +72,13 @@ body[data-state="error"] .bot-eye{height:24%;animation-duration:7s}
   0%,100%{transform:translate(0,7%)}
   50%{transform:translate(0,10%)}
 }
+/* La boca cambia de gesto como un estado de ánimo mientras habla:
+   ovalada, abierta, redonda y ancha, y su apertura sigue el nivel de voz. */
 @keyframes botTalk{
-  0%{transform:translate(-50%,-50%) scaleX(.82) scaleY(.32)}
-  55%{transform:translate(-50%,-50%) scaleX(1) scaleY(.68)}
-  100%{transform:translate(-50%,-50%) scaleX(1.06) scaleY(1.08)}
+  0%{transform:translate(-50%,-50%) scaleX(calc(.8 + var(--lvl, 0) * .12)) scaleY(calc(.3 + var(--lvl, 0) * .4));border-radius:52% 48% 50% 50% / 60% 60% 40% 40%}
+  35%{transform:translate(-50%,-50%) scaleX(calc(1 + var(--lvl, 0) * .1)) scaleY(calc(.72 + var(--lvl, 0) * .4));border-radius:50%}
+  70%{transform:translate(-50%,-50%) scaleX(calc(.7 + var(--lvl, 0) * .1)) scaleY(calc(.8 + var(--lvl, 0) * .32));border-radius:46% 54% 48% 52% / 52% 48% 52% 48%}
+  100%{transform:translate(-50%,-50%) scaleX(calc(1.08 + var(--lvl, 0) * .08)) scaleY(calc(.44 + var(--lvl, 0) * .5));border-radius:50%}
 }
 
 /* RELOJ COMPACTO EN LA PARTE INFERIOR */
@@ -315,7 +295,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
 
 /* SEGURO PARA MÓVIL */
 @media (max-width:420px){
-  .reactor-shell{width:min(66vw,236px);height:min(66vw,236px);top:36%}
+  .reactor-shell{width:min(78vw,280px);height:min(78vw,280px);top:35%}
   .clock-time{font-size:clamp(26px, 5vh, 36px)}
   .live-btn{width:40px;height:40px}
   .live-btn .lb-ico{font-size:17px}
@@ -333,7 +313,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
   #btnKeys{left:14px}
 }
 @media (max-height:680px){
-  .reactor-shell{width:min(54vw,210px);height:min(54vw,210px);top:36%}
+  .reactor-shell{width:min(60vw,240px);height:min(60vw,240px);top:35%}
   .mic-btn{width:66px;height:66px;bottom:calc(18px + env(safe-area-inset-bottom, 0px))}
   .mic-btn svg{width:27px;height:27px}
   .side-btn{width:48px;height:48px;bottom:calc(27px + env(safe-area-inset-bottom, 0px))}
@@ -346,13 +326,13 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
   .install-chip{top:10px;left:8px;width:40px;height:40px}
 }
 @media (max-height:600px){
-  .reactor-shell{top:33%;width:min(48vw,190px);height:min(48vw,190px)}
+  .reactor-shell{top:32%;width:min(52vw,215px);height:min(52vw,215px)}
   .clock-date{margin-top:2px}
 }
 /* Pantallas muy bajas (teléfono acostado): todo más compacto para que la
    barra de estado y las burbujas no tapen al bot. */
 @media (max-height:520px){
-  .reactor-shell{top:15%;width:min(24vh,150px);height:min(24vh,150px)}
+  .reactor-shell{top:16%;width:min(34vh,190px);height:min(34vh,190px)}
   .clock-face{bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
   .clock-time{font-size:clamp(20px, 7vh, 28px)}
   .clock-date{display:none}
@@ -369,7 +349,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
   .side-btn{width:44px;height:44px;bottom:calc(22px + env(safe-area-inset-bottom, 0px))}
 }
 @media (max-height:340px){
-  .reactor-shell{top:13%;width:min(22vh,120px);height:min(22vh,120px)}
+  .reactor-shell{top:15%;width:min(32vh,140px);height:min(32vh,140px)}
   #status{bottom:calc(120px + env(safe-area-inset-bottom, 0px))}
 }
 </style>
@@ -392,8 +372,8 @@ body:not([data-state="error"]) .status-main{position:absolute;left:50%;top:0;wid
 .live-btn,.chip,.btn,.mini-btn,.xbtn,.side-btn,.install-chip{transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #ffffff;outline-offset:3px}
 @media (prefers-reduced-motion: reduce){
-  .bot-blob,.bot-eyes,.bot-eye,.bot-mouth,.mic-btn.active,.install-chip{animation:none !important}
-  .reactor-core,.bot-level,.bot-tint,.level-halo,.bot-mouth,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
+  .bot-eyes,.bot-eye,.bot-mouth,.mic-btn.active,.install-chip{animation:none !important}
+  .reactor-core,.bot-level,.bot-eye,.bot-mouth,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
   .modal .card{transform:none !important}
   .bot-level{transform:none !important}
 }
@@ -402,12 +382,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    de fondo y el campo de estrellas; al ocultar la pestaña se pausan las
    animaciones que quedan para no gastar batería en segundo plano. */
 html.perf-bajo #starfield{display:none}
-html.perf-bajo .level-halo{display:none}
-html.perf-bajo .bot-blob,html.perf-bajo .bot-eyes,html.perf-bajo .bot-eye,html.perf-bajo .bot-mouth,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
+html.perf-bajo .bot-eyes,html.perf-bajo .bot-eye,html.perf-bajo .bot-mouth,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
 html.perf-bajo *,html.perf-bajo *::before,html.perf-bajo *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-html.perf-bajo .reactor-core,html.perf-bajo .bot-level,html.perf-bajo .bot-blob,html.perf-bajo .bot-tint,html.perf-bajo .bot-mouth,html.perf-bajo .level-halo{transition:none !important}
+html.perf-bajo .reactor-core,html.perf-bajo .bot-level,html.perf-bajo .bot-eye,html.perf-bajo .bot-mouth{transition:none !important}
 html.perf-bajo .bot-level{transform:none !important}
-body.app-oculta .bot-blob,body.app-oculta .bot-eyes,body.app-oculta .bot-eye,body.app-oculta .bot-mouth,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
+body.app-oculta .bot-eyes,body.app-oculta .bot-eye,body.app-oculta .bot-mouth,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
 body.app-oculta #starfield{visibility:hidden}
 </style>
 </head>
@@ -416,19 +395,11 @@ body.app-oculta #starfield{visibility:hidden}
 <canvas id="starfield" aria-hidden="true"></canvas>
 <div class="vignette" aria-hidden="true"></div>
 
-<section class="reactor-shell" aria-label="Núcleo de Viernes">
+<section class="reactor-shell" aria-label="Ojos de Viernes">
   <div class="reactor-core" id="orbStage" title="Toca para detener la voz">
-    <div class="level-halo" aria-hidden="true"></div>
     <div class="bot-level">
-      <div class="bot-blob">
-        <span class="bot-tint bot-tint-listen" aria-hidden="true"></span>
-        <span class="bot-tint bot-tint-think" aria-hidden="true"></span>
-        <span class="bot-tint bot-tint-speak" aria-hidden="true"></span>
-        <span class="bot-tint bot-tint-error" aria-hidden="true"></span>
-        <span class="bot-shine" aria-hidden="true"></span>
-        <div class="bot-eyes" aria-hidden="true"><span class="bot-eye bot-eye-l"></span><span class="bot-eye bot-eye-r"></span></div>
-        <span class="bot-mouth" aria-hidden="true"></span>
-      </div>
+      <div class="bot-eyes" aria-hidden="true"><span class="bot-eye bot-eye-l"></span><span class="bot-eye bot-eye-r"></span></div>
+      <span class="bot-mouth" aria-hidden="true"></span>
     </div>
   </div>
 </section>
@@ -1181,7 +1152,7 @@ function orbNivelObjetivo(){
     }
   }catch(e){}
   // v16.10: si no hay salida de Gemini Live, el nivel del VAD clásico también
-  // mueve el halo y el bot (escucha/PTT), igual que antes hacía el núcleo.
+  // mueve los ojos y la boca (escucha/PTT), igual que antes hacía el núcleo.
   if(!gLiveSonando && n <= 0){
     try{
       if(typeof vad !== "undefined" && vad && vad.active) n = Number(vad.level) || 0;
@@ -3358,7 +3329,7 @@ function stopVAD(){
 
 function updateLevel(v){
   // v16.10: el nivel del micrófono/clásico ya lo consume orbNivelLoop a través
-  // de --lvl (halo y escala del bot); aquí solo aseguramos que siga activo.
+  // de --lvl (ojos y escala de la cara); aquí solo aseguramos que siga activo.
   if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
 }
 
@@ -8295,7 +8266,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.10",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.11",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8508,7 +8479,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.10 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.11 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9354,7 +9325,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.10 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.11 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -9878,7 +9849,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.10",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.11",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10367,7 +10338,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.10 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.11 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10437,7 +10408,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.10 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.11 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -14439,7 +14410,7 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.10 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.11 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 
