@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.11">
+<meta name="viernes-version" content="16.12">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,6 +23,8 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.12 · UBICACIÓN Y CLIMA RÁPIDOS: topes cortos, ubicación guardada al instante,
+   reserva por IP, consultas en paralelo y respuestas tardías canceladas */
 /* v16.11 · CARA DE SOLO OJOS: ojos grandes y reactivos + boca expresiva al hablar */
 .reactor-shell{position:fixed;top:36%;left:50%;width:min(74vw,330px);height:min(74vw,330px);transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .reactor-core{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
@@ -3806,27 +3808,35 @@ function fechaReloj(d){
 /* v16.10 · Reloj compacto en la parte inferior, debajo del bot y los controles.
    Cada dígito vive en una celda de ancho fijo para que el reloj no baile
    cuando cambian los números (en Orbitron el «1» es mucho más angosto). */
-var clockCells = null;
+var clockCells = null, clockHMBox = null, clockSecBox = null;
+var clockPrevHM = "", clockPrevSS = "", clockPrevDt = "";
 function pintarHora(hm){
   var box = $("clockHM");
   if(!box) return;
-  if(!clockCells || clockCells.length !== 5){
+  if(clockHMBox !== box || !clockCells || clockCells.length !== 5){
     box.textContent = "";
     clockCells = [];
     for(var i = 0; i < 5; i++){
       var sp = document.createElement("span");
       sp.className = (i === 2) ? "cln" : "dgt";
+      if(i === 2) sp.textContent = ":";
       box.appendChild(sp);
       clockCells.push(sp);
     }
+    clockHMBox = box;
   }
-  for(var j = 0; j < 5; j++) clockCells[j].textContent = hm.charAt(j) || "";
+  // v16.12: solo escribo las celdas cuyo dígito cambió.
+  for(var j = 0; j < 5; j++){
+    if(j === 2) continue;
+    var ch = hm.charAt(j) || "";
+    if(clockCells[j].textContent !== ch) clockCells[j].textContent = ch;
+  }
 }
 var secCells = null;
 function pintarSegundos(ss){
   var box = $("clockSec");
   if(!box) return;
-  if(!secCells || secCells.length !== 2){
+  if(clockSecBox !== box || !secCells || secCells.length !== 2){
     box.textContent = "";
     secCells = [];
     for(var i = 0; i < 2; i++){
@@ -3838,16 +3848,24 @@ function pintarSegundos(ss){
     var u = document.createElement("span");
     u.textContent = "\u00A0s";
     box.appendChild(u);
+    clockSecBox = box;
   }
-  secCells[0].textContent = ss.charAt(0);
-  secCells[1].textContent = ss.charAt(1);
+  for(var j = 0; j < 2; j++){
+    var ch = ss.charAt(j);
+    if(secCells[j].textContent !== ch) secCells[j].textContent = ch;
+  }
 }
 function tickClock(){
   var d = new Date();
-  var hm = $("clockHM"), sec = $("clockSec"), dt = $("clockDate");
-  if(hm) pintarHora(horaTexto(d));
-  if(sec) pintarSegundos(String(d.getSeconds()).padStart(2, "0"));
-  if(dt) dt.textContent = fechaReloj(d);
+  var hm = horaTexto(d);
+  if(hm !== clockPrevHM && $("clockHM")){ pintarHora(hm); clockPrevHM = hm; }
+  var ss = String(d.getSeconds()).padStart(2, "0");
+  if(ss !== clockPrevSS && $("clockSec")){ pintarSegundos(ss); clockPrevSS = ss; }
+  var fd = fechaReloj(d);
+  if(fd !== clockPrevDt){
+    var dt = $("clockDate");
+    if(dt){ dt.textContent = fd; clockPrevDt = fd; }
+  }
 }
 function describeWhen(d){
   var hoy = new Date();
@@ -3940,12 +3958,28 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
+/* v16.12 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+   tienen topes estrictos para responder dentro del puente de Gemini Live y no
+   encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
+var LOC_FRESCA_MS = 5 * 60000;            // coordenadas recientes reutilizables
+var LOC_CLIMA_UBICACION_MS = 6 * 3600000; // ubicación guardada válida para clima inmediato
+var LOC_GEO_MS = 6000;                    // plazo de getCurrentPosition
+var LOC_GEO_SEGURA_MS = 6500;             // red de seguridad si el navegador ignora el plazo
+var LOC_IP_ESPECULA_MS = 1200;            // reserva por IP si la geolocalización tarda
+var LOC_REVERSE_MS = 3800;                // nombre del lugar (BigDataCloud)
+var LOC_IP_MS = 4000;                     // ubicación aproximada por red
+var LOC_CLIMA_MS = 5500;                  // Open-Meteo
+var LOC_OVERPASS_MS = 4800;               // cada espejo de Overpass
+var LOC_NOMINATIM_MS = 3200;              // respaldo de lugares cercanos
 var loc = loadJSON(LOC_KEY, null);
 if(!loc || typeof loc !== "object" || loc.lat == null) loc = null;
 var locPending = null;
 var placeTimer = null;
 var locLastError = null;
+var reverseCache = {};
+var reversePending = {};
+var ipPending = null, ipCache = null;
 
 function fetchT(url, ms){
   return new Promise(function(resolve, reject){
@@ -3971,36 +4005,81 @@ function geoError(e){
 }
 
 function getCoords(force){
-  if(!force && loc && loc.lat != null && Date.now() - (loc.at || 0) < 5 * 60000){
+  if(!force && loc && loc.lat != null && Date.now() - (loc.at || 0) < LOC_FRESCA_MS){
     return Promise.resolve({ lat:loc.lat, lon:loc.lon, acc:loc.acc || 0 });
   }
   if(!navigator.geolocation) return Promise.reject(new Error("no-geo"));
   if(locPending) return locPending;
   locPending = new Promise(function(resolve, reject){
-    navigator.geolocation.getCurrentPosition(function(p){
-      loc = Object.assign({}, loc || {}, {
-        lat: p.coords.latitude,
-        lon: p.coords.longitude,
+    var terminado = false;
+    var respaldo = setTimeout(function(){
+      if(terminado) return;
+      var e = new Error("tiempo agotado");
+      e.code = 3;
+      fallo(e);
+    }, LOC_GEO_SEGURA_MS);
+    function ok(p){
+      if(terminado) return;
+      terminado = true;
+      clearTimeout(respaldo);
+      var lat = p.coords.latitude, lon = p.coords.longitude;
+      var movido = !!(loc && loc.lat != null && distM(loc.lat, loc.lon, lat, lon) > 500);
+      var nuevo = Object.assign({}, loc || {}, {
+        lat: lat,
+        lon: lon,
         acc: Math.round(p.coords.accuracy || 0),
         at: Date.now()
       });
+      if(!loc || loc.lat == null || movido){
+        // v16.12: si cambiamos de zona, el nombre anterior ya no sirve.
+        delete nuevo.place;
+        delete nuevo.placeAt;
+      }
+      loc = nuevo;
       locLastError = null;
       saveJSON(LOC_KEY, loc);
       updateLocStatus();
       resolve({ lat:loc.lat, lon:loc.lon, acc:loc.acc });
-    }, function(err){
+    }
+    function fallo(err){
+      if(terminado) return;
+      terminado = true;
+      clearTimeout(respaldo);
       locLastError = err || new Error("geo");
       updateLocStatus();
-      reject(err || new Error("geo"));
-    }, { enableHighAccuracy:true, timeout:14000, maximumAge:300000 });
+      reject(locLastError);
+    }
+    try{
+      navigator.geolocation.getCurrentPosition(ok, fallo, { enableHighAccuracy:true, timeout:LOC_GEO_MS, maximumAge:60000 });
+    }catch(e){ fallo(e || new Error("geo")); }
   }).then(function(v){ locPending = null; return v; }, function(e){ locPending = null; throw e; });
   return locPending;
 }
 
+function lugarVigente(lat, lon){
+  if(!loc || !loc.place || !loc.placeAt) return null;
+  if(Date.now() - loc.placeAt >= 30 * 60000) return null;
+  if(loc.lat != null && distM(lat, lon, loc.lat, loc.lon) > 500) return null;
+  return loc.place;
+}
+
+function guardarLugar(lat, lon, place){
+  if(!place || !loc || loc.lat == null) return;
+  if(distM(lat, lon, loc.lat, loc.lon) > 500) return;
+  loc.place = place;
+  loc.placeAt = Date.now();
+  saveJSON(LOC_KEY, loc);
+  updateLocStatus();
+}
+
 function reverseGeo(lat, lon){
+  var key = lat.toFixed(3) + "," + lon.toFixed(3);
+  var c = reverseCache[key];
+  if(c && Date.now() - c.at < 30 * 60000) return Promise.resolve(c.place);
+  if(reversePending[key]) return reversePending[key];
   var u = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat +
     "&longitude=" + lon + "&localityLanguage=es";
-  return fetchT(u, 9000).then(function(r){ return r.json(); }).then(function(j){
+  var p = fetchT(u, LOC_REVERSE_MS).then(function(r){ return r.json(); }).then(function(j){
     var adm = (j && j.localityInfo && j.localityInfo.administrative) || [];
     var ciudad = (j && (j.city || j.locality || j.village)) || "";
     if(!ciudad && adm.length) ciudad = (adm[adm.length - 1] && adm[adm.length - 1].name) || "";
@@ -4013,18 +4092,31 @@ function reverseGeo(lat, lon){
       address: [(j && j.locality) || "", (j && j.principalSubdivision) || "", (j && j.countryName) || ""]
         .filter(Boolean).join(", ")
     };
-  });
+  }).then(function(place){
+    reverseCache[key] = { at: Date.now(), place: place };
+    delete reversePending[key];
+    var claves = Object.keys(reverseCache);
+    if(claves.length > 24){
+      claves.sort(function(a, b){ return reverseCache[a].at - reverseCache[b].at; });
+      for(var i = 0; i < claves.length - 24; i++) delete reverseCache[claves[i]];
+    }
+    return place;
+  }, function(e){ delete reversePending[key]; throw e; });
+  reversePending[key] = p;
+  return p;
 }
 
 function ipLocate(){
+  if(ipCache && Date.now() - ipCache.at < 10 * 60000) return Promise.resolve(ipCache.data);
+  if(ipPending) return ipPending;
   var u = "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=es";
-  return fetchT(u, 8000).then(function(r){ return r.json(); }).then(function(j){
+  ipPending = fetchT(u, LOC_IP_MS).then(function(r){ return r.json(); }).then(function(j){
     if(!j || typeof j.latitude !== "number" || typeof j.longitude !== "number" ||
        !isFinite(j.latitude) || !isFinite(j.longitude)) throw new Error("sin-ip");
     var adm = (j.localityInfo && j.localityInfo.administrative) || [];
     var ciudad = j.city || j.locality || j.village || "";
     if(!ciudad && adm.length) ciudad = (adm[adm.length - 1] && adm[adm.length - 1].name) || "";
-    return {
+    var data = {
       lat: j.latitude,
       lon: j.longitude,
       acc: 0,
@@ -4037,27 +4129,43 @@ function ipLocate(){
         address: [j.locality || "", j.principalSubdivision || "", j.countryName || ""].filter(Boolean).join(", ")
       }
     };
-  });
+    ipCache = { at: Date.now(), data: data };
+    return data;
+  }).then(function(d){ ipPending = null; return d; }, function(e){ ipPending = null; throw e; });
+  return ipPending;
 }
 
 function withLoc(force, opts){
   if(!cfg.useLocation) return Promise.reject(new Error("ubicación desactivada"));
   opts = opts || {};
+  var ipPromesa = null;
+  function ipLista(){
+    if(!ipPromesa) ipPromesa = ipLocate();
+    return ipPromesa;
+  }
+  var tIp = null;
+  if(opts.usarUltima){
+    // v16.12: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
+  }
+  function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
   return getCoords(force).then(function(c){
-    if(loc && loc.place && loc.placeAt && Date.now() - loc.placeAt < 30 * 60000){
-      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc.place, antigua:false, aprox:false };
+    limpiarIp();
+    if(opts.sinLugar){
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:null, antigua:false, aprox:false };
+    }
+    var vigente = lugarVigente(c.lat, c.lon);
+    if(vigente){
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:vigente, antigua:false, aprox:false };
     }
     return reverseGeo(c.lat, c.lon).then(function(place){
-      loc.place = place;
-      loc.placeAt = Date.now();
-      loc.at = loc.at || Date.now();
-      saveJSON(LOC_KEY, loc);
-      updateLocStatus();
+      guardarLugar(c.lat, c.lon, place);
       return { lat:c.lat, lon:c.lon, acc:c.acc, place:place, antigua:false, aprox:false };
     }).catch(function(){
-      return { lat:c.lat, lon:c.lon, acc:c.acc, place:loc && loc.place ? loc.place : null, antigua:false, aprox:false };
+      return { lat:c.lat, lon:c.lon, acc:c.acc, place:(loc && lugarVigente(c.lat, c.lon)) || null, antigua:false, aprox:false };
     });
   }, function(err){
+    limpiarIp();
     // Para el clima sí sirve la última ubicación guardada: si Windows o el
     // navegador no pueden localizarte ahora, no tiene sentido quedarse mudo.
     if(opts.usarUltima && loc && loc.lat != null){
@@ -4068,7 +4176,7 @@ function withLoc(force, opts){
     if(opts.usarUltima){
       // Sin ubicación previa: BigDataCloud estima la zona por la IP pública.
       // Solo es una aproximación para el clima; no se guarda como ubicación.
-      return ipLocate().then(function(p){
+      return ipLista().then(function(p){
         log("Ubicación no disponible (" + geoError(err) + "); uso ubicación aproximada por red");
         return { lat:p.lat, lon:p.lon, acc:p.acc, place:p.place, antigua:false, aprox:true };
       }, function(){
@@ -4079,13 +4187,23 @@ function withLoc(force, opts){
   });
 }
 
+/* Nombre del lugar sin bloquear al clima o a los sitios cercanos: los
+   llamadores lo piden en paralelo con su propia consulta. */
+function lugarParalelo(l){
+  if(l.place) return Promise.resolve(l.place);
+  if(l.aprox) return Promise.resolve(null);
+  return reverseGeo(l.lat, l.lon).then(function(place){
+    guardarLugar(l.lat, l.lon, place);
+    return place;
+  }).catch(function(){
+    return (loc && lugarVigente(l.lat, l.lon)) || null;
+  });
+}
+
 function refreshLocation(){
   return getCoords(true).then(function(c){
     return reverseGeo(c.lat, c.lon).then(function(place){
-      loc.place = place;
-      loc.placeAt = Date.now();
-      saveJSON(LOC_KEY, loc);
-      updateLocStatus();
+      guardarLugar(c.lat, c.lon, place);
       return loc;
     }).catch(function(){
       // Las coordenadas sí se obtuvieron; conservamos el nombre anterior si existe.
@@ -4163,7 +4281,7 @@ function getWeather(lat, lon){
   var u = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day" +
     "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=2";
-  return fetchT(u, 10000).then(function(r){ return r.json(); }).then(function(j){
+  return fetchT(u, LOC_CLIMA_MS).then(function(r){ return r.json(); }).then(function(j){
     var c = j.current || {}, d = j.daily || {};
     return {
       temp: c.temperature_2m,
@@ -4217,7 +4335,7 @@ function nearbyNominatim(lat, lon, term, max){
   var vb = [lon - d, lat + d, lon + d, lat - d].join(",");
   var u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=" + (max || 6) +
     "&bounded=1&viewbox=" + vb + "&q=" + encodeURIComponent(term || "lugares");
-  return fetchT(u, 11000).then(function(r){ return r.json(); }).then(function(list){
+  return fetchT(u, LOC_NOMINATIM_MS).then(function(r){ return r.json(); }).then(function(list){
     return (list || []).map(function(x){
       var la = parseFloat(x.lat), lo = parseFloat(x.lon);
       var nombre = x.name || String(x.display_name || "").split(",")[0] || "lugar";
@@ -4227,7 +4345,7 @@ function nearbyNominatim(lat, lon, term, max){
 }
 
 function nearbyPlaces(lat, lon, selector, max, term){
-  var q = "[out:json][timeout:14];(node(around:850," + lat + "," + lon + ")" + selector +
+  var q = "[out:json][timeout:5];(node(around:850," + lat + "," + lon + ")" + selector +
     ";way(around:850," + lat + "," + lon + ")" + selector + ";);out center 60;";
   var urls = [
     "https://overpass-api.de/api/interpreter?data=",
@@ -4235,13 +4353,36 @@ function nearbyPlaces(lat, lon, selector, max, term){
     "https://overpass.private.coffee/api/interpreter?data=",
     "https://overpass.osm.ch/api/interpreter?data="
   ];
-  function attempt(i){
-    if(i >= urls.length) return Promise.reject(new Error("Overpass no disponible"));
-    return fetchT(urls[i] + encodeURIComponent(q), 14000)
+  function espejo(url){
+    return fetchT(url + encodeURIComponent(q), LOC_OVERPASS_MS)
       .then(function(r){ return r.json(); })
-      .catch(function(e){ if(i + 1 < urls.length) return attempt(i + 1); throw e; });
+      .then(function(j){
+        if(!j || !Array.isArray(j.elements)) throw new Error("respuesta inválida");
+        return j;
+      });
   }
-  return attempt(0).catch(function(e){
+  // v16.12: los espejos se consultan a la vez y gana el primero que responde;
+  // antes se probaban en serie y podían sumar casi un minuto de espera.
+  function carrera(){
+    return new Promise(function(resolve, reject){
+      var fallos = 0, listo = false, ultimo = null;
+      urls.forEach(function(u){
+        espejo(u).then(function(j){
+          if(listo) return;
+          listo = true;
+          resolve(j);
+        }, function(e){
+          ultimo = e;
+          fallos++;
+          if(!listo && fallos === urls.length){
+            listo = true;
+            reject(ultimo || new Error("Overpass no disponible"));
+          }
+        });
+      });
+    });
+  }
+  return carrera().catch(function(e){
     log("Overpass falló: " + ((e && e.message) || e) + " · pruebo Nominatim");
     return nearbyNominatim(lat, lon, term, max);
   }).then(function(j){
@@ -4265,6 +4406,10 @@ function nearbyPlaces(lat, lon, selector, max, term){
     out.sort(function(a, b){ return a.dist - b.dist; });
     if(!out.length) return nearbyNominatim(lat, lon, term, max);
     return out.slice(0, max || 6);
+  }).catch(function(e){
+    var le = new Error((e && e.message) || "mapas");
+    le.lugares = true;
+    throw le;
   });
 }
 
@@ -4306,9 +4451,30 @@ function whereAmI(){
 
 function weatherNow(){
   setState("thinking", "Consultando el clima…");
-  return withLoc(false, { usarUltima:true }).then(function(l){
-    return getWeather(l.lat, l.lon).then(function(w){
-      var ciudad = (l.place && lugarTexto(l.place)) || "tu zona";
+  if(!cfg.useLocation){
+    return Promise.resolve("No pude consultar el clima. Activa el uso de ubicación en Configuración, Inteligencia.");
+  }
+  var ahora = Date.now();
+  var base;
+  if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
+    /* v16.12: con una ubicación guardada reciente respondemos al instante;
+       si tiene más de 5 min, se refresca en segundo plano para la próxima. */
+    var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
+    base = Promise.resolve({
+      lat: loc.lat, lon: loc.lon, acc: loc.acc || 0,
+      place: loc.place || null,
+      antigua: edadMin > 5, edadMin: edadMin, aprox: false
+    });
+    if(ahora - (loc.at || 0) > LOC_FRESCA_MS){
+      withLoc(false, { usarUltima:true }).catch(function(){});
+    }
+  } else {
+    base = withLoc(false, { usarUltima:true, sinLugar:true });
+  }
+  return base.then(function(l){
+    return Promise.all([getWeather(l.lat, l.lon), lugarParalelo(l)]).then(function(r){
+      var w = r[0], lugar = r[1];
+      var ciudad = (lugar && lugarTexto(lugar)) || "tu zona";
       var txt = "";
       if(l.antigua) txt += "Según tu última ubicación guardada (hace " + l.edadMin + " min): ";
       else if(l.aprox) txt += "Según tu ubicación aproximada por red: ";
@@ -4354,21 +4520,27 @@ function nearbyNow(n){
   else if(/bar|cantina|cerveza|trago/.test(n)){ sel = POI_SEL.bar; etiqueta = "bares"; term = "bar"; }
   else if(/hotel|dormir|hospedaje/.test(n)){ sel = POI_SEL.hospedaje; etiqueta = "hoteles"; term = "hotel"; }
   setState("thinking", "Buscando cerca de ti…");
-  return withLoc(false).then(function(l){
+  return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    return nearbyPlaces(l.lat, l.lon, sel, max, term).then(function(lista){
+    // v16.12: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    return Promise.all([
+      nearbyPlaces(l.lat, l.lon, sel, max, term),
+      lugarParalelo(l)
+    ]).then(function(r){
+      var lista = r[0], lugar = r[1];
       if(!lista.length) return "No encontré " + etiqueta + " a menos de un kilómetro.";
       var partes = lista.map(function(p, i){
         var d = p.dist < 1000 ? p.dist + " metros" : (p.dist / 1000).toFixed(1) + " kilómetros";
         return (i + 1) + ". " + p.name + ", " + p.kind + " a " + d;
       });
-      var ciudad = (l.place && l.place.city) ? (" en " + l.place.city) : "";
+      var ciudad = (lugar && lugar.city) ? (" en " + lugar.city) : "";
       var txt = "Esto es lo más cercano" + ciudad + ": " + partes.join(". ") + ".";
       showPlace("CERCA DE TI", lista.slice(0, 3).map(function(p){ return p.name; }).join(" · "),
         "https://www.google.com/maps/search/" + encodeURIComponent(etiqueta) + "/@" + l.lat + "," + l.lon + ",15z", "🧭");
       return txt;
     });
   }).catch(function(e){
+    if(e && e.lugares) return "No pude buscar lugares cercanos. El servicio de mapas no respondió; revisa tu conexión e inténtalo de nuevo.";
     return "No pude buscar lugares cercanos. " + geoError(e);
   });
 }
@@ -6524,21 +6696,43 @@ function addTimer(ms, label){
   updateTimerChip();
   return t;
 }
+var timerChipEls = null, timerChipPrev = "";
 function updateTimerChip(){
   var el = $("timerChip");
   if(!el) return;
-  var activos = timers.filter(function(t){ return t.end > Date.now(); });
-  if(!activos.length){ el.classList.remove("show"); el.textContent = ""; return; }
-  activos.sort(function(a,b){ return a.end - b.end; });
+  var ahora = Date.now();
+  var activos = timers.filter(function(t){ return !t.done && t.end > ahora; });
+  if(!activos.length){
+    if(timerChipPrev !== ""){
+      el.classList.remove("show");
+      el.textContent = "";
+      timerChipPrev = "";
+      timerChipEls = null;
+    }
+    return;
+  }
   var t = activos[0];
-  el.innerHTML = "";
-  var b = document.createElement("b");
-  b.textContent = "⏱ " + fmtDur(t.end - Date.now());
-  el.appendChild(b);
-  var span = document.createElement("span");
-  span.textContent = activos.length > 1 ? (" +" + (activos.length - 1)) : (" " + t.label);
-  el.appendChild(span);
-  el.classList.add("show");
+  for(var i = 1; i < activos.length; i++){ if(activos[i].end < t.end) t = activos[i]; }
+  var txtB = "⏱ " + fmtDur(t.end - ahora);
+  var txtS = activos.length > 1 ? (" +" + (activos.length - 1)) : (" " + t.label);
+  var firma = txtB + "\u0001" + txtS;
+  if(firma === timerChipPrev){
+    if(!el.classList.contains("show")) el.classList.add("show");
+    return;
+  }
+  timerChipPrev = firma;
+  // v16.12: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
+    el.textContent = "";
+    var b = document.createElement("b");
+    var span = document.createElement("span");
+    el.appendChild(b);
+    el.appendChild(span);
+    timerChipEls = { b:b, span:span };
+  }
+  if(timerChipEls.b.textContent !== txtB) timerChipEls.b.textContent = txtB;
+  if(timerChipEls.span.textContent !== txtS) timerChipEls.span.textContent = txtS;
+  if(!el.classList.contains("show")) el.classList.add("show");
 }
 function beep(veces){
   var ctx;
@@ -8266,7 +8460,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.11",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.12",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8479,7 +8673,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.11 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.12 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9325,7 +9519,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.11 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.12 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -9849,7 +10043,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.11",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.12",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10060,7 +10254,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.8", at:ahora,
+      version:"16.12", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -10338,7 +10532,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.11 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.12 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10408,7 +10602,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.11 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.12 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -12508,6 +12702,8 @@ function puenteCerrar(texto){
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
+  // v16.12: invalida promesas pendientes del turno para que no respondan tarde.
+  turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
       brainCtrl.__userAbort = true;
@@ -12582,6 +12778,8 @@ function puenteSilencioso(peticion){
     puenteVoz.cerrar = acabar;
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
+      // v16.12: el turno vence; cualquier respuesta tardía se descarta.
+      turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
           brainCtrl.__userAbort = true;
@@ -14266,7 +14464,7 @@ function gLiveDetener(silencioso){
   gLive.wakeInicioAt = 0;
   gLive.wakeUltimoResultAt = 0;
   gLive.wakeFalloMotivo = "";
-  if(puenteVoz && puenteVoz.active) puenteTerminar("Sesión de voz terminada.", 1500);
+  if(puenteVoz && puenteVoz.active){ turnSeq++; puenteTerminar("Sesión de voz terminada.", 1500); }
   if(habia) gLiveEstadoUI("Gemini Live desconectada.");
   updateLiveBar();
   if(!silencioso){ /* disableMic pinta el estado final */ }
@@ -14362,6 +14560,13 @@ function toggleGeminiOpts(){
 }
 
 /* ─────────────────────────── ARRANQUE ─────────────────────────── */
+var tickSegRem = 0, tickSegBrief = 0;
+function tickSegundo(){
+  tickClock();
+  tickTimers();
+  if(++tickSegRem >= 20){ tickSegRem = 0; checkReminders(); }
+  if(++tickSegBrief >= 30){ tickSegBrief = 0; briefTick(); }
+}
 var inited = false;
 function init(){
   if(inited) return;
@@ -14373,9 +14578,9 @@ function init(){
   renderSkills();
   renderDataCounts();
   tickTimers();
-  setInterval(tickTimers, 1000);
   tickClock();
-  setInterval(tickClock, 1000);
+  // v16.12: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
   starfield();
@@ -14398,19 +14603,17 @@ function init(){
   initLlegada();
   initIdentity();
   checkReminders();
-  setInterval(checkReminders, 20000);
   setInterval(gLiveTick, 250);
   // v16.7: vigilancia silenciosa de autorreparación (solo con sesión/micrófono activos).
   setInterval(autoDiagVigilar, 30000);
   renderBriefStatus();
   briefTick();
-  setInterval(briefTick, 30000);
 
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.11 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.12 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

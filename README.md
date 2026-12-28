@@ -2,9 +2,18 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.11>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.12>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.12
+
+- ⚡ **Ubicación y clima sin cuelgues**: se acabaron las esperas en cadena. La geolocalización tiene un tope de 6 s con red de seguridad a 6.5 s (antes 14 s), el nombre del lugar 3.8 s, el clima 5.5 s, la ubicación aproximada por red 4 s, cada espejo de mapas 4.8 s y el respaldo de lugares 3.2 s. Todo el flujo cabe con holgura dentro del vigía de 18 s del puente de voz.
+- 🧠 **Clima inmediato con tu última ubicación**: si hay una ubicación guardada de menos de 6 h, el clima responde al instante usando esas coordenadas (avisa «Según tu última ubicación guardada» cuando tiene más de 5 min) y la renueva en segundo plano para la próxima consulta. Si no la hay, se pide la ubicación actual y, si la geolocalización tarda, a los 1.2 s se adelanta en paralelo la reserva por IP para no sumar otra espera si falla. El clima y el nombre de la ciudad se consultan a la vez.
+- 🗺 **Cerca de ti más rápido**: los cuatro espejos de Overpass se consultan en paralelo y gana el primero que responde (antes se probaban en serie y podían sumar casi un minuto); el nombre de la ciudad también se resuelve en paralelo con la búsqueda. Si los mapas fallan, el aviso lo dice con claridad en vez de culpar a la ubicación.
+- 🧹 **Ubicación coherente y sin respuestas fantasma**: si te mueves más de 500 m se descarta el nombre de la ciudad anterior; las consultas de nombre se deduplican y se cachean por zona, igual que la reserva por IP. Al vencer o cancelarse el puente silencioso se invalida el turno pendiente, así que una respuesta tardía ya no puede hablar sola cuando Gemini Live ya recibió el aviso de tiempo agotado.
+- 🕐 **Página más ligera**: el reloj y el chip de temporizador solo escriben en pantalla cuando cambia su texto y reutilizan sus nodos; un solo latido de 1 s atiende reloj, temporizadores, recordatorios y resumen diario. La versión visible del autoanálisis sube a **v16.12**.
+- ✅ **Sin cambios en el Worker ni en el motor de voz**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`), mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.11
 
