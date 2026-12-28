@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.9>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.10>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.10
+
+- 🖤 **Tema blanco y negro con fondo muy oscuro**: toda la interfaz pasa a escala de grises sobre negro profundo: bot, reloj, burbujas de control, micrófono, tarjetas, modales, teclado, toasts y ajustes. Hasta las estrellas, el favicon, el manifest y los iconos de la app quedan monocromos; los iconos de los controles se muestran en blanco y gris.
+- 👀 **Bot sin contorno y con boca al hablar**: el blob central pierde el borde y el halo exterior (mantiene solo un sombreado interior suave en gris grafito) y conserva sus ojos blancos. Al hablar se despliega una **boca blanca** redondeada, con el mismo brillo y degradado que los ojos, que abre y cierra al ritmo de la voz; en espera, escucha, pensamiento o error permanece oculta. En modo ahorro o con movimiento reducido se muestra abierta y quieta, y se pausa con la pestaña oculta.
+- 🧹 **Menos carteles en pantalla**: desaparece la etiqueta de estado bajo el reloj («SISTEMA EN ESPERA», «ESCUCHANDO», «VIERNES · vX»). La píldora de estado solo se muestra cuando hay un error real; el resto del tiempo la pantalla queda despejada y los mensajes siguen disponibles para lectores de pantalla.
+- 🕐 **Reloj y estados monocromos**: la hora se mantiene en blanco con un brillo tenue que se intensifica al responder; fecha y segundos en grises legibles. Los estados del bot se distinguen por intensidad de gris y por la expresión de ojos y boca.
+- ✅ **Sin cambios en el Worker ni en el motor de voz**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`), mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.9
 
@@ -270,7 +278,7 @@ Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los
 3. Toca el **orbe** para activar la escucha.
 4. Di **«VIERNES, ¿qué hora es?»** y escucha la respuesta.
 
-Tras cada respuesta, por defecto Viernes cierra la puerta de escucha y queda **en espera** para no perder turnos por pausas, TV o ecos. Para volver a hablarle, di **«Viernes»** o pulsa **🎙 Hablar** (o toca el orbe o la píldora de estado). Si prefieres seguir preguntando de corrido sin repetir la palabra mágica, activa **Mantener 12 s de seguimiento después de cada respuesta** en **Ajustes → Herramientas → Escucha selectiva**. También puedes escribir en la caja inferior.
+Tras cada respuesta, por defecto Viernes cierra la puerta de escucha y queda **en espera** para no perder turnos por pausas, TV o ecos. Para volver a hablarle, di **«Viernes»** o pulsa **🎙 Hablar** (o toca el orbe). Si prefieres seguir preguntando de corrido sin repetir la palabra mágica, activa **Mantener 12 s de seguimiento después de cada respuesta** en **Ajustes → Herramientas → Escucha selectiva**. También puedes escribir en la caja inferior.
 
 ## 🎧 Que no confunda tu voz con la televisión
 
@@ -296,12 +304,13 @@ Las habilidades son opcionales: cada una es un nombre, unas palabras clave y una
 
 **Seguridad**: las instrucciones son texto, nunca código; se añaden al prompt como guía con prioridad sobre el estilo general, pero sin poder saltarse la seguridad ni los permisos de Viernes. No ejecutan acciones por sí solas.
 
-## 🕐 Bot de ojos blancos, reloj compacto y app de Chrome
+## 🕐 Bot monocromo, boca al hablar y app de Chrome
 
-- **Bot de ojos blancos en el centro**: un blob orgánico con dos ojos blancos que parpadean y miran según el estado, inspirado en los agentes de Grok Bot. En espera y escucha es cian; al pensar se tiñe de ámbar; al responder o si hay un error se vuelve rojo. El halo y el tamaño del bot laten con el nivel real de la voz (micrófono o Gemini Live) y se pausan con la pestaña oculta o en modo ahorro.
-- **Reloj compacto en la parte inferior**: hora más pequeña, con segundos, fecha y estado discretos debajo. Cada dígito tiene ancho fijo para que el reloj no baile al cambiar de minuto. Es amarillo en espera y escucha, se pone rojo al responder y la etiqueta se tiñe de ámbar al pensar.
-- **Controles como burbujas**: los botones de la conversación (hablar, pausa/continuar, cámara, llegada, pantalla, intérprete y fin) son círculos solo con icono; el nombre y el estado se leen en `title` y `aria-label`. El intérprete muestra una insignia con el idioma activo.
-- En teléfonos, ventanas bajas o teléfonos acostados el bot, el reloj, la píldora de estado y las burbujas se compactan y recolocan para no taparse entre sí.
+- **Bot de ojos blancos sin contorno**: un blob orgánico gris grafito (sin borde ni halo exterior) con dos ojos blancos que parpadean y miran según el estado. Al hablar se despliega una boca blanca redondeada, del mismo estilo que los ojos, que se abre y cierra con la voz; fuera de `speaking` queda oculta. El halo y el tamaño del bot laten con el nivel real de la voz (micrófono o Gemini Live) y se pausan con la pestaña oculta o en modo ahorro.
+- **Tema blanco y negro**: fondo negro profundo, estrellas blancas tenues y toda la interfaz en escala de grises (reloj, controles, tarjetas, modales, teclado y ajustes). Los estados se transmiten con intensidad de gris, la expresión de ojos y boca y el brillo del reloj.
+- **Reloj compacto en la parte inferior**: hora y segundos con ancho fijo para que no baile al cambiar de minuto, con la fecha debajo. Sin etiqueta de estado permanente: la píldora solo aparece ante errores reales.
+- **Controles como burbujas**: los botones de la conversación (hablar, pausa/continuar, cámara, llegada, pantalla, intérprete y fin) son círculos solo con icono en blanco y gris; el nombre y el estado se leen en `title` y `aria-label`. El intérprete muestra una insignia con el idioma activo.
+- En teléfonos, ventanas bajas o teléfonos acostados el bot, el reloj, las burbujas y la píldora de error se compactan y recolocan para no taparse entre sí.
 - Para instalarla como aplicación, toca la **burbuja de instalar** (icono de descarga, arriba a la izquierda) o entra en **Herramientas → Aplicación de Chrome** y pulsa **Instalar app**. Chrome abre su diálogo de instalación; en Android puede aparecer como «Añadir a pantalla de inicio».
 - Si el navegador no ofrece el diálogo, usa el menú **⋮ → Instalar aplicación**. En iPhone o iPad: Safari → Compartir → «Añadir a pantalla de inicio».
 - La app instalada se abre en su propia ventana, sin barra del navegador, y usa los mismos datos guardados.
