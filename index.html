@@ -22,83 +22,123 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.18}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at center,transparent 35%,#02050b 85%)}
 
-/* REACTOR */
-.reactor-shell{position:fixed;top:44%;left:50%;width:300px;height:300px;transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center}
-.reactor-core{position:relative;width:100%;height:100%}
-.orbit{position:absolute;inset:0;border:1px solid rgba(0,242,255,.10);border-radius:50%}
-.orbit-outer{animation:spin 24s linear infinite}
-.orbit-middle{animation:spin 15s linear infinite reverse}
-.orbit-inner{animation:spin 9s linear infinite}
-.coil-ring{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.coil{position:absolute;width:115%;height:115%;border:2px solid transparent;border-top-color:rgba(0,242,255,.30);border-radius:50%;animation:spin 5s linear infinite}
-.coil:nth-child(2){animation-duration:7s;animation-direction:reverse}
-.coil:nth-child(3){animation-duration:3.5s;border-top-color:rgba(0,242,255,.18)}
-.coil:nth-child(4){animation-duration:6s;animation-direction:reverse;border-top-color:rgba(0,242,255,.14)}
-.coil:nth-child(5){animation-duration:8s;border-top-color:rgba(0,242,255,.22)}
-.coil:nth-child(6){animation-duration:4.5s;animation-direction:reverse;border-top-color:rgba(0,242,255,.16)}
-.coil:nth-child(7){animation-duration:10s;border-top-color:rgba(0,242,255,.10)}
-.coil:nth-child(8){animation-duration:12s;animation-direction:reverse}
-.containment-ring{position:absolute;inset:0;border:2px solid rgba(0,242,255,.22);border-radius:50%;box-shadow:0 0 25px rgba(0,242,255,.12)}
-.core{position:absolute;inset:22%;border-radius:50%;background:radial-gradient(circle at center,#0f3a50 0%,#02050b 72%);border:1px solid rgba(0,242,255,.45);box-shadow:inset 0 0 50px rgba(0,242,255,.2),0 0 70px rgba(0,242,255,.18)}
-.core-glow{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 38%,rgba(0,242,255,.35),transparent 58%);animation:pulse 5s ease-in-out infinite}
-.core-plasma{position:absolute;inset:14%;border-radius:50%;border:1px solid rgba(0,242,255,.55);box-shadow:0 0 40px rgba(0,242,255,.35);animation:plasma 3.5s ease-in-out infinite alternate;transition:box-shadow .3s}
-.core-spark{position:absolute;width:3px;height:3px;background:#fff;border-radius:50%;top:48%;left:50%;box-shadow:0 0 12px #fff,0 0 24px #00f2ff;animation:spark 2.2s ease-in-out infinite}
-.scanner{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(0,242,255,.35);animation:spin 7s linear infinite;pointer-events:none}
+/* v16.9 · BOT DE OJOS BLANCOS (inspirado en los agentes de Grok Bot) */
+.reactor-shell{position:fixed;top:38%;left:50%;width:min(62vw,260px);height:min(62vw,260px);transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.reactor-core{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
+.reactor-core:active{transform:scale(.97)}
+.level-halo{position:absolute;inset:-12%;border-radius:50%;background:radial-gradient(circle at center,rgba(0,242,255,.38) 0%,rgba(0,242,255,.12) 42%,rgba(0,242,255,0) 70%);opacity:calc(var(--lvl, 0) * .9);transform:scale(calc(1 + var(--lvl, 0) * .18));transition:opacity .1s linear,transform .1s linear;pointer-events:none;z-index:0}
+body[data-state="speaking"] .level-halo{background:radial-gradient(circle at center,rgba(255,82,82,.46) 0%,rgba(255,82,82,.14) 42%,rgba(255,82,82,0) 70%)}
+body[data-state="thinking"] .level-halo{background:radial-gradient(circle at center,rgba(255,209,102,.4) 0%,rgba(255,209,102,.12) 42%,rgba(255,209,102,0) 70%)}
+.bot-level{position:relative;z-index:1;width:74%;height:74%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .1));transition:transform .12s ease-out;will-change:transform}
+.bot-blob{position:relative;width:100%;height:100%;border-radius:46% 54% 52% 48% / 52% 46% 54% 48%;background:radial-gradient(circle at 34% 28%,#5ff7ff 0%,#00d9f7 22%,#0092bd 52%,#053f5c 82%,#032334 100%);border:1px solid rgba(160,250,255,.42);box-shadow:inset -12px -16px 30px rgba(1,12,22,.5),inset 8px 10px 22px rgba(190,253,255,.3),0 0 46px rgba(0,242,255,.3),0 22px 40px rgba(0,0,0,.45);animation:botMorph 9s ease-in-out infinite;transition:box-shadow .35s,border-color .35s}
+.bot-tint{position:absolute;inset:0;border-radius:inherit;opacity:0;transition:opacity .35s ease;pointer-events:none;z-index:0}
+.bot-tint-listen{background:radial-gradient(circle at 34% 28%,#b6fbff 0%,#22e6ff 24%,#00a8d6 54%,#064b6b 84%,#042838 100%)}
+.bot-tint-think{background:radial-gradient(circle at 34% 28%,#fff0b8 0%,#ffd166 26%,#e09a1a 55%,#7a4a06 86%,#3d2403 100%)}
+.bot-tint-speak{background:radial-gradient(circle at 34% 28%,#ffc2c2 0%,#ff6b6b 24%,#ff3b3b 48%,#a81424 78%,#4a0a12 100%)}
+.bot-tint-error{background:radial-gradient(circle at 34% 28%,#ff8a8a 0%,#d62839 36%,#78101c 74%,#36060c 100%)}
+.bot-shine{position:absolute;left:17%;top:11%;width:36%;height:19%;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.42) 0%,rgba(255,255,255,0) 72%);transform:rotate(-22deg);pointer-events:none;z-index:1}
+.bot-eyes{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:16%;padding-bottom:2%;animation:botGaze 8.5s ease-in-out infinite}
+.bot-eye{display:block;width:15%;height:32%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffffff 0%,#ffffff 58%,#dcf7ff 100%);box-shadow:0 0 14px rgba(255,255,255,.85),0 0 30px rgba(200,250,255,.45),inset 0 -2px 5px rgba(125,205,230,.35);animation:botBlink 5.6s ease-in-out infinite}
+.bot-eye-r{animation-delay:.04s}
+body[data-state="listening"] .bot-tint-listen{opacity:1}
+body[data-state="listening"] .bot-blob{box-shadow:inset -12px -16px 30px rgba(1,12,22,.4),inset 8px 10px 22px rgba(220,254,255,.4),0 0 58px rgba(0,242,255,.48),0 22px 40px rgba(0,0,0,.45);animation-duration:5s}
+body[data-state="listening"] .bot-eyes{animation:botGazeAtento 3.6s ease-in-out infinite}
+body[data-state="listening"] .bot-eye{height:34%}
+body[data-state="thinking"] .bot-tint-think{opacity:1}
+body[data-state="thinking"] .bot-blob{box-shadow:inset -12px -16px 30px rgba(20,10,0,.45),inset 8px 10px 22px rgba(255,246,210,.4),0 0 52px rgba(255,209,102,.42),0 22px 40px rgba(0,0,0,.45);border-color:rgba(255,225,150,.5);animation-duration:4.2s}
+body[data-state="thinking"] .bot-eyes{animation:botGazePiensa 2.8s ease-in-out infinite}
+body[data-state="thinking"] .bot-eye{height:29%;animation-duration:4.4s}
+body[data-state="speaking"] .bot-tint-speak{opacity:1}
+body[data-state="speaking"] .bot-blob{box-shadow:inset -12px -16px 30px rgba(20,0,4,.5),inset 8px 10px 22px rgba(255,215,215,.35),0 0 58px rgba(255,82,82,.46),0 22px 40px rgba(0,0,0,.45);border-color:rgba(255,170,170,.5);animation-duration:2.6s}
+body[data-state="speaking"] .bot-eyes{animation:botGazeHabla 1.8s ease-in-out infinite}
+body[data-state="speaking"] .bot-eye{height:28%;animation-duration:3.6s}
+body[data-state="error"] .bot-tint-error{opacity:1}
+body[data-state="error"] .bot-blob{box-shadow:inset -12px -16px 30px rgba(20,0,4,.55),inset 8px 10px 22px rgba(255,200,200,.25),0 0 48px rgba(255,82,82,.4),0 22px 40px rgba(0,0,0,.45);border-color:rgba(255,150,150,.45);animation-duration:11s}
+body[data-state="error"] .bot-eyes{animation:botGazeError 4.6s ease-in-out infinite}
+body[data-state="error"] .bot-eye{height:24%;animation-duration:7s}
 .core-label{font-family:'Orbitron',sans-serif;font-size:clamp(9px, 1.05vmin + 3px, 13px);letter-spacing:2px;color:#00f2ff;text-transform:uppercase;white-space:nowrap;opacity:.95;text-shadow:0 0 14px #00f2ff;transition:color .3s}
 .core-sub{font-family:'Orbitron',sans-serif;font-size:clamp(8px, .85vmin + 2px, 11px);letter-spacing:1.5px;color:#9fb8ce;text-transform:uppercase;white-space:nowrap;opacity:.7}
+@keyframes botMorph{
+  0%,100%{border-radius:46% 54% 52% 48% / 52% 46% 54% 48%;transform:rotate(-2deg) translateY(0) scale(1)}
+  33%{border-radius:53% 47% 44% 56% / 47% 53% 47% 53%;transform:rotate(2deg) translateY(-6px) scale(1.02)}
+  66%{border-radius:48% 52% 57% 43% / 55% 45% 55% 45%;transform:rotate(-1deg) translateY(2px) scale(.99)}
+}
+@keyframes botBlink{
+  0%,88%,100%{transform:scaleY(1)}
+  91%,95%{transform:scaleY(.08)}
+}
+@keyframes botGaze{
+  0%,100%{transform:translate(0,0)}
+  10%,22%{transform:translate(7%,-2%)}
+  36%,50%{transform:translate(-6%,1%)}
+  62%{transform:translate(0,3%)}
+  76%,84%{transform:translate(4%,-4%)}
+}
+@keyframes botGazeAtento{
+  0%,100%{transform:translate(0,0) scale(1)}
+  30%{transform:translate(-2%,-1%) scale(1.02)}
+  65%{transform:translate(2%,-1%) scale(1.02)}
+}
+@keyframes botGazePiensa{
+  0%,100%{transform:translate(5%,-9%)}
+  45%{transform:translate(11%,-13%)}
+  70%{transform:translate(2%,-7%)}
+}
+@keyframes botGazeHabla{
+  0%,100%{transform:translate(0,0)}
+  25%{transform:translate(-2%,-2%)}
+  50%{transform:translate(0,2%)}
+  75%{transform:translate(2%,-1%)}
+}
+@keyframes botGazeError{
+  0%,100%{transform:translate(0,7%)}
+  50%{transform:translate(0,10%)}
+}
 
-/* RELOJ A LO ANCHO DE LA PANTALLA · el orbe queda de fondo */
-.clock-face{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 2.5vw;pointer-events:none;text-align:center}
-.clock-face::before{content:"";position:absolute;left:50%;top:50%;width:140%;height:180%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,rgba(2,5,11,.78) 0%,rgba(2,5,11,.4) 44%,rgba(2,5,11,0) 70%);z-index:-1;pointer-events:none}
-.clock-time{position:relative;display:flex;align-items:baseline;justify-content:center;font-family:'Orbitron',sans-serif;font-weight:700;font-size:min(25vw,47vh,520px);line-height:.9;letter-spacing:0;color:#fff2d0;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 18px rgba(255,209,102,.55),0 0 60px rgba(255,209,102,.24);transition:color .3s,text-shadow .3s}
+/* RELOJ COMPACTO EN LA PARTE INFERIOR */
+.clock-face{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:94vw;padding:0 12px;pointer-events:none;text-align:center}
+.clock-time{position:relative;display:flex;align-items:baseline;justify-content:center;font-family:'Orbitron',sans-serif;font-weight:700;font-size:clamp(28px, 5.4vh, 44px);line-height:.95;letter-spacing:.02em;color:#fff2d0;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 14px rgba(255,209,102,.5),0 0 36px rgba(255,209,102,.2);transition:color .3s,text-shadow .3s}
 .clock-time .dgt,.clock-time .cln{display:inline-block;text-align:center}
-.clock-time .dgt{width:.84em}
-.clock-time .cln{width:.4em}
-.clock-date{position:relative;display:flex;align-items:center;justify-content:center;margin-top:.3em;font-family:'Orbitron',sans-serif;font-size:clamp(10px, 1.4vmin + 6px, 22px);letter-spacing:.26em;text-transform:uppercase;color:#8fb6cf;text-shadow:0 0 10px rgba(0,242,255,.25)}
-.clock-sec{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.1em;letter-spacing:.06em;color:#ffd166;text-shadow:0 0 10px rgba(255,209,102,.55)}
-.clock-sec .sdt{display:inline-block;width:.74em;text-align:center}
-.clock-sec::before{content:"·";margin:0 .45em;color:#4d7e96}
-.clock-state{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;margin-top:.55em}
-.clock-state .core-sub::before{content:"·";margin-right:10px;color:#4d7e96}
-body[data-state="speaking"] .clock-time{color:#ff5a5a;text-shadow:0 0 18px rgba(255,60,60,.7),0 0 60px rgba(255,60,60,.35)}
+.clock-time .dgt{width:.8em}
+.clock-time .cln{width:.36em}
+.clock-date{position:relative;display:flex;align-items:center;justify-content:center;margin-top:3px;font-family:'Orbitron',sans-serif;font-size:clamp(8px, 1.1vmin + 4px, 11px);letter-spacing:.2em;text-transform:uppercase;color:#8fb6cf;text-shadow:0 0 8px rgba(0,242,255,.2)}
+.clock-sec{font-family:'Rajdhani',sans-serif;font-weight:700;font-size:1.15em;letter-spacing:.06em;color:#ffd166;text-shadow:0 0 8px rgba(255,209,102,.5)}
+.clock-sec .sdt{display:inline-block;width:.72em;text-align:center}
+.clock-sec::before{content:"·";margin:0 .4em;color:#4d7e96}
+.clock-state{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px}
+.clock-state .core-sub::before{content:"·";margin-right:8px;color:#4d7e96}
+.clock-face .core-label{font-size:clamp(7px, .8vmin + 3px, 10px);letter-spacing:1.6px}
+.clock-face .core-sub{font-size:clamp(7px, .7vmin + 2px, 9px);letter-spacing:1.1px}
+body[data-state="speaking"] .clock-time{color:#ff5a5a;text-shadow:0 0 14px rgba(255,60,60,.65),0 0 38px rgba(255,60,60,.3)}
 body[data-state="speaking"] .clock-sec{color:#ff5252}
-body[data-state="thinking"] .clock-time{color:#fff2d0;text-shadow:0 0 16px rgba(255,209,102,.6),0 0 48px rgba(255,209,102,.25)}
+body[data-state="thinking"] .clock-time{color:#fff2d0;text-shadow:0 0 12px rgba(255,209,102,.55),0 0 30px rgba(255,209,102,.22)}
 body[data-state="thinking"] .clock-sec{color:#ffd166}
-body[data-state="error"] .clock-time{color:#ffd7d7;text-shadow:0 0 16px rgba(255,82,82,.65)}
-
-body[data-state="speaking"] .core-plasma{box-shadow:0 0 60px rgba(255,60,60,.55)}
+body[data-state="error"] .clock-time{color:#ffd7d7;text-shadow:0 0 12px rgba(255,82,82,.55)}
 body[data-state="speaking"] .core-label{color:#ff5252;text-shadow:0 0 14px #ff5252}
-body[data-state="listening"] .core-plasma{box-shadow:0 0 65px rgba(0,242,255,.65)}
-body[data-state="listening"] .core-spark{animation:spark .7s ease-in-out infinite}
-body[data-state="thinking"] .core-plasma{box-shadow:0 0 60px rgba(255,209,102,.55)}
 body[data-state="thinking"] .core-label{color:#ffd166;text-shadow:0 0 14px #ffd166}
-body[data-state="error"] .core-plasma{box-shadow:0 0 60px rgba(255,82,82,.6)}
 body[data-state="error"] .core-label{color:#ff5252}
-@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-@keyframes pulse{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
-@keyframes plasma{0%{transform:scale(1);opacity:.85}100%{transform:scale(1.1);opacity:1}}
-@keyframes spark{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.5)}}
 
-/* BOTONES */
-.mic-btn{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);width:82px;height:82px;border-radius:50%;background:rgba(15,42,58,.85);border:3px solid rgba(0,242,255,.5);color:#00f2ff;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px rgba(0,242,255,.25);backdrop-filter:blur(8px);transition:all .25s}
-.mic-btn svg{width:34px;height:34px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* BURBUJAS DE ICONOS */
+.mic-btn{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(22,66,90,.92),rgba(8,26,38,.92));border:2px solid rgba(0,242,255,.5);color:#00f2ff;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;box-shadow:0 0 32px rgba(0,242,255,.25),inset 0 1px 8px rgba(140,245,255,.12);backdrop-filter:blur(8px);transition:transform .2s,border-color .25s,color .25s,box-shadow .25s}
+.mic-btn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mic-btn .off{display:none}
-.mic-btn.active{border-color:#ff5252;color:#ff5252;box-shadow:0 0 60px rgba(255,82,82,.6);animation:micPulse 2s ease-in-out infinite}
+.mic-btn.active{border-color:#ff5252;color:#ff5252;box-shadow:0 0 46px rgba(255,82,82,.55),inset 0 1px 8px rgba(255,170,170,.14);animation:micPulse 2s ease-in-out infinite}
 .mic-btn.active .on{display:none}
 .mic-btn.active .off{display:block}
 .mic-btn:active{transform:translateX(-50%) scale(.9)}
-@keyframes micPulse{0%,100%{box-shadow:0 0 60px rgba(255,82,82,.5)}50%{box-shadow:0 0 95px rgba(255,82,82,.85)}}
-.side-btn{position:fixed;bottom:38px;width:56px;height:56px;border-radius:50%;background:rgba(15,42,58,.85);border:2px solid rgba(0,242,255,.35);color:#00f2ff;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);transition:all .2s}
-.side-btn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+@keyframes micPulse{0%,100%{box-shadow:0 0 40px rgba(255,82,82,.45)}50%{box-shadow:0 0 68px rgba(255,82,82,.8)}}
+.side-btn{position:fixed;bottom:calc(31px + env(safe-area-inset-bottom, 0px));width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(20,58,80,.88),rgba(8,26,38,.88));border:1.5px solid rgba(0,242,255,.35);color:#00f2ff;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 0 22px rgba(0,242,255,.12),inset 0 1px 6px rgba(140,245,255,.1);transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
+.side-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.side-btn:hover{border-color:rgba(0,242,255,.65);box-shadow:0 0 30px rgba(0,242,255,.28)}
 .side-btn:active{transform:scale(.92)}
-#btnConfig{right:24px}
-#btnKeys{left:24px}
+#btnConfig{right:22px}
+#btnKeys{left:22px}
 </style>
 
 <style>
 /* ESTADO / TRANSCRIPCION BREVE */
-#status{position:fixed;bottom:132px;left:50%;transform:translateX(-50%);width:92%;max-width:480px;z-index:150;text-align:center;pointer-events:none}
-.status-main{display:inline-flex;align-items:center;gap:9px;background:rgba(8,22,32,.88);border:1px solid rgba(0,242,255,.28);border-radius:40px;padding:9px 18px;font-size:15px;color:#bfe9ff;backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:100%}
+#status{position:fixed;bottom:calc(196px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:92%;max-width:480px;z-index:150;text-align:center;pointer-events:none}
+.status-main{display:inline-flex;align-items:center;gap:8px;background:rgba(8,22,32,.78);border:1px solid rgba(0,242,255,.24);border-radius:40px;padding:7px 15px;font-size:13.5px;color:#bfe9ff;backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:100%}
 .status-main b{color:#00f2ff;font-weight:600}
 .status-dot{width:9px;height:9px;border-radius:50%;background:#00f2ff;box-shadow:0 0 10px #00f2ff;flex:0 0 auto}
 body[data-state="speaking"] .status-dot{background:#ff5252;box-shadow:0 0 10px #ff5252}
@@ -185,13 +225,16 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 .chip{background:rgba(0,242,255,.08);border:1px solid rgba(0,242,255,.35);color:#bfe9ff;border-radius:18px;padding:6px 12px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,transform .1s}
 .chip:hover{background:rgba(0,242,255,.18)}
 .chip:active{transform:scale(.96)}
-.live-bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:9px;pointer-events:auto}
-.live-btn{display:inline-flex;align-items:center;gap:5px;background:rgba(8,22,32,.82);border:1px solid rgba(0,242,255,.28);color:#bfe9ff;border-radius:20px;padding:6px 11px;font-size:11px;letter-spacing:.3px;cursor:pointer;backdrop-filter:blur(8px);transition:all .2s;white-space:nowrap}
-.live-btn:hover{background:rgba(0,242,255,.14);color:#00f2ff}
-.live-btn:active{transform:scale(.95)}
-.live-btn.active{background:rgba(0,242,255,.18);border-color:#00f2ff;color:#00f2ff}
-.live-btn.rec{border-color:#ff5252;color:#ff8a8a;background:rgba(255,82,82,.12)}
-.live-btn.off{opacity:.45}
+.live-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
+.live-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;background:radial-gradient(circle at 35% 30%,rgba(18,52,72,.9),rgba(8,24,36,.9));border:1.5px solid rgba(0,242,255,.3);color:#00f2ff;border-radius:50%;font-size:19px;line-height:1;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 0 18px rgba(0,242,255,.1),inset 0 1px 6px rgba(140,245,255,.08);transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s;white-space:nowrap}
+.live-btn .lb-ico{display:block;font-size:19px;line-height:1;pointer-events:none}
+.live-btn .lb-badge{position:absolute;right:-3px;bottom:-3px;min-width:18px;height:16px;padding:0 4px;border-radius:9px;background:#06202f;border:1px solid rgba(0,242,255,.5);color:#bff6ff;font-family:'Orbitron',sans-serif;font-size:7px;font-weight:700;letter-spacing:.4px;display:none;align-items:center;justify-content:center;line-height:1;pointer-events:none}
+.live-btn .lb-badge.show{display:inline-flex}
+.live-btn:hover{border-color:rgba(0,242,255,.65);box-shadow:0 0 26px rgba(0,242,255,.28)}
+.live-btn:active{transform:scale(.92)}
+.live-btn.active{border-color:#00f2ff;background:radial-gradient(circle at 35% 30%,rgba(0,242,255,.24),rgba(8,26,38,.92));box-shadow:0 0 26px rgba(0,242,255,.4)}
+.live-btn.rec{border-color:#ff5252;background:radial-gradient(circle at 35% 30%,rgba(255,82,82,.28),rgba(40,10,14,.92));box-shadow:0 0 24px rgba(255,82,82,.35)}
+.live-btn.off{opacity:.42}
 #timerChip{position:fixed;top:14px;right:14px;z-index:135;display:none;align-items:center;gap:6px;font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:1.2px;color:#ffd166;background:rgba(8,22,32,.86);border:1px solid rgba(255,209,102,.4);border-radius:20px;padding:7px 12px;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(255,209,102,.12);cursor:pointer;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #timerChip.show{display:flex}
 #timerChip b{color:#ffe9b8;font-weight:700}
@@ -221,12 +264,12 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
   #arrivalChip video{width:110px;height:82px}
 }
 
-/* INSTALAR COMO APLICACIÓN DE CHROME */
-.install-chip{position:fixed;top:14px;left:14px;z-index:136;display:none;align-items:center;gap:7px;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.2px;color:#bfe9ff;background:rgba(8,22,32,.86);border:1px solid rgba(0,242,255,.35);border-radius:20px;padding:7px 12px;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(0,242,255,.12);cursor:pointer;text-transform:uppercase;transition:background .2s,transform .1s}
+/* INSTALAR COMO APLICACIÓN DE CHROME · burbuja con icono */
+.install-chip{position:fixed;top:14px;left:14px;z-index:136;display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:#00f2ff;background:radial-gradient(circle at 35% 30%,rgba(18,52,72,.9),rgba(8,24,36,.9));border:1.5px solid rgba(0,242,255,.32);backdrop-filter:blur(8px);box-shadow:0 0 18px rgba(0,242,255,.2),inset 0 1px 6px rgba(140,245,255,.08);cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
 .install-chip.show{display:inline-flex}
-.install-chip:hover{background:rgba(0,242,255,.14);color:#eafcff}
-.install-chip:active{transform:scale(.96)}
-.install-chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.install-chip:hover{border-color:rgba(0,242,255,.65);box-shadow:0 0 26px rgba(0,242,255,.3)}
+.install-chip:active{transform:scale(.94)}
+.install-chip svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
 
 /* TARJETA DE HERRAMIENTAS */
 .tool-card{position:fixed;bottom:250px;left:50%;transform:translateX(-50%);z-index:145;width:94%;max-width:460px;max-height:52vh;overflow-y:auto;background:linear-gradient(145deg,rgba(10,30,44,.97),rgba(4,12,20,.98));border:1px solid rgba(0,242,255,.42);border-radius:18px;padding:14px 16px;box-shadow:0 14px 44px rgba(0,0,0,.65);backdrop-filter:blur(10px);animation:toastIn .28s ease;scrollbar-width:thin}
@@ -270,43 +313,71 @@ pre.out{background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.15);border-r
 .profile-more{font-size:10px;color:#6d8ea6;display:block;margin-top:3px}
 .kbd{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:rgba(0,0,0,.35);border:1px solid rgba(0,242,255,.2);border-radius:5px;padding:1px 5px;color:#9fd8e8}
 
-/* SEGURO PARA MOVIL */
+/* SEGURO PARA MÓVIL */
+@media (max-width:420px){
+  .reactor-shell{width:min(66vw,236px);height:min(66vw,236px);top:36%}
+  .clock-time{font-size:clamp(26px, 5vh, 36px)}
+  .live-btn{width:40px;height:40px}
+  .live-btn .lb-ico{font-size:17px}
+  .live-bar{gap:7px}
+}
+@media (max-width:360px){
+  .live-btn{width:36px;height:36px}
+  .live-btn .lb-ico{font-size:15px}
+  .live-bar{gap:5px}
+  .side-btn{width:46px;height:46px}
+  .side-btn svg{width:21px;height:21px}
+  .mic-btn{width:64px;height:64px}
+  .mic-btn svg{width:27px;height:27px}
+  #btnConfig{right:14px}
+  #btnKeys{left:14px}
+}
 @media (max-height:680px){
-  .reactor-shell{width:250px;height:250px;top:42%}
-  .mic-btn{width:74px;height:74px;bottom:24px}
-  .side-btn{width:50px;height:50px;bottom:31px}
-  #status{bottom:118px}
+  .reactor-shell{width:min(54vw,210px);height:min(54vw,210px);top:36%}
+  .mic-btn{width:66px;height:66px;bottom:calc(18px + env(safe-area-inset-bottom, 0px))}
+  .mic-btn svg{width:27px;height:27px}
+  .side-btn{width:48px;height:48px;bottom:calc(27px + env(safe-area-inset-bottom, 0px))}
+  .side-btn svg{width:21px;height:21px}
+  .clock-face{bottom:calc(96px + env(safe-area-inset-bottom, 0px))}
+  .clock-time{font-size:clamp(24px, 4.8vh, 34px)}
+  #status{bottom:calc(158px + env(safe-area-inset-bottom, 0px))}
   .tool-card{bottom:222px;max-height:46vh}
   #timerChip{top:10px;right:8px;font-size:9px;padding:6px 9px}
-  .install-chip{top:10px;left:8px;font-size:8px;padding:6px 9px}
-  .clock-date{margin-top:.18em}
-  .clock-state{margin-top:.4em}
+  .install-chip{top:10px;left:8px;width:40px;height:40px}
 }
-/* Pantallas muy bajas (teléfono acostado): reloj compacto que no tapa el estado. */
 @media (max-height:600px){
-  .clock-face{top:41%}
+  .reactor-shell{top:33%;width:min(48vw,190px);height:min(48vw,190px)}
+  .clock-date{margin-top:2px}
+  .clock-state{margin-top:1px}
 }
+/* Pantallas muy bajas (teléfono acostado): todo más compacto para que la
+   barra de estado y las burbujas no tapen al bot. */
 @media (max-height:520px){
-  .clock-face{top:30%}
-  .clock-time{font-size:min(22vw,16vh)}
+  .reactor-shell{top:15%;width:min(24vh,150px);height:min(24vh,150px)}
+  .clock-face{bottom:calc(84px + env(safe-area-inset-bottom, 0px))}
+  .clock-time{font-size:clamp(20px, 7vh, 28px)}
   .clock-date{display:none}
-  .clock-state{margin-top:.3em;gap:10px}
+  .clock-state{margin-top:1px}
+  #status{bottom:calc(132px + env(safe-area-inset-bottom, 0px))}
+  #status .status-main{padding:5px 12px;font-size:12.5px}
+  #heard{margin-top:4px;min-height:16px;font-size:12px}
+  #caption{margin-top:4px;font-size:12px;max-height:2.7em}
+  #chips{margin-top:5px;gap:6px}
+  .chip{padding:4px 10px;font-size:11px}
+  .live-bar{margin-top:6px;gap:6px}
+  .live-btn{width:36px;height:36px}
+  .live-btn .lb-ico{font-size:16px}
+  .mic-btn{width:58px;height:58px;bottom:calc(14px + env(safe-area-inset-bottom, 0px))}
+  .side-btn{width:44px;height:44px;bottom:calc(22px + env(safe-area-inset-bottom, 0px))}
+}
+@media (max-height:340px){
+  .reactor-shell{top:13%;width:min(22vh,120px);height:min(22vh,120px)}
+  #status{bottom:calc(120px + env(safe-area-inset-bottom, 0px))}
 }
 </style>
 <style>
 /* v16.6 · ACABADOS VISUALES, AUDIO REACTIVO Y ACCESIBILIDAD */
 :root{--lvl:0}
-.reactor-core{transition:transform .09s linear}
-.level-halo{position:absolute;inset:-2%;border-radius:50%;border:2px solid rgba(0,242,255,.55);box-shadow:0 0 28px rgba(0,242,255,.45);opacity:calc(var(--lvl) * .85);transform:scale(calc(1 + var(--lvl) * .16));transition:opacity .1s linear;pointer-events:none}
-body[data-state="speaking"] .level-halo{border-color:rgba(255,82,82,.72);box-shadow:0 0 32px rgba(255,82,82,.55)}
-.containment-ring{transition:border-color .3s,box-shadow .3s}
-.scanner{transition:border-color .3s}
-body[data-state="listening"] .containment-ring{border-color:rgba(0,242,255,.5);box-shadow:0 0 30px rgba(0,242,255,.2)}
-body[data-state="thinking"] .containment-ring{border-color:rgba(255,209,102,.5);box-shadow:0 0 30px rgba(255,209,102,.22)}
-body[data-state="thinking"] .scanner{border-color:rgba(255,209,102,.55);animation-duration:2.2s}
-body[data-state="speaking"] .containment-ring{border-color:rgba(255,82,82,.52);box-shadow:0 0 30px rgba(255,82,82,.24)}
-body[data-state="speaking"] .scanner{border-color:rgba(255,82,82,.45)}
-body[data-state="error"] .containment-ring{border-color:rgba(255,82,82,.55);box-shadow:0 0 30px rgba(255,82,82,.24)}
 .status-main{transition:border-color .25s,box-shadow .25s}
 body[data-state="listening"] .status-main{border-color:rgba(0,242,255,.5);box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 18px rgba(0,242,255,.16)}
 body[data-state="speaking"] .status-main{border-color:rgba(255,82,82,.5);box-shadow:0 6px 24px rgba(0,0,0,.45),0 0 18px rgba(255,82,82,.18)}
@@ -320,9 +391,10 @@ body[data-state="thinking"] .status-main{border-color:rgba(255,209,102,.5);box-s
 .live-btn,.chip,.btn,.mini-btn,.xbtn,.side-btn,.install-chip{transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #ffd166;outline-offset:3px}
 @media (prefers-reduced-motion: reduce){
-  .orbit,.coil,.scanner,.core-glow,.core-plasma,.core-spark,.mic-btn.active,.install-chip{animation:none !important}
-  .reactor-core,.containment-ring,.scanner,.level-halo,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
+  .bot-blob,.bot-eyes,.bot-eye,.mic-btn.active,.install-chip{animation:none !important}
+  .reactor-core,.bot-level,.bot-tint,.level-halo,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
   .modal .card{transform:none !important}
+  .bot-level{transform:none !important}
 }
 /* v16.7 · RENDIMIENTO SOSTENIBLE Y AUTORREPARACIÓN
    El modo ahorro (manual o automático) apaga animaciones decorativas, filtros
@@ -330,10 +402,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    animaciones que quedan para no gastar batería en segundo plano. */
 html.perf-bajo #starfield{display:none}
 html.perf-bajo .level-halo{display:none}
-html.perf-bajo .orbit,html.perf-bajo .coil,html.perf-bajo .scanner,html.perf-bajo .core-glow,html.perf-bajo .core-plasma,html.perf-bajo .core-spark,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
+html.perf-bajo .bot-blob,html.perf-bajo .bot-eyes,html.perf-bajo .bot-eye,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
 html.perf-bajo *,html.perf-bajo *::before,html.perf-bajo *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
-html.perf-bajo .reactor-core,html.perf-bajo .level-halo,html.perf-bajo .containment-ring,html.perf-bajo .scanner{transition:none !important}
-body.app-oculta .orbit,body.app-oculta .coil,body.app-oculta .scanner,body.app-oculta .core-glow,body.app-oculta .core-plasma,body.app-oculta .core-spark,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
+html.perf-bajo .reactor-core,html.perf-bajo .bot-level,html.perf-bajo .bot-blob,html.perf-bajo .bot-tint,html.perf-bajo .level-halo{transition:none !important}
+html.perf-bajo .bot-level{transform:none !important}
+body.app-oculta .bot-blob,body.app-oculta .bot-eyes,body.app-oculta .bot-eye,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
 body.app-oculta #starfield{visibility:hidden}
 </style>
 </head>
@@ -344,22 +417,24 @@ body.app-oculta #starfield{visibility:hidden}
 
 <section class="reactor-shell" aria-label="Núcleo de Viernes">
   <div class="reactor-core" id="orbStage" title="Toca para detener la voz">
-    <div class="orbit orbit-outer"></div><div class="orbit orbit-middle"></div><div class="orbit orbit-inner"></div>
-    <div class="coil-ring">
-      <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
-      <div class="coil"></div><div class="coil"></div><div class="coil"></div><div class="coil"></div>
-    </div>
-    <div class="containment-ring"></div>
     <div class="level-halo" aria-hidden="true"></div>
-    <div class="core"><div class="core-glow"></div><div class="core-plasma"></div><div class="core-spark"></div></div>
-    <div class="scanner"></div>
+    <div class="bot-level">
+      <div class="bot-blob">
+        <span class="bot-tint bot-tint-listen" aria-hidden="true"></span>
+        <span class="bot-tint bot-tint-think" aria-hidden="true"></span>
+        <span class="bot-tint bot-tint-speak" aria-hidden="true"></span>
+        <span class="bot-tint bot-tint-error" aria-hidden="true"></span>
+        <span class="bot-shine" aria-hidden="true"></span>
+        <div class="bot-eyes" aria-hidden="true"><span class="bot-eye bot-eye-l"></span><span class="bot-eye bot-eye-r"></span></div>
+      </div>
+    </div>
   </div>
 </section>
 
 <div class="clock-face" id="clockFace" aria-hidden="true">
   <div class="clock-time"><span id="clockHM">--:--</span></div>
   <div class="clock-date"><span id="clockDate">VIERNES</span><span class="clock-sec" id="clockSec">-- s</span></div>
-  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.8</span></div>
+  <div class="clock-state"><span class="core-label" id="orbLabel">SISTEMA EN ESPERA</span><span class="core-sub" id="orbSub">VIERNES · v16.9</span></div>
 </div>
 
 <div id="status" aria-live="polite">
@@ -368,19 +443,18 @@ body.app-oculta #starfield{visibility:hidden}
   <div id="caption" aria-live="polite"></div>
   <div id="chips" aria-live="polite"></div>
   <div class="live-bar" id="liveBar" aria-label="Controles de conversación">
-    <button class="live-btn hidden" id="btnWake" title="Hablar con Viernes ahora">🎙 Hablar</button>
-    <button class="live-btn" id="btnHold" title="Pausar la conversación">⏸ Pausa</button>
-    <button class="live-btn" id="btnCam" title="Abrir cámara y mirar algo">📷 Cámara</button>
-    <button class="live-btn" id="btnArrival" title="Vigilar la llegada y saludar">👁 Llegada</button>
-    <button class="live-btn" id="btnScreen" title="Compartir una pantalla y analizarla">🖥 Pantalla</button>
-    <button class="live-btn" id="btnTrans" title="Modo intérprete / traductor">🌐 Traducir</button>
-    <button class="live-btn" id="btnEnd" title="Terminar la sesión de voz">■ Fin</button>
+    <button class="live-btn hidden" id="btnWake" type="button" title="Hablar con Viernes ahora" aria-label="Hablar con Viernes ahora"><span class="lb-ico" aria-hidden="true">🎙</span></button>
+    <button class="live-btn" id="btnHold" type="button" title="Pausar la conversación" aria-label="Pausar la conversación"><span class="lb-ico" aria-hidden="true">⏸</span></button>
+    <button class="live-btn" id="btnCam" type="button" title="Abrir cámara y mirar algo" aria-label="Abrir cámara y mirar algo"><span class="lb-ico" aria-hidden="true">📷</span></button>
+    <button class="live-btn" id="btnArrival" type="button" title="Vigilar la llegada y saludar" aria-label="Vigilar la llegada y saludar"><span class="lb-ico" aria-hidden="true">👁</span></button>
+    <button class="live-btn" id="btnScreen" type="button" title="Compartir una pantalla y analizarla" aria-label="Compartir una pantalla y analizarla"><span class="lb-ico" aria-hidden="true">🖥</span></button>
+    <button class="live-btn" id="btnTrans" type="button" title="Modo intérprete / traductor" aria-label="Modo intérprete / traductor"><span class="lb-ico" aria-hidden="true">🌐</span><span class="lb-badge" id="btnTransBadge" aria-hidden="true"></span></button>
+    <button class="live-btn" id="btnEnd" type="button" title="Terminar la sesión de voz" aria-label="Terminar la sesión de voz"><span class="lb-ico" aria-hidden="true">⏹</span></button>
   </div>
 </div>
 <div id="timerChip" title="Toca para cancelar el temporizador"></div>
-<button class="install-chip" id="btnInstall" type="button" title="Instalar Viernes como aplicación">
-  <svg viewBox="0 0 24 24"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
-  <span>Instalar app</span>
+<button class="install-chip" id="btnInstall" type="button" title="Instalar Viernes como aplicación" aria-label="Instalar Viernes como aplicación">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
 </button>
 
 <div id="arrivalChip" data-tone="off" aria-live="off" aria-label="Vigilancia de llegada">
@@ -1097,9 +1171,11 @@ try{
 }catch(e){}
 function orbNivelObjetivo(){
   var n = 0;
+  var gLiveSonando = false;
   try{
     if(typeof gLive !== "undefined" && gLive){
       if(gLive.sonando && !gLive.silenciadoHastaFin && !gLive.pausado){
+        gLiveSonando = true;
         var o = Number(gLive.outNivel) || 0;
         if(gLive.outNivelAt && Date.now() - gLive.outNivelAt > 220){ gLive.outNivel = 0; o = 0; }
         n = o;
@@ -1108,6 +1184,13 @@ function orbNivelObjetivo(){
       }
     }
   }catch(e){}
+  // v16.9: si no hay salida de Gemini Live, el nivel del VAD clásico también
+  // mueve el halo y el bot (escucha/PTT), igual que antes hacía el núcleo.
+  if(!gLiveSonando && n <= 0){
+    try{
+      if(typeof vad !== "undefined" && vad && vad.active) n = Number(vad.level) || 0;
+    }catch(e){}
+  }
   return n > 0 ? n : 0;
 }
 function orbNivelDebeCorrer(){
@@ -3277,22 +3360,10 @@ function stopVAD(){
   updateLevel(0);
 }
 
-var updateLevelCss = "";
 function updateLevel(v){
-  var el = document.querySelector(".core-plasma");
-  if(!el) return;
-  var st = document.body.getAttribute("data-state");
-  var css;
-  if(st === "speaking"){
-    css = "0 0 " + (52 + v * 80).toFixed(1) + "px rgba(255,60,60," + (0.4 + v * 0.5).toFixed(3) + ")";
-  } else if(micOn){
-    css = "0 0 " + (40 + v * 90).toFixed(1) + "px rgba(0,242,255," + (0.25 + v * 0.65).toFixed(3) + ")";
-  } else {
-    css = "";
-  }
-  if(css === updateLevelCss) return;
-  updateLevelCss = css;
-  el.style.boxShadow = css;
+  // v16.9: el nivel del micrófono/clásico ya lo consume orbNivelLoop a través
+  // de --lvl (halo y escala del bot); aquí solo aseguramos que siga activo.
+  if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
 }
 
 /* ── HUELLA DE VOZ Y FILTRO ANTI-TV ──────────────────────────────────────
@@ -3765,7 +3836,7 @@ function fechaReloj(d){
   var meses = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   return dias[d.getDay()] + " " + d.getDate() + " " + meses[d.getMonth()] + " · " + d.getFullYear();
 }
-/* Reloj grande a lo ancho de la pantalla. El orbe queda como fondo.
+/* v16.9 · Reloj compacto en la parte inferior, debajo del bot y los controles.
    Cada dígito vive en una celda de ancho fijo para que el reloj no baile
    cuando cambian los números (en Orbitron el «1» es mucho más angosto). */
 var clockCells = null;
@@ -6359,15 +6430,28 @@ function releaseWakeLock(){
   if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
 }
 function updateLiveBar(){
+  // v16.9: los controles son burbujas solo con icono; el nombre va en title y aria-label.
   var b = $("btnHold");
   if(b){
     b.classList.toggle("active", !!onHold);
-    b.textContent = onHold ? "▶ Continuar" : "⏸ Pausa";
+    var bi = b.querySelector ? b.querySelector(".lb-ico") : null;
+    if(bi) bi.textContent = onHold ? "▶" : "⏸";
+    var bt = onHold ? "Continuar la conversación" : "Pausar la conversación";
+    b.title = bt; b.setAttribute("aria-label", bt);
   }
   var t = $("btnTrans");
   if(t){
     t.classList.toggle("active", !!trMode);
-    t.textContent = trMode ? ("🌐 " + ((typeof LANGS !== "undefined" && LANGS[trMode.target]) ? LANGS[trMode.target].short : String(trMode.target).toUpperCase())) : "🌐 Traducir";
+    var badge = $("btnTransBadge");
+    if(trMode){
+      var langShort = (typeof LANGS !== "undefined" && LANGS[trMode.target]) ? LANGS[trMode.target].short : String(trMode.target).toUpperCase();
+      if(badge){ badge.textContent = langShort; badge.classList.add("show"); }
+      var tt = "Modo intérprete activo (" + langShort + ")";
+      t.title = tt; t.setAttribute("aria-label", tt);
+    } else {
+      if(badge){ badge.textContent = ""; badge.classList.remove("show"); }
+      t.title = "Modo intérprete / traductor"; t.setAttribute("aria-label", "Modo intérprete / traductor");
+    }
   }
   var c = $("btnCam");
   if(c) c.classList.toggle("off", !can("camera"));
@@ -6376,7 +6460,8 @@ function updateLiveBar(){
     var enVigilancia = (typeof arrival !== "undefined") && !!arrival.active;
     var iniciandoLlegada = (typeof arrival !== "undefined") && !!arrival.starting;
     a.classList.toggle("active", enVigilancia);
-    a.textContent = enVigilancia ? "👁 Vigilando" : (iniciandoLlegada ? "👁 Iniciando…" : "👁 Llegada");
+    var at = enVigilancia ? "Vigilando la llegada" : (iniciandoLlegada ? "Iniciando la vigilancia de llegada" : "Vigilar la llegada y saludar");
+    a.title = at; a.setAttribute("aria-label", at);
   }
   var s = $("btnScreen");
   if(s) s.classList.toggle("off", !can("screen"));
@@ -8214,7 +8299,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.8",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.9",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8427,7 +8512,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.8 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.9 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9273,7 +9358,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.8 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.9 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -9797,7 +9882,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.8",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.9",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10286,7 +10371,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.8 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.9 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10356,7 +10441,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.8 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.9 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -14358,7 +14443,7 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.8 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.9 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

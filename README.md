@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.8>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.9>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.9
+
+- 👀 **Bot de ojos blancos inspirado en Grok Bot**: la animación central ahora es un blob orgánico con dos ojos blancos expresivos que parpadean y miran según el estado. En espera y escucha es cian; al pensar se tiñe de ámbar; al responder o si hay un error se vuelve rojo. El halo y el tamaño del bot laten con el nivel real del micrófono o de la voz de Gemini Live, y se quedan quietos con `prefers-reduced-motion`, en modo ahorro o con la pestaña oculta.
+- 🕐 **Reloj compacto en la parte inferior**: la hora baja de tamaño y se coloca debajo de los controles, junto a la fecha, los segundos y el estado. Sigue en amarillo en espera y escucha, rojo al responder y con la etiqueta ámbar al pensar; los dígitos mantienen ancho fijo para no bailar.
+- ⭕ **Controles como burbujas solo con iconos**: pausa/continuar, cámara, llegada, pantalla, intérprete, fin y hablar son ahora botones circulares con su icono; el nombre y el estado van en `title` y `aria-label`. El intérprete muestra una insignia con el idioma activo. La burbuja de instalar (arriba a la izquierda) usa solo el icono de descarga; **Instalar app** sigue disponible en Herramientas.
+- 📱 **Mejor encaje en móvil y horizontal**: el bot, el reloj, la píldora de estado y las burbujas se recolocan y compactan en pantallas estrechas, ventanas bajas y teléfonos acostados para no taparse entre sí.
+- ✅ **Sin cambios en el Worker ni en el motor de voz**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`), mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.8
 
@@ -288,11 +296,13 @@ Las habilidades son opcionales: cada una es un nombre, unas palabras clave y una
 
 **Seguridad**: las instrucciones son texto, nunca código; se añaden al prompt como guía con prioridad sobre el estilo general, pero sin poder saltarse la seguridad ni los permisos de Viernes. No ejecutan acciones por sí solas.
 
-## 🕐 Reloj a todo lo ancho y app de Chrome
+## 🕐 Bot de ojos blancos, reloj compacto y app de Chrome
 
-- El reloj ocupa el **ancho completo de la pantalla**: hora enorme, segundos, fecha y estado debajo. Cada dígito tiene ancho fijo para que el reloj no baile al cambiar de minuto. El orbe queda detrás como fondo. El reloj es amarillo en espera y escucha, se pone rojo al responder, y el orbe se tiñe de ámbar al pensar.
-- En teléfonos acostados o ventanas muy bajas el reloj se compacta para no tapar los controles.
-- Para instalarla como aplicación, toca **Instalar app** (arriba a la izquierda) o entra en **Herramientas → Aplicación de Chrome**. Chrome abre su diálogo de instalación; en Android puede aparecer como «Añadir a pantalla de inicio».
+- **Bot de ojos blancos en el centro**: un blob orgánico con dos ojos blancos que parpadean y miran según el estado, inspirado en los agentes de Grok Bot. En espera y escucha es cian; al pensar se tiñe de ámbar; al responder o si hay un error se vuelve rojo. El halo y el tamaño del bot laten con el nivel real de la voz (micrófono o Gemini Live) y se pausan con la pestaña oculta o en modo ahorro.
+- **Reloj compacto en la parte inferior**: hora más pequeña, con segundos, fecha y estado discretos debajo. Cada dígito tiene ancho fijo para que el reloj no baile al cambiar de minuto. Es amarillo en espera y escucha, se pone rojo al responder y la etiqueta se tiñe de ámbar al pensar.
+- **Controles como burbujas**: los botones de la conversación (hablar, pausa/continuar, cámara, llegada, pantalla, intérprete y fin) son círculos solo con icono; el nombre y el estado se leen en `title` y `aria-label`. El intérprete muestra una insignia con el idioma activo.
+- En teléfonos, ventanas bajas o teléfonos acostados el bot, el reloj, la píldora de estado y las burbujas se compactan y recolocan para no taparse entre sí.
+- Para instalarla como aplicación, toca la **burbuja de instalar** (icono de descarga, arriba a la izquierda) o entra en **Herramientas → Aplicación de Chrome** y pulsa **Instalar app**. Chrome abre su diálogo de instalación; en Android puede aparecer como «Añadir a pantalla de inicio».
 - Si el navegador no ofrece el diálogo, usa el menú **⋮ → Instalar aplicación**. En iPhone o iPad: Safari → Compartir → «Añadir a pantalla de inicio».
 - La app instalada se abre en su propia ventana, sin barra del navegador, y usa los mismos datos guardados.
 
@@ -537,7 +547,7 @@ La URL del Worker se ajusta en **Ajustes → Conexión**; no hay archivos `confi
 | No pregunta por órdenes al saludar | Casilla o comando desactivado | Activa «Preguntar si quiero dar una orden» o di «pregúntame si tengo una orden» |
 | Repite el mismo saludo | Saludos variados desactivados o pocas variantes en ese tramo horario | Activa «Saludos variados e inteligentes»; hay 4–5 aperturas por tramo y se evitan las últimas 12 |
 | El OCR no lee bien | Foto borrosa o poco contraste | Acércate, usa buena luz y recorta el texto |
-| No aparece «Instalar app» | El navegador no la considera instalable todavía | Abre el menú ⋮ → «Instalar aplicación»; en iPhone usa Compartir → «Añadir a pantalla de inicio» |
+| No aparece la burbuja de instalar | El navegador no la considera instalable todavía | Abre el menú ⋮ → «Instalar aplicación»; en iPhone usa Compartir → «Añadir a pantalla de inicio» |
 | Va lenta, consume mucha batería o el equipo se calienta | Animaciones y filtros activos, o modo de rendimiento forzado al máximo | Di «Viernes, optimiza tu rendimiento» o elige **Ajustes → Herramientas → Rendimiento → Ahorro siempre activado**; usa **Medir rendimiento** para ver FPS y fluidez |
 | No sabes por qué no escucha o falla la conexión | Audio suspendido, micrófono o centinela colgados, WS caído, Worker sin respuesta | Di «Viernes, autoanalízate» o «revisa qué pasa» (con autorreparación corrige fallos locales seguros); para solo informar, di «solo diagnostica». También en **Ajustes → Pruebas → Autoanálisis y autorreparación** |
 
