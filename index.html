@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.12">
+<meta name="viernes-version" content="16.13">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,6 +23,10 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.13 · RESPUESTA RÁPIDA E INTELIGENTE: el clima no espera a la geolocalización
+   lenta (carrera con la reserva por IP), vocabulario de clima/rutas/ubicación más
+   amplio («qué tiempo hace», «lloverá», «hay restaurantes por aquí», «cómo llegar»),
+   más nivel de razonamiento en preguntas reales y silencio si el puente ya venció */
 /* v16.12 · UBICACIÓN Y CLIMA RÁPIDOS: topes cortos, ubicación guardada al instante,
    reserva por IP, consultas en paralelo y respuestas tardías canceladas */
 /* v16.11 · CARA DE SOLO OJOS: ojos grandes y reactivos + boca expresiva al hablar */
@@ -3825,7 +3829,7 @@ function pintarHora(hm){
     }
     clockHMBox = box;
   }
-  // v16.12: solo escribo las celdas cuyo dígito cambió.
+  // v16.13: solo escribo las celdas cuyo dígito cambió.
   for(var j = 0; j < 5; j++){
     if(j === 2) continue;
     var ch = hm.charAt(j) || "";
@@ -3958,7 +3962,7 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
-/* v16.12 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+/* v16.13 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
    tienen topes estrictos para responder dentro del puente de Gemini Live y no
    encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
@@ -3972,6 +3976,7 @@ var LOC_IP_MS = 4000;                     // ubicación aproximada por red
 var LOC_CLIMA_MS = 5500;                  // Open-Meteo
 var LOC_OVERPASS_MS = 4800;               // cada espejo de Overpass
 var LOC_NOMINATIM_MS = 3200;              // respaldo de lugares cercanos
+var LOC_CLIMA_GEO_PLAZO_MS = 2500;        // el clima no espera más de esto a la geolocalización: usa la reserva por IP
 var loc = loadJSON(LOC_KEY, null);
 if(!loc || typeof loc !== "object" || loc.lat == null) loc = null;
 var locPending = null;
@@ -4031,7 +4036,7 @@ function getCoords(force){
         at: Date.now()
       });
       if(!loc || loc.lat == null || movido){
-        // v16.12: si cambiamos de zona, el nombre anterior ya no sirve.
+        // v16.13: si cambiamos de zona, el nombre anterior ya no sirve.
         delete nuevo.place;
         delete nuevo.placeAt;
       }
@@ -4145,7 +4150,7 @@ function withLoc(force, opts){
   }
   var tIp = null;
   if(opts.usarUltima){
-    // v16.12: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    // v16.13: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
     tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
   }
   function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
@@ -4361,7 +4366,7 @@ function nearbyPlaces(lat, lon, selector, max, term){
         return j;
       });
   }
-  // v16.12: los espejos se consultan a la vez y gana el primero que responde;
+  // v16.13: los espejos se consultan a la vez y gana el primero que responde;
   // antes se probaban en serie y podían sumar casi un minuto de espera.
   function carrera(){
     return new Promise(function(resolve, reject){
@@ -4449,6 +4454,38 @@ function whereAmI(){
   });
 }
 
+/* v16.13 · Base rápida para el clima en frío: geolocalización y reserva por IP
+   salen a la vez; si la geolocalización no contesta en el plazo, se responde con
+   la IP (o la ubicación guardada) y la geolocalización sigue en segundo plano
+   para guardar las coordenadas cuando llegue. Antes se esperaba a que Windows
+   se rindiera (6.5 s) aunque la IP ya había respondido. */
+function baseClimaFria(){
+  var ipP = ipLocate().then(function(p){
+    return { lat:p.lat, lon:p.lon, acc:p.acc || 0, place:p.place || null, antigua:false, aprox:true };
+  }).catch(function(){ return null; });
+  var geoP = getCoords(false).then(function(c){
+    return { lat:c.lat, lon:c.lon, acc:c.acc || 0, place:null, antigua:false, aprox:false };
+  }, function(err){ return { error:err }; });
+  var plazo = new Promise(function(res){ setTimeout(function(){ res({ plazo:true }); }, LOC_CLIMA_GEO_PLAZO_MS); });
+  return Promise.race([geoP, plazo]).then(function(r){
+    if(r && !r.plazo && !r.error) return r;
+    return ipP.then(function(ip){
+      if(ip){
+        if(r && r.plazo) log("Ubicación tardía; para el clima uso la aproximada por red");
+        return ip;
+      }
+      if(loc && loc.lat != null){
+        var edadMin = Math.max(0, Math.round((Date.now() - (loc.at || 0)) / 60000));
+        return { lat:loc.lat, lon:loc.lon, acc:loc.acc || 0, place:loc.place || null, antigua:true, edadMin:edadMin, aprox:false };
+      }
+      return geoP.then(function(g){
+        if(g && !g.error) return g;
+        throw (g && g.error) || new Error("geo");
+      });
+    });
+  });
+}
+
 function weatherNow(){
   setState("thinking", "Consultando el clima…");
   if(!cfg.useLocation){
@@ -4457,7 +4494,7 @@ function weatherNow(){
   var ahora = Date.now();
   var base;
   if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
-    /* v16.12: con una ubicación guardada reciente respondemos al instante;
+    /* v16.13: con una ubicación guardada reciente respondemos al instante;
        si tiene más de 5 min, se refresca en segundo plano para la próxima. */
     var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
     base = Promise.resolve({
@@ -4469,7 +4506,7 @@ function weatherNow(){
       withLoc(false, { usarUltima:true }).catch(function(){});
     }
   } else {
-    base = withLoc(false, { usarUltima:true, sinLugar:true });
+    base = baseClimaFria();
   }
   return base.then(function(l){
     return Promise.all([getWeather(l.lat, l.lon), lugarParalelo(l)]).then(function(r){
@@ -4522,7 +4559,7 @@ function nearbyNow(n){
   setState("thinking", "Buscando cerca de ti…");
   return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    // v16.12: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    // v16.13: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
     return Promise.all([
       nearbyPlaces(l.lat, l.lon, sel, max, term),
       lugarParalelo(l)
@@ -4574,20 +4611,20 @@ function asyncIntent(texto){
 
   if(!cfg.useLocation && !/^(como llego|llevame|ruta|indicaciones|donde queda)/.test(n)) return null;
 
-  if(/\b(donde estoy|mi ubicacion|cual es mi ubicacion|en que lugar estoy|donde me encuentro|ubicame|mi posicion actual)\b/.test(n)){
+  if(/\b(donde estoy|mi ubicacion|cual es mi ubicacion|en que lugar estoy|en que ciudad estoy|en que colonia estoy|donde me encuentro|ubicame|mi posicion actual)\b/.test(n)){
     return whereAmI();
   }
   if(!/recordatorio|alarma|recuerdame|despiertame/.test(n) &&
-     /\b(clima|temperatura|va a llover|pronostico|como esta el dia|como estara el dia|humedad|hace frio|hace calor)\b/.test(n)){
+     /\b(clima|temperatura|pronostico|llover|llovera|lloviendo|lluvia|llueve|llovizna|va a llover|que tiempo hace|tiempo que hace|tiempo hace hoy|como esta el dia|como esta el tiempo|como estara el dia|como estara el tiempo|hace frio|hace calor|hace sol|va a hacer frio|va a hacer calor|va a hacer sol|humedad|soleado|nublado)\b/.test(n)){
     return weatherNow();
   }
-  if(/\b(que hay cerca|que hay por aqui|cerca de mi|cerca de aqui|negocios cerca|restaurantes cerca|donde comer|donde cenar|supermercado cerca|farmacia cerca|gasolinera cerca|banco cerca|cajero cerca|hospital cerca|parque cerca|que lugares hay)\b/.test(n)){
+  if(/\b(que hay cerca|que hay por aqui|cerca de mi|cerca de aqui|negocios cerca|restaurantes cerca|donde comer|donde cenar|supermercado cerca|farmacia cerca|gasolinera cerca|banco cerca|cajero cerca|hospital cerca|parque cerca|que lugares hay|hay [a-z0-9 ]{0,40}?por (?:aqui|aca)|hay [a-z0-9 ]{0,40}?cerca|donde hay [a-z0-9 ]{0,40}?(?:por aqui|por aca|cerca))\b/.test(n)){
     return nearbyNow(n);
   }
-  var m = n.match(/^(?:como (?:llego|voy|puedo ir) (?:a|al|hasta)|llevame (?:a|al)|ruta (?:a|al|hacia)|indicaciones (?:a|para)|donde queda)\s+(.{2,90})$/);
+  var m = n.match(/^(?:como (?:llego|llegar|voy|ir|puedo ir|puedo llegar) (?:a|al|hasta)|llevame (?:a|al)|ruta (?:a|al|hacia)|indicaciones (?:a|para)|donde queda)\s+(.{2,90})$/);
   if(m){
     var destino = String(texto)
-      .replace(/^(?:c[oó]mo\s+(?:llego|voy|puedo ir)\s+(?:a|al|hasta)|ll[eé]vame\s+(?:a|al)|ruta\s+(?:a|al|hacia)|indicaciones\s+(?:a|para)|d[oó]nde\s+queda)\s+/i, "")
+      .replace(/^(?:c[oó]mo\s+(?:llego|llegar|voy|ir|puedo ir|puedo llegar)\s+(?:a|al|hasta)|ll[eé]vame\s+(?:a|al)|ruta\s+(?:a|al|hacia)|indicaciones\s+(?:a|para)|d[oó]nde\s+queda)\s+/i, "")
       .replace(/[.?!]+$/, "").trim();
     return routeTo(destino || m[1]);
   }
@@ -6721,7 +6758,7 @@ function updateTimerChip(){
     return;
   }
   timerChipPrev = firma;
-  // v16.12: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  // v16.13: reutilizo los nodos del chip; solo actualizo el texto que cambió.
   if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
     el.textContent = "";
     var b = document.createElement("b");
@@ -8460,7 +8497,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.12",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.13",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8673,7 +8710,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.12 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.13 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9053,7 +9090,7 @@ function pickEffort(texto){
   var opinion = /\b(que opinas|tu opinion|que piensas|crees que|consideras|perspectiva|punto de vista|recomiendas|consejo|aconsejas)\b/.test(n);
   var analitico = /\b(por que|porque|explica|explicame|analiza|analisis|compara|comparar|diferencia|consecuencia|estrategia|plan|pasos|proceso|como funciona|que pasaria|ventajas|desventajas|resume|resumen|calcula|resuelve|razona|opina|conviene|recomienda|evalua)\b/.test(n);
   var mate = /\b\d+\s*[\+\-\*\/x]\s*\d+\b|\bpor ciento\b|\bpromedio\b|\binteres(es)?\b|\bdescuento\b/.test(n);
-  if(!analitico && !mate && !opinion && largo <= 180) return necesitaWeb(texto) ? "medium" : "low";
+  if(!analitico && !mate && !opinion && largo <= 180) return (necesitaWeb(texto) || /\b(que|cual|cuando|donde|como|quien|cuanto)\b/.test(n)) ? "medium" : "low";
   var profundo = largo > 340 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza)\b/.test(n);
   return profundo ? "high" : "medium";
 }
@@ -9075,7 +9112,7 @@ function maxTokensFor(effort){
    disparadores de búsqueda. */
 function necesitaWeb(texto){
   var n = norm(texto);
-  return /\b(noticias?|ultima hora|ultimas noticias|ultimo momento|actualidad|novedades|que paso|que ocurrio|en vivo|busca|buscame|googlea|internet|precio|precios|cotizacion|cuanto (cuesta|vale)|a como esta|dolar|euro|tipo de cambio|inflacion|bolsa|acciones|clima|temperatura|lluvia|llov|pronostico|quien gano|resultado|marcador|partido|elecciones|presidente|murio|fallecio|estreno|taquilla|terremoto|huracan|apagon)\b/.test(n);
+  return /\b(noticias?|ultima hora|ultimas noticias|ultimo momento|actualidad|novedades|que paso|que ocurrio|en vivo|busca|buscame|googlea|internet|precio|precios|cotizacion|cuanto (cuesta|vale)|a como esta|dolar|euro|tipo de cambio|inflacion|bolsa|acciones|clima|temperatura|lluvia|llov|pronostico|que tiempo hace|tiempo que hace|hace frio|hace calor|hace sol|soleado|nublado|quien gano|resultado|marcador|partido|elecciones|presidente|murio|fallecio|estreno|taquilla|terremoto|huracan|apagon)\b/.test(n);
 }
 
 /* Noticias generales: se resuelven con los titulares reales del resumen
@@ -9240,6 +9277,13 @@ function askBrainClassic(texto){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 40000);
+    // v16.13: si este turno nació dentro del puente de Gemini Live y el puente
+    // ya venció o se canceló, la respuesta tardía no debe sonar en voz alta.
+    var enPuente = !!(puenteVoz && puenteVoz.active);
+    function decirSeguro(t){
+      if(enPuente && !(puenteVoz && puenteVoz.active)) return Promise.resolve();
+      return decir(t);
+    }
 
     fetch(proxyBase() + "/", {
       method: "POST",
@@ -9271,7 +9315,7 @@ function askBrainClassic(texto){
       lastInterrupted = null;
       showChips(texto, resp);
       setState("speaking", "Respondiendo…");
-      return decir(resp);
+      return decirSeguro(resp);
     }).then(function(){
       clearTimeout(timer);
       if(brainCtrl === ctrl) brainCtrl = null;
@@ -9288,7 +9332,7 @@ function askBrainClassic(texto){
         log("Límite temporal del cerebro (429)");
         setState("error", "Límite temporal");
         toast("Estoy recibiendo muchas solicitudes. Dame unos segundos.", "warn", 5000);
-        decir("Estoy recibiendo demasiadas solicitudes ahora mismo. Dame unos segundos y vuelve a preguntarme, por favor.")
+        decirSeguro("Estoy recibiendo demasiadas solicitudes ahora mismo. Dame unos segundos y vuelve a preguntarme, por favor.")
           .then(resolve, resolve);
         return;
       }
@@ -9296,7 +9340,7 @@ function askBrainClassic(texto){
       log("Cerebro: " + msg);
       setState("error", "Sin conexión con el cerebro");
       toast("No pude conectar con Groq: " + msg, "error", 7000);
-      decir("Te escuché decir: " + texto + ". Pero no pude conectar con mi cerebro ahora mismo.")
+      decirSeguro("Te escuché decir: " + texto + ". Pero no pude conectar con mi cerebro ahora mismo.")
         .then(resolve, resolve);
     });
   });
@@ -9519,7 +9563,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.12 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.13 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -10043,7 +10087,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.12",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.13",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10254,7 +10298,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.12", at:ahora,
+      version:"16.13", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -10532,7 +10576,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.12 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.13 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10602,7 +10646,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.12 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.13 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -12702,7 +12746,7 @@ function puenteCerrar(texto){
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
-  // v16.12: invalida promesas pendientes del turno para que no respondan tarde.
+  // v16.13: invalida promesas pendientes del turno para que no respondan tarde.
   turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -12778,7 +12822,7 @@ function puenteSilencioso(peticion){
     puenteVoz.cerrar = acabar;
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
-      // v16.12: el turno vence; cualquier respuesta tardía se descarta.
+      // v16.13: el turno vence; cualquier respuesta tardía se descarta.
       turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -14579,7 +14623,7 @@ function init(){
   renderDataCounts();
   tickTimers();
   tickClock();
-  // v16.12: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  // v16.13: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
   setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
@@ -14613,7 +14657,7 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.12 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.13 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

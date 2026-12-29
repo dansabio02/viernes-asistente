@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.12>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.13>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.13
+
+- ⏱ **El clima ya no espera a Windows**: en frío, la geolocalización y la reserva por IP salen a la vez y manda quien llegue primero, con un plazo de 2.5 s para la ubicación exacta; si tarda más, responde con la aproximada por red (avisándolo) y la geolocalización sigue en segundo plano hasta guardar las coordenadas para la próxima. Medido en el puente de voz: con la geolocalización colgada, de **6.6 s a 2.6 s**.
+- 🗣 **«Qué tiempo hace» por fin funciona**: el enrutado solo reconocía la palabra «clima»; frases normales como «qué tiempo hace hoy», «dime el tiempo que hace», «lloverá mañana», «va a hacer frío» o «hace sol» caían al cerebro genérico, sin datos reales y sin disparar la búsqueda. Ahora todas van a la consulta real del clima (y la búsqueda web también las reconoce). Lo mismo para «en qué ciudad estoy», «hay restaurantes por aquí» y «cómo llegar al centro» (antes solo «cómo llego»).
+- 🧠 **Más razón en las preguntas**: con el razonamiento en automático, las preguntas informativas («cómo puedo mejorar mi inglés», «qué es…») suben de esfuerzo bajo a medio; los saludos y la charla corta siguen en bajo para no tardar.
+- 🔇 **Sin voz fantasma**: si un turno dentro del puente de Gemini Live vence y el cerebro clásico responde tarde, esa respuesta ya no suena en voz alta por el altavoz local.
+- ✅ **Sin cambios en el Worker ni en el motor de voz**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`), mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.12
 
