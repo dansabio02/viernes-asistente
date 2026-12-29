@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.13">
+<meta name="viernes-version" content="16.14">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,6 +23,10 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.14 · PREGUNTAS SIMPLES QUE SÍ SE CONTESTAN: seguimiento de 12 s en Gemini
+   Live por defecto (la puerta ya no se cierra tras cada respuesta), recuperación
+   si el estado «pensando» se cuelga, voz que suena frase a frase sin esperar a
+   todas, dictado más rápido y razonamiento alto en preguntas de análisis */
 /* v16.13 · RESPUESTA RÁPIDA E INTELIGENTE: el clima no espera a la geolocalización
    lenta (carrera con la reserva por IP), vocabulario de clima/rutas/ubicación más
    amplio («qué tiempo hace», «lloverá», «hay restaurantes por aquí», «cómo llegar»),
@@ -1052,7 +1056,7 @@ var DEFAULT_CFG = {
   strictWake: false,
   addressedOnly: true,
   escuchaDiscreta: true,
-  seguimientoLive: false,
+  seguimientoLive: true,
   autoLearn: true,
   performanceMode: "auto",
   autoRepair: true,
@@ -1083,6 +1087,10 @@ var DEFAULT_CFG = {
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
+// v16.14: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
+// la puerta se cerraba y la siguiente pregunta sin «Viernes» se ignoraba). Solo
+// se respeta un «cerrado» si el usuario lo eligió a propósito en Ajustes.
+if(!cfg.segUserSet) cfg.seguimientoLive = true;
 // v16.2: Gemini Live es el único motor de voz. Migramos ajustes guardados de
 // versiones anteriores para que nadie se quede en el motor clásico.
 if(cfg.liveEngine !== "gemini"){
@@ -1714,17 +1722,24 @@ function speak(texto, voz){
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
-    p = Promise.all(partes.map(function(parte){ return fetchEdge(parte, voz); })).then(function(bufs){
-      var chain = Promise.resolve();
-      bufs.forEach(function(buf){
-        chain = chain.then(function(){
-          if(token !== speakToken) return;
-          return playBuf(buf, token);
-        });
+    // v16.14: cada frase suena en cuanto llega su audio (las descargas van en
+    // paralelo); antes se esperaba a que llegaran todas para oír la primera.
+    var promesas = partes.map(function(parte){ return fetchEdge(parte, voz); });
+    var tocado = false;
+    var chain = Promise.resolve();
+    promesas.forEach(function(pp){
+      chain = chain.then(function(){
+        if(token !== speakToken) return null;
+        return pp;
+      }).then(function(buf){
+        if(!buf || token !== speakToken) return;
+        tocado = true;
+        return playBuf(buf, token);
       });
-      return chain;
-    }).catch(function(err){
+    });
+    p = chain.catch(function(err){
       if(token !== speakToken) return;
+      if(tocado){ log("Voz Edge: se cortó una frase intermedia · " + ((err && err.message) || err)); return; }
       log("Voz Edge falló: " + (err && err.message ? err.message : err) + " · usando voz del sistema");
       toast("Voz neuronal no disponible; uso la del sistema.", "warn", 3500);
       return speakWeb(texto, token, voz);
@@ -1860,11 +1875,11 @@ function takeSentences(buf, flush){
    antes. La respuesta completa se sigue acumulando aparte. */
 function takeEager(buf, flush){
   var r = takeSentences(buf, flush);
-  if(!flush && !r.out.length && r.rest.length > 120){
+  if(!flush && !r.out.length && r.rest.length > 90){
     var t = r.rest;
     var cut = Math.max(t.lastIndexOf(", "), t.lastIndexOf("; "), t.lastIndexOf(": "));
-    if(cut < 70) cut = t.lastIndexOf(" ", 120);
-    if(cut > 60){
+    if(cut < 50) cut = t.lastIndexOf(" ", 95);
+    if(cut > 50){
       r.out.push(t.slice(0, cut + 1));
       r.rest = t.slice(cut + 1);
     }
@@ -2823,7 +2838,7 @@ function onRecResult(e){
     interimTimer = setTimeout(function(){
       if(esEco(snapshot)){ log("Eco descartado: " + snapshot); return; }
       commitHeard(snapshot);
-    }, 1600);
+    }, 1300);
   }
 }
 
@@ -3224,8 +3239,8 @@ function commitHeard(text){
   // Un margen mínimo contra el eco del altavoz; antes eran 800 ms y se
   // perdían las respuestas rápidas del usuario. En v15.2 lo bajo a 180 ms.
   if(now - lastSpeakEnd < 180) return;
-  if(key === lastHeardKey && now - lastHeardAt < 2500) return;
-  if(lastHeardKey && now - lastHeardAt < 6000 && mismoDicho(key, lastHeardKey)) return;
+  if(key === lastHeardKey && now - lastHeardAt < 1200) return;
+  if(lastHeardKey && now - lastHeardAt < 3500 && mismoDicho(key, lastHeardKey)) return;
   // El bloqueo por «ya lo dije» solo aplica a frases largas y nunca a un
   // «sí»/«no»: una respuesta corta puede coincidir con la respuesta anterior.
   var keyPalabras = key.split(" ").filter(Boolean).length;
@@ -3418,7 +3433,7 @@ function vozCercaDeMi(){
   var suelo = Math.max(0.02, vad.noise || 0.02);
   var pico = vad.utt.peak || 0;
   var margen = pico - suelo;
-  return pico >= 0.06 && margen >= 0.035;
+  return pico >= 0.05 && margen >= 0.025; // v16.14: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
 }
 /* ¿La voz coincide con la huella grabada? true/false, o null si aún no hay
    muestras suficientes para decidir. Si no hay huella, no filtramos. */
@@ -3829,7 +3844,7 @@ function pintarHora(hm){
     }
     clockHMBox = box;
   }
-  // v16.13: solo escribo las celdas cuyo dígito cambió.
+  // v16.14: solo escribo las celdas cuyo dígito cambió.
   for(var j = 0; j < 5; j++){
     if(j === 2) continue;
     var ch = hm.charAt(j) || "";
@@ -3962,7 +3977,7 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
-/* v16.13 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+/* v16.14 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
    tienen topes estrictos para responder dentro del puente de Gemini Live y no
    encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
@@ -4036,7 +4051,7 @@ function getCoords(force){
         at: Date.now()
       });
       if(!loc || loc.lat == null || movido){
-        // v16.13: si cambiamos de zona, el nombre anterior ya no sirve.
+        // v16.14: si cambiamos de zona, el nombre anterior ya no sirve.
         delete nuevo.place;
         delete nuevo.placeAt;
       }
@@ -4150,7 +4165,7 @@ function withLoc(force, opts){
   }
   var tIp = null;
   if(opts.usarUltima){
-    // v16.13: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    // v16.14: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
     tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
   }
   function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
@@ -4366,7 +4381,7 @@ function nearbyPlaces(lat, lon, selector, max, term){
         return j;
       });
   }
-  // v16.13: los espejos se consultan a la vez y gana el primero que responde;
+  // v16.14: los espejos se consultan a la vez y gana el primero que responde;
   // antes se probaban en serie y podían sumar casi un minuto de espera.
   function carrera(){
     return new Promise(function(resolve, reject){
@@ -4454,7 +4469,7 @@ function whereAmI(){
   });
 }
 
-/* v16.13 · Base rápida para el clima en frío: geolocalización y reserva por IP
+/* v16.14 · Base rápida para el clima en frío: geolocalización y reserva por IP
    salen a la vez; si la geolocalización no contesta en el plazo, se responde con
    la IP (o la ubicación guardada) y la geolocalización sigue en segundo plano
    para guardar las coordenadas cuando llegue. Antes se esperaba a que Windows
@@ -4494,7 +4509,7 @@ function weatherNow(){
   var ahora = Date.now();
   var base;
   if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
-    /* v16.13: con una ubicación guardada reciente respondemos al instante;
+    /* v16.14: con una ubicación guardada reciente respondemos al instante;
        si tiene más de 5 min, se refresca en segundo plano para la próxima. */
     var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
     base = Promise.resolve({
@@ -4559,7 +4574,7 @@ function nearbyNow(n){
   setState("thinking", "Buscando cerca de ti…");
   return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    // v16.13: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    // v16.14: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
     return Promise.all([
       nearbyPlaces(l.lat, l.lon, sel, max, term),
       lugarParalelo(l)
@@ -6758,7 +6773,7 @@ function updateTimerChip(){
     return;
   }
   timerChipPrev = firma;
-  // v16.13: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  // v16.14: reutilizo los nodos del chip; solo actualizo el texto que cambió.
   if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
     el.textContent = "";
     var b = document.createElement("b");
@@ -8497,7 +8512,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.13",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.14",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8710,7 +8725,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.13 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.14 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -8807,6 +8822,7 @@ function wireTools(){
     toast(on ? "Modo discreto activado: filtro la TV y espero «Viernes» o 🎙 Hablar." : "Modo discreto desactivado: el micrófono se envía de forma continua.", on ? "ok" : "warn", 3800);
   });
   bindCheck("setSeguimientoLive", "seguimientoLive", function(on){
+      cfg.segUserSet = true; saveCfg();
     if(gLive.activo && gLive.setupOk && gLiveDiscreto() && !gLive.pausado && !onHold){
       if(on && !gLive.gateAbierta && !gLive.sonando){
         gLive.gateAbierta = true;
@@ -9047,9 +9063,9 @@ function systemPrompt(effort, texto){
   if(effort === "extremo"){
     modo = "MODO EXTREMO: piensa en silencio desde primeros principios antes de responder. Descompón el problema, examina supuestos, considera contraejemplos, riesgos y consecuencias, y separa con claridad hechos comprobables, inferencias y opinión. No te quedes con la primera respuesta obvia. No narres tu proceso interno ni empieces describiendo cómo vas a razonar: entrega directamente una respuesta conversacional, natural y con criterio propio, de tres a cinco frases (seis solo si el tema es muy denso), y termina con una conclusión clara. Sin markdown, sin listas formales y sin leer URLs. ";
   } else if(effort === "high"){
-    modo = "Modo profundo: razona con orden, compara alternativas, explica el porqué y llega a una conclusión clara, en tres a cinco frases. ";
+    modo = "Modo profundo: razona con orden, compara alternativas, explica el porqué y llega a una conclusión clara, en tres a seis frases. ";
   } else {
-    modo = "Responde como en una charla: dos a cuatro frases claras. Si la pregunta pide explicación, pasos o análisis, amplía hasta cinco o seis frases y razónalo con orden. Si es un saludo o una charla breve, una o dos frases. ";
+    modo = "Razona en silencio antes de contestar y no te quedes con lo superficial: ve al fondo con dos a cuatro frases claras, y si la pregunta pide explicación, pasos o análisis, desarróllala con orden y todo el detalle útil. Si es un saludo o una charla breve, una o dos frases. ";
   }
   var extra = "";
   if(cfg.instructions){
@@ -9092,7 +9108,7 @@ function pickEffort(texto){
   var mate = /\b\d+\s*[\+\-\*\/x]\s*\d+\b|\bpor ciento\b|\bpromedio\b|\binteres(es)?\b|\bdescuento\b/.test(n);
   if(!analitico && !mate && !opinion && largo <= 180) return (necesitaWeb(texto) || /\b(que|cual|cuando|donde|como|quien|cuanto)\b/.test(n)) ? "medium" : "low";
   var profundo = largo > 340 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza)\b/.test(n);
-  return profundo ? "high" : "medium";
+  return "high"; // v16.14: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
 }
 
 /* Groq acepta low | medium | high. «extremo» usa el máximo real (high)
@@ -9277,7 +9293,7 @@ function askBrainClassic(texto){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 40000);
-    // v16.13: si este turno nació dentro del puente de Gemini Live y el puente
+    // v16.14: si este turno nació dentro del puente de Gemini Live y el puente
     // ya venció o se canceló, la respuesta tardía no debe sonar en voz alta.
     var enPuente = !!(puenteVoz && puenteVoz.active);
     function decirSeguro(t){
@@ -9354,8 +9370,17 @@ function onUtterance(texto){
   if(t.length < 2) return false;
   log("Oído: " + t);
   if(estaOcupada()){
-    log("Ignorado: Viernes sigue ocupada (solo acepto «cancela»)");
-    return false;
+    // v16.14: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
+    // streaming activo) durante más de 20 s, es un cuelgue falso: recupero el
+    // estado y atiendo la frase en vez de ignorarla en silencio.
+    var atascada = document.body.getAttribute("data-state") === "thinking" && !speaking && !brainCtrl &&
+      !(typeof sp !== "undefined" && sp && sp.active) && (Date.now() - (lastBusyAt || 0) > 20000);
+    if(!atascada){
+      log("Ignorado: Viernes sigue ocupada (solo acepto «cancela»)");
+      return false;
+    }
+    log("Recuperación: estado «pensando» colgado sin actividad; atiendo la frase");
+    setState(micOn ? "listening" : "idle", micOn ? "Te escucho" : "Lista");
   }
 
   var w = detectarWake(t);
@@ -9563,7 +9588,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.13 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.14 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -10087,7 +10112,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.13",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.14",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10298,7 +10323,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.13", at:ahora,
+      version:"16.14", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -10576,7 +10601,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.13 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.14 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10646,7 +10671,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.13 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.14 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -12589,6 +12614,7 @@ function gLiveSystemPrompt(){
     "Fecha y hora actual: " + fechaTexto(d) + ", " + horaTexto(d) + "." + locContext() +
     " Dirígete al usuario como \"" + (cfg.trato || "Señor") + "\". " +
     "Habla de ti misma en femenino (por ejemplo: «estoy lista», «quedo atenta»); eres una asistente, no un asistente. " +
+    "Si la puerta de escucha está abierta porque el usuario te llamó o tocó Hablar, lo que oigas en esa ventana va dirigido a ti: responde a esa persona. " +
     "REGLA PRINCIPAL — ESCUCHA SELECTIVA: Solo responde cuando el usuario te hable directamente a ti. " +
     "La televisión, la radio, los videos, los anuncios, la música con voces y las conversaciones entre otras personas NO son para ti: no contestes, no comentes, no resumas ni reacciones a lo que oigas de fondo, aunque parezca una pregunta o una orden. " +
     "Por ejemplo, si la televisión o alguien de fondo dice «¿quién ganó el partido?», «busca en internet…», «¿qué hora es?» o mantiene una conversación entre dos personas, eso NO va dirigido a ti: guarda silencio y no te metas. " +
@@ -12598,6 +12624,7 @@ function gLiveSystemPrompt(){
     "Habla español de México natural, cálido y con criterio, como una persona culta en una conversación de voz: frases cortas, ritmo humano y una idea por frase. " +
     "ESPERA LA PETICIÓN COMPLETA: si el usuario duda, hace una pausa breve o dice «este…», «a ver…», «o sea…», no respondas todavía ni supongas lo que iba a pedir; espera a que termine su frase. Solo contesta cuando la petición esté clara, y no tomes tus propias pausas, el silencio o ruidos de fondo como una nueva petición. " +
     "Estás en una conversación de voz en tiempo real: escucha con atención, responde en cuanto tengas claro qué se te pide y, si te interrumpen, atiende lo nuevo sin repetir lo que ya se oyó. " +
+    "Razona en silencio antes de responder las preguntas que lo pidan: verifica fechas, números y contexto, separa lo que sabes de lo que supones, y contesta completo y concreto, no de pasada. " +
     "SECRETOS Y PRIVACIDAD: nunca leas en voz alta contraseñas, claves, tokens, códigos de verificación, números de tarjeta, datos bancarios ni credenciales, aunque aparezcan en la conversación o en el resultado de la herramienta; si te los piden, di que no los repites en voz alta. " +
     "CONFIRMACIONES: antes de borrar, enviar, compartir o modificar algo importante, explica en una frase qué vas a hacer y pide confirmación; solo actúa si el usuario confirma claramente. " +
     "Tienes la herramienta consultar_asistente: úsala SIEMPRE que la petición dependa de datos o acciones de la app: agenda, citas, recordatorios, alarmas, temporizadores, listas, tareas, notas, memoria, perfil, contactos, cumpleaños, clima, ubicación actual, lugares cercanos, rutas, noticias, búsqueda en internet, abrir aplicaciones o sitios, cámara, visión, reconocimiento de rostros, traducir o cualquier acción de Viernes. " +
@@ -12746,7 +12773,7 @@ function puenteCerrar(texto){
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
-  // v16.13: invalida promesas pendientes del turno para que no respondan tarde.
+  // v16.14: invalida promesas pendientes del turno para que no respondan tarde.
   turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -12822,7 +12849,7 @@ function puenteSilencioso(peticion){
     puenteVoz.cerrar = acabar;
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
-      // v16.13: el turno vence; cualquier respuesta tardía se descarta.
+      // v16.14: el turno vence; cualquier respuesta tardía se descarta.
       turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -14623,7 +14650,7 @@ function init(){
   renderDataCounts();
   tickTimers();
   tickClock();
-  // v16.13: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  // v16.14: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
   setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
@@ -14657,7 +14684,7 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.13 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.14 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

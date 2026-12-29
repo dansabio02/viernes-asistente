@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.13>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.14>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.14
+
+- 🎙 **Las preguntas de seguimiento ya no se ignoran en Gemini Live**: tras cada respuesta, la puerta de escucha queda abierta 12 s por defecto (con seguimiento activado automáticamente para quien no lo hubiera tocado nunca; si lo desactivas a propósito en Ajustes, se respeta). Antes se cerraba al terminar y toda pregunta sin decir «Viernes» rebotaba en silencio.
+- 🧠 **Razona todo**: el esfuerzo automático sube a **alto** en preguntas de análisis, opinión o cálculo («por qué…», «dame un plan…», «me conviene…»), a **medio** en preguntas informativas, y deja **bajo** solo saludos y charla corta. El prompt clásico y el de Gemini Live piden ahora razonar en silencio, verificar datos y contestar completo. En Live, además, lo que se oye con la puerta abierta (tras llamarla o tocar Hablar) se atiende como dirigido a ella.
+- 🔊 **La voz llega frase a frase**: las respuestas locales y de herramientas ya no esperan a descargar el audio de todas las frases para sonar la primera (medido: la primera frase suena a los ~66 ms mientras la segunda aún descarga). El dictado cierra la frase antes (1.3 s) y el VAD acepta hablar desde el sillón sin marcarte «lejos».
+- 🛠 **Recuperación si se cuelga «pensando»**: si el estado de pensamiento queda sin actividad más de 20 s (un turno muerto), la siguiente frase lo recupera y se atiende en vez de ignorarla; una sesión realmente ocupada sigue esperando el «cancela».
+- ✅ **Sin cambios en el Worker ni en el motor de voz**: mismos endpoints (`/live-token`, `/ping`, `/stt`, `/tts-edge`), mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.13
 
