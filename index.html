@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.16">
+<meta name="viernes-version" content="16.17">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,6 +23,9 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.17 · GESTOS FACIALES estilo ARI: el cuerpo de Viernes no se copia de ARI;
+   solo su lenguaje facial (mirada con pupilas vivas, parpadeo doble, inclinación
+   de cara, asentidos al hablar, cejas expresivas, sacudida de cara en error) */
 /* v16.16 · MASCOTA BRASA FEMENINA Y LLAMATIVA (SVG): pelo plateado tipo flama con
    flequillo, pestañas, cejas, mejillas sonrosadas, moño, clip de estrella, brazos
    que se animan al hablar y núcleo/halo ámbar de brasa; sonrisa siempre, boca
@@ -44,7 +47,7 @@ button,input,select,textarea{font-family:inherit}
 .reactor-core{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
 .reactor-core:active{transform:scale(.97)}
 .bot-level{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .18));transition:transform .09s ease-out;will-change:transform;animation:botBob 4.4s ease-in-out infinite}
-/* v16.16 · MASCOTA BRASA FEMENINA (SVG, inspirada en Muse de Meta): pelo
+/* v16.17 · MASCOTA BRASA FEMENINA (SVG, inspirada en Muse de Meta): pelo
    plateado tipo flama con flequillo, pestañas, cejas, mejillas sonrosadas,
    moño y clip de estrella, núcleo cálido de brasa y halo ámbar. La cara se
    anima igual que antes (mirada, parpadeo, boca al hablar) sobre el SVG. */
@@ -64,10 +67,23 @@ button,input,select,textarea{font-family:inherit}
 .bot-mouthSmile,.bot-mouthFlat,.bot-mouthFrown{fill:none;stroke:#f2f2f2;stroke-width:3.6;stroke-linecap:round;transition:opacity .2s ease}
 .bot-mouthFlat,.bot-mouthFrown,.bot-mouthOpen{opacity:0}
 .bot-mouthOpen{fill:#ffffff;transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 calc(5px + var(--lvl,0) * 8px) rgba(255,255,255,.85));transition:opacity .18s ease}
-.bot-arm{fill:none;stroke:#e8e8e8;stroke-width:6;stroke-linecap:round;transform-box:fill-box;transition:transform .35s ease}
+.bot-arm{fill:none;stroke:#e8e8e8;stroke-width:6;stroke-linecap:round;transform-box:fill-box}
 .bot-armL{transform-origin:100% 6%}
 .bot-armR{transform-origin:0% 6%}
-/* v16.16 · MASCOTA BRASA (inspirada en Muse de Meta): cuerpo de gota de brasa
+/* v16.17 · GESTOS FACIALES estilo ARI (PAL Robotics): mirada viva que sigue
+   con las pupilas, parpadeo, inclinación de cara, asentidos al hablar, cejas
+   expresivas y sacudida de cara en error. El cuerpo de Viernes es propio
+   (brasa femenina v16.17); de ARI solo se adopta el lenguaje facial. */
+.bot-faceBob{transform-box:fill-box;transform-origin:50% 85%;animation:botFaceIdle 4.4s ease-in-out infinite}
+.bot-pupil{animation:botPupilWander 7s ease-in-out infinite}
+body[data-state="thinking"] .bot-faceBob{animation-duration:7s}
+body[data-state="speaking"] .bot-faceBob{animation:botNod .55s ease-in-out infinite alternate}
+body[data-state="error"] .bot-face{animation:botGazeError 4.6s ease-in-out infinite,botFaceShake .45s ease-in-out 2}
+@keyframes botFaceIdle{0%,100%{transform:translate(0,0) rotate(-1.2deg)}50%{transform:translate(0,-1.6px) rotate(1.2deg)}}
+@keyframes botNod{from{transform:translateY(0)}to{transform:translateY(calc(var(--lvl,0) * -3px - 1px))}}
+@keyframes botPupilWander{0%,100%{transform:translate(0,0)}22%{transform:translate(1.8px,-1px)}48%{transform:translate(-1.6px,.8px)}74%{transform:translate(.6px,1.6px)}}
+@keyframes botFaceShake{0%,100%{rotate:0deg}25%{rotate:-2.5deg}75%{rotate:2.5deg}}
+/* v16.17 · MASCOTA BRASA (inspirada en Muse de Meta): cuerpo de gota de brasa
    monocromo con mejillas, sombra suave y chispas flotantes. El bob va en
    `translate` (se compone con la escala por voz) y se apaga igual que el resto
    de animaciones con movimiento reducido, ahorro o pestaña oculta. */
@@ -87,14 +103,12 @@ button,input,select,textarea{font-family:inherit}
 body[data-state="listening"] .bot-svg{rotate:-1.2deg}
 body[data-state="thinking"] .bot-svg{rotate:2.4deg}
 body[data-state="speaking"] .bot-svg{rotate:0deg;scale:1.02}
-body[data-state="speaking"] .bot-armL{transform:rotate(-18deg)}
-body[data-state="speaking"] .bot-armR{transform:rotate(18deg)}
 body[data-state="speaking"] .bot-halo{animation-duration:1.5s}
 body[data-state="error"] .bot-svg{scale:1 .955;filter:brightness(.8) saturate(.55)}
 @keyframes botBob{0%,100%{translate:0 0}50%{translate:0 -2.4%}}
 @keyframes botSpark{0%{transform:translateY(6px) scale(.8);opacity:0}25%{opacity:.95}60%{opacity:.7}100%{transform:translateY(-22px) scale(1.08);opacity:0}}
 body[data-state="listening"] .bot-face{animation:botGazeAtento 3.6s ease-in-out infinite}
-body[data-state="listening"] .bot-pupil{transform:scale(1.12)}
+body[data-state="listening"] .bot-pupil{animation-duration:3.2s}
 body[data-state="thinking"] .bot-face{animation:botGazePiensa 2.8s ease-in-out infinite}
 body[data-state="thinking"] .bot-eyeG{animation-duration:4.4s}
 body[data-state="thinking"] .bot-brows{transform:translateY(-2.5px)}
@@ -110,7 +124,8 @@ body[data-state="error"] .bot-brows{transform:translateY(1.6px)}
 body[data-state="error"] .bot-mouthSmile{opacity:0}
 body[data-state="error"] .bot-mouthFrown{opacity:1}
 @keyframes botBlink{
-  0%,88%,100%{transform:scaleY(1)}
+  0%,40%,64%,88%,100%{transform:scaleY(1)}
+  43%,47%{transform:scaleY(.1)}
   91%,95%{transform:scaleY(.08)}
 }
 @keyframes botGaze{
@@ -440,7 +455,7 @@ body:not([data-state="error"]) .status-main{position:absolute;left:50%;top:0;wid
 .live-btn,.chip,.btn,.mini-btn,.xbtn,.side-btn,.install-chip{transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #ffffff;outline-offset:3px}
 @media (prefers-reduced-motion: reduce){
-  .bot-face,.bot-eyeG,.bot-mouthOpen,.bot-halo,.bot-clip,.bot-level,.bot-spark,.mic-btn.active,.install-chip{animation:none !important}
+  .bot-face,.bot-faceBob,.bot-pupil,.bot-eyeG,.bot-mouthOpen,.bot-halo,.bot-clip,.bot-headG,.bot-arm,.bot-level,.bot-spark,.mic-btn.active,.install-chip{animation:none !important}
   .reactor-core,.bot-level,.bot-svg,.bot-eyeG,.bot-pupil,.bot-mouthOpen,.bot-brows,.bot-arm,.status-main,.modal .card,.tab,.live-btn,.chip,.btn{transition:none !important}
   .modal .card{transform:none !important}
   .bot-level{transform:none !important}
@@ -450,11 +465,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
    de fondo y el campo de estrellas; al ocultar la pestaña se pausan las
    animaciones que quedan para no gastar batería en segundo plano. */
 html.perf-bajo #starfield{display:none}
-html.perf-bajo .bot-face,html.perf-bajo .bot-eyeG,html.perf-bajo .bot-mouthOpen,html.perf-bajo .bot-halo,html.perf-bajo .bot-clip,html.perf-bajo .bot-level,html.perf-bajo .bot-spark,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
+html.perf-bajo .bot-face,html.perf-bajo .bot-faceBob,html.perf-bajo .bot-pupil,html.perf-bajo .bot-eyeG,html.perf-bajo .bot-mouthOpen,html.perf-bajo .bot-halo,html.perf-bajo .bot-clip,html.perf-bajo .bot-headG,html.perf-bajo .bot-arm,html.perf-bajo .bot-level,html.perf-bajo .bot-spark,html.perf-bajo .mic-btn.active,html.perf-bajo .install-chip,html.perf-bajo #arrivalChip[data-tone="load"]{animation:none !important}
 html.perf-bajo *,html.perf-bajo *::before,html.perf-bajo *::after{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 html.perf-bajo .reactor-core,html.perf-bajo .bot-level,html.perf-bajo .bot-svg,html.perf-bajo .bot-eyeG,html.perf-bajo .bot-pupil,html.perf-bajo .bot-mouthOpen,html.perf-bajo .bot-brows,html.perf-bajo .bot-arm{transition:none !important}
 html.perf-bajo .bot-level{transform:none !important}
-body.app-oculta .bot-face,body.app-oculta .bot-eyeG,body.app-oculta .bot-mouthOpen,body.app-oculta .bot-halo,body.app-oculta .bot-clip,body.app-oculta .bot-level,body.app-oculta .bot-spark,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
+body.app-oculta .bot-face,body.app-oculta .bot-faceBob,body.app-oculta .bot-pupil,body.app-oculta .bot-eyeG,body.app-oculta .bot-mouthOpen,body.app-oculta .bot-halo,body.app-oculta .bot-clip,body.app-oculta .bot-headG,body.app-oculta .bot-arm,body.app-oculta .bot-level,body.app-oculta .bot-spark,body.app-oculta .mic-btn.active,body.app-oculta .install-chip,body.app-oculta #arrivalChip[data-tone="load"]{animation-play-state:paused !important}
 body.app-oculta #starfield{visibility:hidden}
 </style>
 </head>
@@ -494,16 +509,25 @@ body.app-oculta #starfield{visibility:hidden}
           </radialGradient>
         </defs>
         <ellipse class="bot-halo" cx="100" cy="110" rx="104" ry="108" fill="url(#botHaloG)"/>
-        <path class="bot-hair" fill="url(#botHairG)" d="M100 6 C114 20 120 32 117 46 C132 28 152 32 158 52 C176 50 188 70 178 88 C194 98 194 122 180 134 C190 150 182 172 164 178 C168 190 160 200 148 200 C142 186 134 176 124 172 C112 180 88 180 76 172 C66 176 58 186 52 200 C40 200 32 190 36 178 C18 172 10 150 20 134 C6 122 6 98 22 88 C12 70 24 50 42 52 C48 30 68 26 83 42 C81 30 88 16 100 6 Z"/>
+        <g class="bot-headG">
+          <path class="bot-hair" fill="url(#botHairG)" d="M100 6 C112 18 118 30 116 44 C128 26 148 28 156 46 C172 44 184 64 174 84 C190 96 192 120 178 134 C188 152 178 178 158 186 C166 196 158 208 146 206 C140 192 132 182 122 176 C112 182 88 182 78 176 C68 182 60 192 54 206 C42 208 34 196 42 186 C22 178 12 152 22 134 C8 120 8 96 24 84 C14 66 26 48 44 50 C50 28 70 24 84 42 C82 30 88 16 100 6 Z"/>
+          <path fill="url(#botHairG)" d="M48 78 C52 50 74 34 100 34 C126 34 148 50 152 78 C136 62 116 68 100 58 C84 68 64 62 48 78 Z"/>
+          <path class="bot-hairShine" d="M46 54 Q38 80 44 106"/>
+          <g class="bot-bow" transform="translate(138 30) rotate(16)">
+            <ellipse cx="-11" cy="0" rx="12" ry="7.5" transform="rotate(-26 -11 0)" fill="#f4f4f4"/>
+            <ellipse cx="11" cy="0" rx="12" ry="7.5" transform="rotate(26 11 0)" fill="#f4f4f4"/>
+            <circle cx="0" cy="0" r="5" fill="#ffb35c"/>
+          </g>
+          <path class="bot-clip" transform="translate(50 52) rotate(-12)" fill="#ffb35c" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z"/>
+        </g>
         <path class="bot-bodyPath" fill="url(#botBodyG)" d="M100 40 C128 40 148 62 150 96 C152 132 140 166 112 178 C104 181 96 181 88 178 C60 166 48 132 50 96 C52 62 72 40 100 40 Z"/>
-        <path fill="url(#botHairG)" d="M48 78 C52 50 74 34 100 34 C126 34 148 50 152 78 C136 62 116 68 100 58 C84 68 64 62 48 78 Z"/>
-        <path class="bot-hairShine" d="M46 54 Q38 80 44 106"/>
         <ellipse cx="100" cy="164" rx="42" ry="27" fill="url(#botCoreG)"/>
         <circle class="bot-earring" cx="48" cy="126" r="3" fill="#ffb35c"/>
         <circle class="bot-earring" cx="152" cy="126" r="3" fill="#ffb35c"/>
         <g class="bot-arm bot-armL"><path d="M52 140 Q28 146 24 164"/></g>
         <g class="bot-arm bot-armR"><path d="M148 140 Q172 146 176 164"/></g>
         <g class="bot-face">
+          <g class="bot-faceBob">
           <ellipse class="bot-blush" cx="57" cy="120" rx="11" ry="6" fill="url(#botBlushG)"/>
           <ellipse class="bot-blush" cx="143" cy="120" rx="11" ry="6" fill="url(#botBlushG)"/>
           <g class="bot-brows">
@@ -528,13 +552,8 @@ body.app-oculta #starfield{visibility:hidden}
           <path class="bot-mouthFlat" d="M90 134.5 L110 134.5"/>
           <path class="bot-mouthFrown" d="M90 140 Q100 131 110 140"/>
           <ellipse class="bot-mouthOpen" cx="100" cy="135" rx="9.5" ry="7.5"/>
+          </g>
         </g>
-        <g class="bot-bow" transform="translate(138 30) rotate(16)">
-          <ellipse cx="-11" cy="0" rx="12" ry="7.5" transform="rotate(-26 -11 0)" fill="#f4f4f4"/>
-          <ellipse cx="11" cy="0" rx="12" ry="7.5" transform="rotate(26 11 0)" fill="#f4f4f4"/>
-          <circle cx="0" cy="0" r="5" fill="#ffb35c"/>
-        </g>
-        <path class="bot-clip" transform="translate(50 52) rotate(-12)" fill="#ffb35c" d="M0 -9 L2.2 -2.2 L9 0 L2.2 2.2 L0 9 L-2.2 2.2 L-9 0 L-2.2 -2.2 Z"/>
       </svg>
       <div class="bot-sparks" aria-hidden="true"><span class="bot-spark"></span><span class="bot-spark"></span><span class="bot-spark"></span><span class="bot-spark"></span><span class="bot-spark"></span><span class="bot-spark"></span></div>
     </div>
@@ -1214,7 +1233,7 @@ var DEFAULT_CFG = {
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
-// v16.16: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
+// v16.17: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
 // la puerta se cerraba y la siguiente pregunta sin «Viernes» se ignoraba). Solo
 // se respeta un «cerrado» si el usuario lo eligió a propósito en Ajustes.
 if(!cfg.segUserSet) cfg.seguimientoLive = true;
@@ -1849,7 +1868,7 @@ function speak(texto, voz){
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
-    // v16.16: cada frase suena en cuanto llega su audio (las descargas van en
+    // v16.17: cada frase suena en cuanto llega su audio (las descargas van en
     // paralelo); antes se esperaba a que llegaran todas para oír la primera.
     var promesas = partes.map(function(parte){ return fetchEdge(parte, voz); });
     var tocado = false;
@@ -3560,7 +3579,7 @@ function vozCercaDeMi(){
   var suelo = Math.max(0.02, vad.noise || 0.02);
   var pico = vad.utt.peak || 0;
   var margen = pico - suelo;
-  return pico >= 0.05 && margen >= 0.025; // v16.16: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
+  return pico >= 0.05 && margen >= 0.025; // v16.17: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
 }
 /* ¿La voz coincide con la huella grabada? true/false, o null si aún no hay
    muestras suficientes para decidir. Si no hay huella, no filtramos. */
@@ -3971,7 +3990,7 @@ function pintarHora(hm){
     }
     clockHMBox = box;
   }
-  // v16.16: solo escribo las celdas cuyo dígito cambió.
+  // v16.17: solo escribo las celdas cuyo dígito cambió.
   for(var j = 0; j < 5; j++){
     if(j === 2) continue;
     var ch = hm.charAt(j) || "";
@@ -4104,7 +4123,7 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
-/* v16.16 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+/* v16.17 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
    tienen topes estrictos para responder dentro del puente de Gemini Live y no
    encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
@@ -4178,7 +4197,7 @@ function getCoords(force){
         at: Date.now()
       });
       if(!loc || loc.lat == null || movido){
-        // v16.16: si cambiamos de zona, el nombre anterior ya no sirve.
+        // v16.17: si cambiamos de zona, el nombre anterior ya no sirve.
         delete nuevo.place;
         delete nuevo.placeAt;
       }
@@ -4292,7 +4311,7 @@ function withLoc(force, opts){
   }
   var tIp = null;
   if(opts.usarUltima){
-    // v16.16: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    // v16.17: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
     tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
   }
   function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
@@ -4508,7 +4527,7 @@ function nearbyPlaces(lat, lon, selector, max, term){
         return j;
       });
   }
-  // v16.16: los espejos se consultan a la vez y gana el primero que responde;
+  // v16.17: los espejos se consultan a la vez y gana el primero que responde;
   // antes se probaban en serie y podían sumar casi un minuto de espera.
   function carrera(){
     return new Promise(function(resolve, reject){
@@ -4596,7 +4615,7 @@ function whereAmI(){
   });
 }
 
-/* v16.16 · Base rápida para el clima en frío: geolocalización y reserva por IP
+/* v16.17 · Base rápida para el clima en frío: geolocalización y reserva por IP
    salen a la vez; si la geolocalización no contesta en el plazo, se responde con
    la IP (o la ubicación guardada) y la geolocalización sigue en segundo plano
    para guardar las coordenadas cuando llegue. Antes se esperaba a que Windows
@@ -4636,7 +4655,7 @@ function weatherNow(){
   var ahora = Date.now();
   var base;
   if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
-    /* v16.16: con una ubicación guardada reciente respondemos al instante;
+    /* v16.17: con una ubicación guardada reciente respondemos al instante;
        si tiene más de 5 min, se refresca en segundo plano para la próxima. */
     var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
     base = Promise.resolve({
@@ -4701,7 +4720,7 @@ function nearbyNow(n){
   setState("thinking", "Buscando cerca de ti…");
   return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    // v16.16: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    // v16.17: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
     return Promise.all([
       nearbyPlaces(l.lat, l.lon, sel, max, term),
       lugarParalelo(l)
@@ -6900,7 +6919,7 @@ function updateTimerChip(){
     return;
   }
   timerChipPrev = firma;
-  // v16.16: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  // v16.17: reutilizo los nodos del chip; solo actualizo el texto que cambió.
   if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
     el.textContent = "";
     var b = document.createElement("b");
@@ -8639,7 +8658,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.16",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.17",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8852,7 +8871,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.16 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.17 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9235,7 +9254,7 @@ function pickEffort(texto){
   var mate = /\b\d+\s*[\+\-\*\/x]\s*\d+\b|\bpor ciento\b|\bpromedio\b|\binteres(es)?\b|\bdescuento\b/.test(n);
   if(!analitico && !mate && !opinion && largo <= 180) return (necesitaWeb(texto) || /\b(que|cual|cuando|donde|como|quien|cuanto)\b/.test(n)) ? "medium" : "low";
   var profundo = largo > 340 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza)\b/.test(n);
-  return "high"; // v16.16: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
+  return "high"; // v16.17: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
 }
 
 /* Groq acepta low | medium | high. «extremo» usa el máximo real (high)
@@ -9420,7 +9439,7 @@ function askBrainClassic(texto){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 40000);
-    // v16.16: si este turno nació dentro del puente de Gemini Live y el puente
+    // v16.17: si este turno nació dentro del puente de Gemini Live y el puente
     // ya venció o se canceló, la respuesta tardía no debe sonar en voz alta.
     var enPuente = !!(puenteVoz && puenteVoz.active);
     function decirSeguro(t){
@@ -9497,7 +9516,7 @@ function onUtterance(texto){
   if(t.length < 2) return false;
   log("Oído: " + t);
   if(estaOcupada()){
-    // v16.16: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
+    // v16.17: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
     // streaming activo) durante más de 20 s, es un cuelgue falso: recupero el
     // estado y atiendo la frase en vez de ignorarla en silencio.
     var atascada = document.body.getAttribute("data-state") === "thinking" && !speaking && !brainCtrl &&
@@ -9715,7 +9734,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.16 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.17 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -10239,7 +10258,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.16",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.17",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10450,7 +10469,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.16", at:ahora,
+      version:"16.17", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -10728,7 +10747,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.16 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.17 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10798,7 +10817,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.16 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.17 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -12900,7 +12919,7 @@ function puenteCerrar(texto){
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
-  // v16.16: invalida promesas pendientes del turno para que no respondan tarde.
+  // v16.17: invalida promesas pendientes del turno para que no respondan tarde.
   turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -12976,7 +12995,7 @@ function puenteSilencioso(peticion){
     puenteVoz.cerrar = acabar;
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
-      // v16.16: el turno vence; cualquier respuesta tardía se descarta.
+      // v16.17: el turno vence; cualquier respuesta tardía se descarta.
       turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -14777,7 +14796,7 @@ function init(){
   renderDataCounts();
   tickTimers();
   tickClock();
-  // v16.16: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  // v16.17: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
   setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
@@ -14811,7 +14830,7 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   orbNivelAsegurar();
-  log("VIERNES v16.16 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.17 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

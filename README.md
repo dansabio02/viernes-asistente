@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.16>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.17>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.17
+
+- 🎭 **Gestos faciales estilo ARI, cuerpo propio**: se estudió a ARI, el robot social de PAL Robotics del piloto de SoledadES, y se adoptaron solo sus **gestos de cara** — el cuerpo de Viernes no se copia ni se duplica: sigue siendo la brasa femenina de la v16.16 (sin antena robótica y con los brazos quietos, como antes).
+- 👀 **Mirada viva**: las pupilas recorren los ojos con suavidad y más rápido al escuchar, la cara se inclina en reposo como quien presta atención, parpadea dos veces de vez en cuando y **asiente al ritmo de la voz** al hablar.
+- 😟 **Expresiones por estado**: cejas levantadas y boca recta al pensar, sonrisa en reposo, boca abierta al hablar y gesto triste con **sacudida de cara** en error. Todo se apaga con movimiento reducido, ahorro o pestaña oculta.
+- ✅ **Sin cambios en voz ni en el Worker**: mismos endpoints, mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.16
 
