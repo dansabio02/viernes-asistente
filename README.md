@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.24>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.25>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.25
+
+- 🚀 **Gemini 3.8 Live por defecto** (sustituye a `gemini-live-1`), verificado con sesiones reales contra el Worker de producción: el setup completo de la app es aceptado, la voz Aoede funciona, y el ciclo entero agenda→herramienta→voz se probó de punta a punta («no tiene ninguna cita programada para el día de hoy», con la llamada a `consultar_asistente` en <1 s). Mismo WebSocket, mismos tokens efímeros y mismo puente: no cambia nada más.
+- 🔁 **Selector y fallback automáticos**: en *Ajustes → Interacción* puedes elegir entre **Gemini 3.8 Live** (recomendado) y **Gemini Live 1**; el cambio reconecta al instante. Si el modelo elegido no completa la sesión 3 veces seguidas, Viernes vuelve sola a Live 1 y avisa.
+- 🧪 **Extended Thinking probado y descartado por ahora**: `gemini-3.8-live-extended-thinking` acepta la sesión con `thinkingLevel: HIGH`, pero con nuestro puente no emite la llamada a la herramienta (rellena con voz y se disculpa), así que no se ofrece en el selector hasta que su flujo de herramientas sea fiable.
+- ✅ **Sin cambios en endpoints**: `/live-token` sigue emitiendo tokens igual (el campo `model` informativo pasa a 3.8 Live; requiere redesplegar el Worker para verlo en `/ping`, sin efecto en la conversación).
 
 ## ✨ Lo nuevo en v16.24
 

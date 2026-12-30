@@ -356,7 +356,7 @@ export default {
     if (url.pathname === "/ping" && request.method === "GET") {
       const out = { ok: true, kv: !!kv, pin: !!pinSrv, mem: (env && env.VIERNES_D1) ? "d1" : "kv", stt: true,
         live: !!((env && env.GEMINI_API_KEY) || (request.env && request.env.GEMINI_API_KEY)) };
-      if (out.live) out.liveModel = "gemini-live-1";
+      if (out.live) out.liveModel = "gemini-3.8-live";
       if (url.searchParams.get("web") === "1") {
         out.web = await buscarWeb("precio del dólar hoy en México")
           .then((b2) => ({ disponible: true, fuente: b2.fuente, resultados: b2.items.length, titulo: b2.items[0] && b2.items[0].titulo }))
@@ -467,7 +467,7 @@ export default {
           try { await bitacoraAdd("live", "token falló HTTP " + r.status + ": " + txt.slice(0, 160)); } catch (e) {}
           return jsonLive({ error: "gemini_token", detalle: (j && j.error && j.error.message) || txt.slice(0, 200) || ("HTTP " + r.status) }, 502);
         }
-        return jsonLive({ ok: true, token: j.name, model: "gemini-live-1", expiresAt: cuerpo.expireTime, newSessionExpireTime: cuerpo.newSessionExpireTime }, 200);
+        return jsonLive({ ok: true, token: j.name, model: "gemini-3.8-live", expiresAt: cuerpo.expireTime, newSessionExpireTime: cuerpo.newSessionExpireTime }, 200);
       } catch (e) {
         return jsonLive({ error: "gemini_token", detalle: (e && e.message) || String(e) }, 502);
       }
