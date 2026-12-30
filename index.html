@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.23">
+<meta name="viernes-version" content="16.24">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,6 +29,9 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.24 · CLIMA CON RESPALDO DOBLE: la reserva por IP encadena BigDataCloud e
+   ipwho.is (si el primero está bloqueado o limitado, el clima responde igual), y
+   el reloj asoma también cuando Gemini Live dice la hora sin pasar por la herramienta */
 /* v16.23 · UI INMERSIVA: por defecto solo se ven los ojos y la boca; los controles
    aparecen en cascada con un gesto (puntero, toque o tecla) y se desvanecen solos,
    y el reloj asoma al revelarlo o cuando Viernes dice la hora */
@@ -78,14 +81,14 @@ button,input,select,textarea{font-family:inherit}
 .reactor-core{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
 .reactor-core:active{transform:scale(.97)}
 .reactor-core:focus-visible{outline:2px solid #ffffff;outline-offset:4px;border-radius:50%}
-/* v16.23: halo ambiental tras la cara, según el estado (estático, sin animar). */
+/* v16.24: halo ambiental tras la cara, según el estado (estático, sin animar). */
 .reactor-shell::before{content:"";position:absolute;inset:-22%;z-index:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 42%,transparent 68%);opacity:.55;transition:opacity .6s ease;pointer-events:none}
 body[data-state="listening"] .reactor-shell::before{opacity:.8}
 body[data-state="speaking"] .reactor-shell::before{opacity:1}
 body[data-state="thinking"] .reactor-shell::before{opacity:.45}
 body[data-state="error"] .reactor-shell::before{opacity:.3}
 .bot-level{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .18));transition:transform .09s ease-out;will-change:transform;animation:botBob 4.4s ease-in-out infinite}
-/* v16.23 · SOLO CARA-PANTALLA estilo ARI: sin mascota ni cuerpo; únicamente
+/* v16.24 · SOLO CARA-PANTALLA estilo ARI: sin mascota ni cuerpo; únicamente
    ojos y boca de líneas blancas sobre negro que cambian de gesto por estado
    (arcos felices, ojos abiertos que miran, planos al pensar, tristes en
    error), con mirada, parpadeo doble, inclinación de cara y asentidos. */
@@ -191,7 +194,7 @@ body[data-state="error"] .clock-time{color:#bdbdbd;text-shadow:0 0 12px rgba(255
 .mic-btn.active .on{display:none}
 .mic-btn.active .off{display:block}
 .mic-btn:active{transform:translateX(-50%) scale(.9)}
-/* v16.23 · Revelado mágico: los controles aparecen en cascada con un gesto
+/* v16.24 · Revelado mágico: los controles aparecen en cascada con un gesto
    (puntero/tacto/tecla) y se desvanecen solos; el reloj también asoma cuando
    Viernes dice la hora. Por defecto solo se ven los ojos y la boca. */
 body.ui-show .clock-face,body.reloj-show .clock-face{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .35s ease,transform .35s ease,visibility 0s}
@@ -1019,7 +1022,7 @@ var _saveJsonWarned = false;
 function saveJSON(k, v){
   try{ localStorage.setItem(k, JSON.stringify(v)); }
   catch(e){
-    // v16.23: la cuota llena ya no pierde datos en silencio.
+    // v16.24: la cuota llena ya no pierde datos en silencio.
     if(!_saveJsonWarned){ _saveJsonWarned = true; try{ log("Almacenamiento lleno o bloqueado; los cambios recientes podrían no guardarse"); }catch(e2){} }
   }
 }
@@ -1172,7 +1175,7 @@ var DEFAULT_CFG = {
   addressedOnly: true,
   escuchaDiscreta: true,
   seguimientoLive: true,
-  liveThinking: false, // v16.23: pensamiento profundo en Gemini Live, experimental y apagado por defecto
+  liveThinking: false, // v16.24: pensamiento profundo en Gemini Live, experimental y apagado por defecto
   autoLearn: true,
   performanceMode: "auto",
   autoRepair: true,
@@ -1203,7 +1206,7 @@ var DEFAULT_CFG = {
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
-// v16.23: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
+// v16.24: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
 // la puerta se cerraba y la siguiente pregunta sin «Viernes» se ignoraba). Solo
 // se respeta un «cerrado» si el usuario lo eligió a propósito en Ajustes.
 if(!cfg.segUserSet) cfg.seguimientoLive = true;
@@ -1249,7 +1252,7 @@ var heardTimer = null;
 var _stateStagePrev = "__none__", _stateTextPrev = "__none__";
 function setState(stage, text){
   var st = stage || "idle";
-  // v16.23: sin escrituras DOM repetidas cuando nada cambió.
+  // v16.24: sin escrituras DOM repetidas cuando nada cambió.
   if(st === _stateStagePrev && (!text || text === _stateTextPrev)){
     if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
     return;
@@ -1261,7 +1264,7 @@ function setState(stage, text){
   if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
 }
 
-/* v16.23 · UI inmersiva: por defecto solo se ven los ojos y la boca. Los
+/* v16.24 · UI inmersiva: por defecto solo se ven los ojos y la boca. Los
    controles aparecen con un gesto (mover el puntero, tocar, cualquier tecla)
    y se desvanecen solos; el reloj asoma al revelarlo o cuando Viernes dice
    la hora. El chip del temporizador y el de llegada quedan visibles solo
@@ -1878,7 +1881,7 @@ function speak(texto, voz){
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
-    // v16.23: cada frase suena en cuanto llega su audio (las descargas van en
+    // v16.24: cada frase suena en cuanto llega su audio (las descargas van en
     // paralelo); antes se esperaba a que llegaran todas para oír la primera.
     var promesas = partes.map(function(parte){ return fetchEdge(parte, voz); });
     var tocado = false;
@@ -3589,7 +3592,7 @@ function vozCercaDeMi(){
   var suelo = Math.max(0.02, vad.noise || 0.02);
   var pico = vad.utt.peak || 0;
   var margen = pico - suelo;
-  return pico >= 0.05 && margen >= 0.025; // v16.23: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
+  return pico >= 0.05 && margen >= 0.025; // v16.24: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
 }
 /* ¿La voz coincide con la huella grabada? true/false, o null si aún no hay
    muestras suficientes para decidir. Si no hay huella, no filtramos. */
@@ -4000,7 +4003,7 @@ function pintarHora(hm){
     }
     clockHMBox = box;
   }
-  // v16.23: solo escribo las celdas cuyo dígito cambió.
+  // v16.24: solo escribo las celdas cuyo dígito cambió.
   for(var j = 0; j < 5; j++){
     if(j === 2) continue;
     var ch = hm.charAt(j) || "";
@@ -4082,7 +4085,7 @@ function parseWhen(n){
     return null;
   }
   if(/tarde|noche|pm/.test(marc) && hh < 12) hh += 12;
-  if(/manana|madrugada|noche|am/.test(marc) && hh === 12) hh = 0; // v16.23: «12 de la noche» es medianoche, no mediodía
+  if(/manana|madrugada|noche|am/.test(marc) && hh === 12) hh = 0; // v16.24: «12 de la noche» es medianoche, no mediodía
   if(hh > 23) hh = hh % 24;
   if(mm > 59) mm = 0;
   var d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()+dia, hh, mm, 0, 0);
@@ -4134,7 +4137,7 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
-/* v16.23 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+/* v16.24 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
    tienen topes estrictos para responder dentro del puente de Gemini Live y no
    encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
@@ -4208,7 +4211,7 @@ function getCoords(force){
         at: Date.now()
       });
       if(!loc || loc.lat == null || movido){
-        // v16.23: si cambiamos de zona, el nombre anterior ya no sirve.
+        // v16.24: si cambiamos de zona, el nombre anterior ya no sirve.
         delete nuevo.place;
         delete nuevo.placeAt;
       }
@@ -4286,14 +4289,26 @@ function reverseGeo(lat, lon){
 function ipLocate(){
   if(ipCache && Date.now() - ipCache.at < 10 * 60000) return Promise.resolve(ipCache.data);
   if(ipPending) return ipPending;
+  // v16.24: cadena de dos proveedores. Si BigDataCloud está bloqueado o llega
+  // a su límite desde la red del usuario, ipwho.is sostiene la reserva por IP
+  // en vez de dejar el clima sin ubicación aproximada.
+  ipPending = ipBigDataCloud().catch(function(){ return ipWhoIs(); }).then(function(data){
+    ipCache = { at: Date.now(), data: data };
+    ipPending = null;
+    return data;
+  }, function(e){ ipPending = null; throw e; });
+  return ipPending;
+}
+
+function ipBigDataCloud(){
   var u = "https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=es";
-  ipPending = fetchT(u, LOC_IP_MS).then(function(r){ return r.json(); }).then(function(j){
+  return fetchT(u, LOC_IP_MS).then(function(r){ return r.json(); }).then(function(j){
     if(!j || typeof j.latitude !== "number" || typeof j.longitude !== "number" ||
        !isFinite(j.latitude) || !isFinite(j.longitude)) throw new Error("sin-ip");
     var adm = (j.localityInfo && j.localityInfo.administrative) || [];
     var ciudad = j.city || j.locality || j.village || "";
     if(!ciudad && adm.length) ciudad = (adm[adm.length - 1] && adm[adm.length - 1].name) || "";
-    var data = {
+    return {
       lat: j.latitude,
       lon: j.longitude,
       acc: 0,
@@ -4306,10 +4321,28 @@ function ipLocate(){
         address: [j.locality || "", j.principalSubdivision || "", j.countryName || ""].filter(Boolean).join(", ")
       }
     };
-    ipCache = { at: Date.now(), data: data };
-    return data;
-  }).then(function(d){ ipPending = null; return d; }, function(e){ ipPending = null; throw e; });
-  return ipPending;
+  });
+}
+
+function ipWhoIs(){
+  return fetchT("https://ipwho.is/?lang=es", LOC_IP_MS).then(function(r){ return r.json(); }).then(function(j){
+    if(!j || j.success === false || typeof j.latitude !== "number" || typeof j.longitude !== "number" ||
+       !isFinite(j.latitude) || !isFinite(j.longitude)) throw new Error("sin-ip2");
+    var ciudad = j.city || "";
+    return {
+      lat: j.latitude,
+      lon: j.longitude,
+      acc: 0,
+      place: {
+        city: ciudad,
+        locality: ciudad,
+        region: j.region || "",
+        country: j.country || "",
+        postcode: "",
+        address: [ciudad, j.region || "", j.country || ""].filter(Boolean).join(", ")
+      }
+    };
+  });
 }
 
 function withLoc(force, opts){
@@ -4322,7 +4355,7 @@ function withLoc(force, opts){
   }
   var tIp = null;
   if(opts.usarUltima){
-    // v16.23: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    // v16.24: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
     tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
   }
   function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
@@ -4538,7 +4571,7 @@ function nearbyPlaces(lat, lon, selector, max, term){
         return j;
       });
   }
-  // v16.23: los espejos se consultan a la vez y gana el primero que responde;
+  // v16.24: los espejos se consultan a la vez y gana el primero que responde;
   // antes se probaban en serie y podían sumar casi un minuto de espera.
   function carrera(){
     return new Promise(function(resolve, reject){
@@ -4626,7 +4659,7 @@ function whereAmI(){
   });
 }
 
-/* v16.23 · Base rápida para el clima en frío: geolocalización y reserva por IP
+/* v16.24 · Base rápida para el clima en frío: geolocalización y reserva por IP
    salen a la vez; si la geolocalización no contesta en el plazo, se responde con
    la IP (o la ubicación guardada) y la geolocalización sigue en segundo plano
    para guardar las coordenadas cuando llegue. Antes se esperaba a que Windows
@@ -4666,7 +4699,7 @@ function weatherNow(){
   var ahora = Date.now();
   var base;
   if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
-    /* v16.23: con una ubicación guardada reciente respondemos al instante;
+    /* v16.24: con una ubicación guardada reciente respondemos al instante;
        si tiene más de 5 min, se refresca en segundo plano para la próxima. */
     var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
     base = Promise.resolve({
@@ -4731,7 +4764,7 @@ function nearbyNow(n){
   setState("thinking", "Buscando cerca de ti…");
   return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    // v16.23: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    // v16.24: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
     return Promise.all([
       nearbyPlaces(l.lat, l.lon, sel, max, term),
       lugarParalelo(l)
@@ -5404,14 +5437,14 @@ function editarPerfilDato(id){
   f.entry.text = nuevo.slice(0,220);
   f.entry.key = perfilClave(nuevo);
   f.entry.t = Date.now();
-  savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
   toast("Perfil actualizado.", "ok");
 }
 function borrarPerfilDato(id){
   var f = buscarPerfilDato(id);
   if(!f) return;
   perfil[f.cat].splice(f.index, 1);
-  savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
   toast("Dato borrado del perfil.", "ok");
 }
 function borrarPerfilSilencioso(){
@@ -5423,7 +5456,7 @@ function borrarPerfil(){
   if(!total) return "Tu perfil ya está vacío.";
   return pedirConfirmacion("¿Borrar los " + total + " datos de tu perfil profundo?", function(){
     borrarPerfilSilencioso();
-    savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+    savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
     return "Lista, borré todo lo que había aprendido de ti.";
   });
 }
@@ -5437,7 +5470,7 @@ function olvidarDelPerfil(query){
       return !words.every(function(w){ return b.indexOf(w) >= 0; });
     });
   });
-  savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
   return antes - perfilCount();
 }
 
@@ -5474,7 +5507,7 @@ function showPerfilCard(){
       }},
       { label:"Borrar perfil", alt:true, onClick:function(){
         if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
-        borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+        borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
         hideToolCard(); toast("Perfil borrado.", "ok", 3000);
       } }
     ]
@@ -5657,7 +5690,7 @@ function aprenderDeTexto(texto){
     });
   });
   if(added){
-    savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+    savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
     log("Perfil: " + added + " dato(s) nuevos");
   }
   programarConsolidacion();
@@ -5712,7 +5745,7 @@ function consolidarPerfil(manual){
       if(r && !r.dup) added++;
     });
     if(added){
-      savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+      savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
       log("Perfil: consolidación +" + added + " dato(s)");
     }
     if(manual && !added) log("Perfil: consolidación sin datos nuevos");
@@ -6509,7 +6542,7 @@ function agendaContexto(){
   }).join("\n").slice(0, 900);
 }
 function vidaContexto(){
-  // v16.23: sin repetir lo que agendaContexto() y tasksContext() ya incluyen.
+  // v16.24: sin repetir lo que agendaContexto() y tasksContext() ya incluyen.
   var partes = [];
   var cumples = cumplesProximos(30);
   if(cumples.length) partes.push("Cumpleaños próximos: " + cumples.slice(0,5).map(function(c){ return c.name + " en " + c.days + " días (" + cumpleTexto(c.birthday) + ")"; }).join("; ") + ".");
@@ -6775,7 +6808,7 @@ function releaseWakeLock(){
   if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
 }
 function updateLiveBar(){
-  // v16.23: si nada visible cambió, no reescribo el DOM (se llama muy seguido).
+  // v16.24: si nada visible cambió, no reescribo el DOM (se llama muy seguido).
   var firmaBar = [onHold ? 1 : 0, trMode ? trMode.target : "", can("camera") ? 1 : 0, can("screen") ? 1 : 0,
     (typeof arrival !== "undefined" && arrival && arrival.active) ? 1 : 0,
     (typeof arrival !== "undefined" && arrival && arrival.starting) ? 1 : 0,
@@ -6934,7 +6967,7 @@ function updateTimerChip(){
     return;
   }
   timerChipPrev = firma;
-  // v16.23: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  // v16.24: reutilizo los nodos del chip; solo actualizo el texto que cambió.
   if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
     el.textContent = "";
     var b = document.createElement("b");
@@ -6976,7 +7009,7 @@ function fireTimer(t){
     }
   }catch(e){}
   var texto = "Temporizador terminado" + (t.label && t.label !== "Temporizador" ? ": " + t.label : "") + ".";
-  // v16.23: si hay un puente de voz en curso, el aviso no secuestra su respuesta.
+  // v16.24: si hay un puente de voz en curso, el aviso no secuestra su respuesta.
   if(puenteVoz && puenteVoz.active){ log("Temporizador terminado durante una consulta de voz; aviso solo en pantalla"); }
   else if(typeof decir === "function") decir(texto); else speak(texto);
 }
@@ -7604,7 +7637,7 @@ function datosComando(t, n){
       lastUndo = { type:"facts-all", items:facts.slice() };
       facts = [];
       if(typeof borrarPerfilSilencioso === "function") borrarPerfilSilencioso();
-      saveFacts(); savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+      saveFacts(); savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
       return "Lista, olvidé todos tus datos personales.";
     });
   }
@@ -8675,7 +8708,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.23",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.24",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8888,7 +8921,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.23 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.24 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9117,7 +9150,7 @@ function wireTools(){
   if($("btnClearProfile")) $("btnClearProfile").addEventListener("click", function(){
     if(!perfilCount()){ toast("Tu perfil ya está vacío.", "warn"); return; }
     if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
-    borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
+    borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.24: renderDataCounts ya redibuja el perfil (sin doble render)
     toast("Perfil borrado.", "ok");
   });
   if($("btnSeeProfile2")) $("btnSeeProfile2").addEventListener("click", function(){ cerrarConfig(); showPerfilCard(); });
@@ -9271,7 +9304,7 @@ function pickEffort(texto){
   var mate = /\b\d+\s*[\+\-\*\/x]\s*\d+\b|\bpor ciento\b|\bpromedio\b|\binteres(es)?\b|\bdescuento\b/.test(n);
   if(!analitico && !mate && !opinion && largo <= 180) return (necesitaWeb(texto) || /\b(que|cual|cuando|donde|como|quien|cuanto)\b/.test(n)) ? "medium" : "low";
   var profundo = largo > 340 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza)\b/.test(n);
-  return "high"; // v16.23: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
+  return "high"; // v16.24: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
 }
 
 /* Groq acepta low | medium | high. «extremo» usa el máximo real (high)
@@ -9456,7 +9489,7 @@ function askBrainClassic(texto){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 40000);
-    // v16.23: si este turno nació dentro del puente de Gemini Live y el puente
+    // v16.24: si este turno nació dentro del puente de Gemini Live y el puente
     // ya venció o se canceló, la respuesta tardía no debe sonar en voz alta.
     var enPuente = !!(puenteVoz && puenteVoz.active);
     function decirSeguro(t){
@@ -9533,7 +9566,7 @@ function onUtterance(texto){
   if(t.length < 2) return false;
   log("Oído: " + t);
   if(estaOcupada()){
-    // v16.23: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
+    // v16.24: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
     // streaming activo) durante más de 20 s, es un cuelgue falso: recupero el
     // estado y atiendo la frase en vez de ignorarla en silencio.
     var atascada = document.body.getAttribute("data-state") === "thinking" && !speaking && !brainCtrl &&
@@ -9751,7 +9784,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.23 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.24 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -9902,11 +9935,11 @@ function wire(){
     }
     if(speaking){ stopSpeaking(); toast("Voz detenida.", "warn", 1800); }
   });
-  // v16.23: el orbe también se puede activar con Enter/Espacio por teclado.
+  // v16.24: el orbe también se puede activar con Enter/Espacio por teclado.
   $("orbStage").addEventListener("keydown", function(e){
     if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("orbStage").click(); }
   });
-  // v16.23: pensamiento profundo experimental en Gemini Live (apagado por defecto).
+  // v16.24: pensamiento profundo experimental en Gemini Live (apagado por defecto).
   if($("setLiveThinking")) $("setLiveThinking").addEventListener("change", function(){
     cfg.liveThinking = !!this.checked;
     gLiveThinkingFallos = 0;
@@ -10295,7 +10328,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.23",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.24",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10506,7 +10539,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.23", at:ahora,
+      version:"16.24", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -10784,7 +10817,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.23 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.24 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10854,7 +10887,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.23 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.24 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -12825,7 +12858,7 @@ function gLiveSystemPrompt(){
 }
 
 /* ── Configuración de la sesión (setup) ──────────────────────────────── */
-/* v16.23 · Red de seguridad del pensamiento profundo: si el servidor rechaza
+/* v16.24 · Red de seguridad del pensamiento profundo: si el servidor rechaza
    la configuración con thinking 3 veces seguidas, se apaga solo (y se avisa);
    un setupComplete correcto resetea el contador. */
 var gLiveThinkingFallos = 0;
@@ -12976,7 +13009,7 @@ function puenteCerrar(texto){
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
-  // v16.23: invalida promesas pendientes del turno para que no respondan tarde.
+  // v16.24: invalida promesas pendientes del turno para que no respondan tarde.
   turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -13052,7 +13085,7 @@ function puenteSilencioso(peticion){
     puenteVoz.cerrar = acabar;
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
-      // v16.23: el turno vence; cualquier respuesta tardía se descarta.
+      // v16.24: el turno vence; cualquier respuesta tardía se descarta.
       turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -14346,6 +14379,7 @@ function gLiveRecibir(gen, txt){
     gLive.salidaTexto = (gLive.salidaTexto || "") + sc.outputTranscription.text;
     gLive.ultimaSalida = String(gLive.salidaTexto).trim().slice(-1200);
     gLive.ultimaSalidaAt = Date.now();
+    siEsHora(gLive.salidaTexto); // v16.24: si Gemini Live dice la hora sin herramienta, el reloj asoma igual
     setCaption(gLive.salidaTexto.slice(-360));
   }
   if(sc.inputTranscription && sc.inputTranscription.text){
@@ -14856,7 +14890,7 @@ function init(){
   renderDataCounts();
   tickTimers();
   tickClock();
-  // v16.23: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  // v16.24: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
   setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
@@ -14889,9 +14923,9 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
-  mostrarUI(5000); // v16.23: se enseñan los controles una vez; luego manda la cara
+  mostrarUI(5000); // v16.24: se enseñan los controles una vez; luego manda la cara
   orbNivelAsegurar();
-  log("VIERNES v16.23 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.24 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 

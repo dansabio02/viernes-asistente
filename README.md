@@ -2,9 +2,15 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.23>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.24>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.24
+
+- 🌦 **El clima ya no depende de un solo proveedor de IP**: la reserva por red ahora encadena **BigDataCloud → ipwho.is**. Si el primero está bloqueado o llega a su límite desde tu red —y la geolocalización no contesta—, el segundo sostiene la ubicación aproximada y el clima responde igual (probado simulando el bloqueo del primero: respuesta en ~60 ms). Si ambos fallan, el error llega al instante, sin esperas.
+- 🕐 **El reloj asoma con la hora de Gemini Live**: cuando Live responde la hora directamente (sin pasar por la herramienta), su transcripción también enciende el reloj unos segundos, igual que ya hacía la voz clásica. La hora en sí se sigue dictando/pidiendo al instante por la vía local.
+- ✅ **Sin cambios en endpoints ni en el Worker**: mismos `/live-token`, `/ping`, `/stt`, `/tts-edge` y el mismo `proxy-worker.js` de la v16.20 (sigue pendiente tu redespliegue en Cloudflare para aplicar sus plazos).
 
 ## ✨ Lo nuevo en v16.23
 
