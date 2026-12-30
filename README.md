@@ -2,9 +2,15 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.20>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.21>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.21
+
+- 🧪 **Pensamiento profundo en Gemini Live (experimental, apagado por defecto)**: nuevo interruptor en *Ajustes → Interacción*. Al activarlo, la sesión se reconecta pidiendo al modelo que razone un poco más antes de responder (`thinkingBudget` 1024; puede tardar algo más). **Red de seguridad**: si el servidor lo rechaza 3 veces seguidas —configuración rechazada o cierre sin completar la sesión— se desactiva solo, se guarda el ajuste, se desmarca la casilla y Viernes sigue como antes; una conexión correcta resetea el contador. Sin activarlo, el comportamiento es idéntico a v16.20.
+- ✅ **El resto del paquete recomendado ya estaba aplicado** y se verificó: Live delega lo difícil al cerebro clásico con petición literal (v16.20), el dictado cierra el turno con el VAD local al detectar silencio, y el contexto del cerebro va sin duplicados. Los valores por defecto coinciden con lo recomendado (escucha discreta, seguimiento de 12 s, razonamiento automático, streaming, manos libres; huella de voz apagada).
+- ⚠️ **Sigue pendiente tu redespliegue del Worker** para aplicar los plazos del servidor de la v16.20 (pegar `proxy-worker.js` en Cloudflare y *Deploy*). La página no depende de ello.
 
 ## ✨ Lo nuevo en v16.20
 
