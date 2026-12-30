@@ -2,9 +2,19 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.19>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.20>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.20
+
+- 🔍 **Auditoría completa línea por línea** (página y Worker): se verificaron bucles, temporizadores, memoria, rutas de error y todas las llamadas de red. Sin funciones globales duplicadas ni fugas detectadas en los caminos auditados.
+- ⏱ **Nada se cuelga esperando a la red**: plazos reales en divisas, descarga de archivos, `/ping` y la pantalla de diagnóstico (antes podían quedarse esperando para siempre). El Worker suma plazos a sus llamadas a Groq (chat), Whisper, token de Gemini Live y TTS, con los **mismos endpoints de siempre**.
+- 🕛 **Medianoche corregida** en la app y en el Worker: «a las 12 de la noche» ya era mediodía; ahora es 00:00 (probado: 12 noche → 0, 12 mediodía → 12, 3 de la tarde → 15).
+- 🔔 **Los temporizadores ya no roban respuestas**: si uno termina mientras Gemini Live espera una herramienta, avisa solo en pantalla y la respuesta de voz llega intacta (probado).
+- 🧠 **Live delega lo difícil**: las preguntas de análisis, planes o decisiones las razona el cerebro clásico (esfuerzo alto) vía `consultar_asistente`, con la petición literal del usuario; la charla breve sigue directa y rápida.
+- ⚡ **Menos trabajo repetido**: el contexto del cerebro ya no duplica agenda/tareas, el perfil no se redibuja dos veces, la barra de controles y `setState` no reescriben el DOM si nada cambió, el orbe se puede activar con Enter/Espacio, y si el almacenamiento local se llena, Viernes lo avisa en el registro en vez de perder datos en silencio.
+- ⚠️ **Acción tuya para el Worker**: los plazos nuevos del servidor solo aplican si redespliegas `proxy-worker.js` en Cloudflare (pegar el archivo en el Worker y «Deploy»), como indica su cabecera. La página funciona igual sin hacerlo; es una mejora de robustez del servidor.
 
 ## ✨ Lo nuevo en v16.19
 

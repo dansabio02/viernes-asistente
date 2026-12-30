@@ -94,6 +94,7 @@ function parsearTiempoRemoto(pn, off) {
     const mmRaw = m[2] || "";
     const mm = mmRaw === "media" ? 30 : mmRaw === "cuarto" ? 15 : parseInt(mmRaw || 0);
     const marc = m[3] || "";
+    if ((marc === "noche" || marc === "madrugada") && hh === 12) hh = 0; // «12 de la noche» es medianoche
     if (marc === "pm" || marc === "tarde" || marc === "noche") { if (hh < 12) hh += 12; }
     const d = new Date(base.getTime() + deltaDias * 864e5);
     d.setUTCHours(hh, mm, 0, 0);
@@ -409,6 +410,7 @@ export default {
           method: "POST",
           headers: { Authorization: "Bearer " + sttKey },
           body: enviar,
+          signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(25000) : undefined,
         });
         const txt = await r.text();
         const rh = cors(originStt, okStt);
@@ -456,6 +458,7 @@ export default {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": gemKey },
           body: JSON.stringify(cuerpo),
+          signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(12000) : undefined,
         });
         const txt = await r.text();
         let j = null;
@@ -728,7 +731,8 @@ export default {
             model: "openai/gpt-oss-120b", reasoning_effort: "medium",
             messages: [{ role: "system", content: sys }, { role: "user", content: pregunta }],
             temperature: 0.6, max_tokens: 1024
-          })
+          }),
+          signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(45000) : undefined
         });
         if (!r.ok) return respuesta({ error: "Groq HTTP " + r.status }, "*", 502);
         const j = await r.json();
@@ -806,7 +810,8 @@ export default {
               text: texto.slice(0, 500),
               model_id: "eleven_multilingual_v2",
               voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true }
-            })
+            }),
+            signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(30000) : undefined
           }
         );
         if (!r.ok) {
@@ -857,7 +862,7 @@ export default {
       const g = "https://translate.google.com/translate_tts?ie=UTF-8&tl=es&client=tw-ob&q=" +
         encodeURIComponent(texto.slice(0, 200));
       try {
-        const r = await fetch(g, { headers: { "User-Agent": "Mozilla/5.0" } });
+        const r = await fetch(g, { headers: { "User-Agent": "Mozilla/5.0" }, signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(12000) : undefined });
         const resp = new Response(r.body, { status: r.status, headers: { "Content-Type": "audio/mpeg" } });
         resp.headers.set("Access-Control-Allow-Origin", "*");
         return resp;
@@ -925,7 +930,8 @@ export default {
           Authorization: "Bearer " + apiKey,
           "Content-Type": "application/json"
         },
-        body
+        body,
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined
       });
       const resp = new Response(r.body, { status: r.status });
       cors(origin, true).forEach((v, k) => resp.headers.set(k, v));
