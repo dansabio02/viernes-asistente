@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.21>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.22>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.22
+
+- 🌌 **Halo ambiental tras la cara**: un resplandor blanco muy suave envuelve los arcos y cambia por estado (más presente al hablar, tenue al pensar, casi apagado en error), sin animaciones nuevas que gasten batería.
+- 🌓 **Controles nativos oscuros de verdad**: `color-scheme: dark` (selectores y barras del sistema en negro), scrollbars finas y oscuras en ajustes y tarjetas, selección de texto blanca con texto negro, y desplazamiento suave del panel.
+- 📱 **Sin zoom ni cortes en móvil**: los campos de Ajustes suben a 16 px (ya no hacen zoom al tocarlos en iOS), los avisos y chips respetan el área segura del notch, el modal entero también, y el anillo de foco es visible y suave en campos, teclado y orbe.
+- 🔤 **Más legible**: textos pequeños con más contraste y las tarjetas de lugar/herramientas reubicadas en pantallas bajas para que no tapen la cara.
+- ✅ **Sin cambios en voz ni en el Worker**: mismos endpoints, mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz. (Sigue pendiente tu redespliegue del Worker de la v16.20.)
 
 ## ✨ Lo nuevo en v16.21
 
