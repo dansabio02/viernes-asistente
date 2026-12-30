@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.25>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.26>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.26
+
+- 🏷️ **La tarjeta del clima ya no se queda colgada**: duraba **90 segundos**; ahora dura **15 segundos** y además se oculta en cuanto aceptas una frase nueva (probado: se muestra, hablas de otra cosa y desaparece al instante).
+- 📍 **Sin chip de ubicación arriba**: la píldora con la ciudad ya no aparece en la parte superior (sigue disponible en *Ajustes → Inteligencia*, donde dice la última ubicación guardada).
+- 🌈 **Arcos más grandes y redondos**: los ojos alegres se redibujan más anchos, altos y gruesos (trazo 13) ocupando casi todo el ancho, con la boca también más grande; los estados plano/triste crecen en la misma proporción, como en la foto de ARI.
+- ✅ **Sin cambios en voz ni en el Worker**: mismos endpoints, mismo `proxy-worker.js` y Gemini 3.8 Live como motor de voz.
 
 ## ✨ Lo nuevo en v16.25
 
