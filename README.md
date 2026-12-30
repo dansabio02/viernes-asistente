@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.22>
+🌐 **En vivo (HTTPS):** <https://dansabio02.github.io/viernes-asistente/?v=16.23>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.23
+
+- 🌑 **Solo la cara**: por defecto únicamente se ven los **ojos y la boca** sobre negro. Reloj, burbujas de control, micrófono, botones laterales, chips y textos quedan ocultos (y fuera del orden de tabulación).
+- ✨ **Revelado mágico**: mueve el puntero, toca cualquier parte o pulsa cualquier tecla y los controles **aparecen en cascada** (reloj, barra, micrófono, laterales) y se desvanecen solos a los 4 segundos. Al abrir Viernes se enseñan una vez durante 5 segundos para descubrirlos.
+- 🕐 **Reloj solo cuando hace falta**: asoma al revelar la interfaz o **cuando Viernes dice la hora o la fecha** (detecta «son las…», «qué hora es», «hoy es…» y formatos `HH:MM` en voz y en respuestas de Gemini Live) durante 9 segundos, y luego se esconde.
+- 💬 **La conversación no se estorba**: lo que oyes y lo que Viernes dice se sigue viendo mientras habla o escucha; el temporizador y la vigilancia de llegada, cuando están activos, quedan visibles porque son avisos temporales.
+- ✅ **Sin cambios en voz ni en el Worker**: mismos endpoints, mismo `proxy-worker.js` y Gemini Live 1 como único motor de voz.
 
 ## ✨ Lo nuevo en v16.22
 

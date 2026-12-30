@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.22">
+<meta name="viernes-version" content="16.23">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,6 +29,9 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.23 · UI INMERSIVA: por defecto solo se ven los ojos y la boca; los controles
+   aparecen en cascada con un gesto (puntero, toque o tecla) y se desvanecen solos,
+   y el reloj asoma al revelarlo o cuando Viernes dice la hora */
 /* v16.22 · MEJORAS VISUALES: halo ambiental tras la cara por estado, color-scheme
    oscuro, scrollbars y selección cuidados, inputs a 16 px (sin zoom en móvil),
    focos con anillo suave, áreas seguras (notch) en avisos y chips, textos
@@ -71,18 +74,18 @@ button,input,select,textarea{font-family:inherit}
 /* v16.12 · UBICACIÓN Y CLIMA RÁPIDOS: topes cortos, ubicación guardada al instante,
    reserva por IP, consultas en paralelo y respuestas tardías canceladas */
 /* v16.11 · CARA DE SOLO OJOS: ojos grandes y reactivos + boca expresiva al hablar */
-.reactor-shell{position:fixed;top:36%;left:50%;width:min(86vw,480px);height:min(86vw,480px);transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.reactor-shell{position:fixed;top:42%;left:50%;width:min(86vw,480px);height:min(86vw,480px);transform:translate(-50%,-50%);z-index:10;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .reactor-core{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
 .reactor-core:active{transform:scale(.97)}
 .reactor-core:focus-visible{outline:2px solid #ffffff;outline-offset:4px;border-radius:50%}
-/* v16.22: halo ambiental tras la cara, según el estado (estático, sin animar). */
+/* v16.23: halo ambiental tras la cara, según el estado (estático, sin animar). */
 .reactor-shell::before{content:"";position:absolute;inset:-22%;z-index:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 42%,transparent 68%);opacity:.55;transition:opacity .6s ease;pointer-events:none}
 body[data-state="listening"] .reactor-shell::before{opacity:.8}
 body[data-state="speaking"] .reactor-shell::before{opacity:1}
 body[data-state="thinking"] .reactor-shell::before{opacity:.45}
 body[data-state="error"] .reactor-shell::before{opacity:.3}
 .bot-level{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .18));transition:transform .09s ease-out;will-change:transform;animation:botBob 4.4s ease-in-out infinite}
-/* v16.22 · SOLO CARA-PANTALLA estilo ARI: sin mascota ni cuerpo; únicamente
+/* v16.23 · SOLO CARA-PANTALLA estilo ARI: sin mascota ni cuerpo; únicamente
    ojos y boca de líneas blancas sobre negro que cambian de gesto por estado
    (arcos felices, ojos abiertos que miran, planos al pensar, tristes en
    error), con mirada, parpadeo doble, inclinación de cara y asentidos. */
@@ -165,7 +168,7 @@ body[data-state="error"] .bot-mouthFrown{opacity:1}
 /* (sin halo: solo cara-pantalla) */
 
 /* RELOJ COMPACTO EN LA PARTE INFERIOR */
-.clock-face{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:94vw;padding:0 12px;pointer-events:none;text-align:center}
+.clock-face{position:fixed;left:50%;bottom:calc(108px + env(safe-area-inset-bottom, 0px));transform:translate(-50%,10px);z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;max-width:94vw;padding:0 12px;pointer-events:none;text-align:center;opacity:0;visibility:hidden;transition:opacity .4s ease,transform .4s ease,visibility 0s .4s}
 .clock-time{position:relative;display:flex;align-items:baseline;justify-content:center;font-family:'Orbitron',sans-serif;font-weight:700;font-size:clamp(28px, 5.4vh, 44px);line-height:.95;letter-spacing:.02em;color:#f5f5f5;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 18px rgba(255,255,255,.14);transition:color .3s,text-shadow .3s}
 .clock-time .dgt,.clock-time .cln{display:inline-block;text-align:center}
 .clock-time .dgt{width:.8em}
@@ -181,15 +184,26 @@ body[data-state="thinking"] .clock-sec{color:#c4c4c4}
 body[data-state="error"] .clock-time{color:#bdbdbd;text-shadow:0 0 12px rgba(255,255,255,.14)}
 
 /* BURBUJAS DE ICONOS */
-.mic-btn{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(58,58,58,.92),rgba(18,18,18,.92));border:2px solid rgba(255,255,255,.5);color:#ffffff;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(255,255,255,.1),inset 0 1px 8px rgba(255,255,255,.12);backdrop-filter:blur(8px);transition:transform .2s,border-color .25s,color .25s,box-shadow .25s}
+.mic-btn{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(58,58,58,.92),rgba(18,18,18,.92));border:2px solid rgba(255,255,255,.5);color:#ffffff;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;box-shadow:0 0 28px rgba(255,255,255,.1),inset 0 1px 8px rgba(255,255,255,.12);backdrop-filter:blur(8px);opacity:0;visibility:hidden;transform:translate(-50%,12px);pointer-events:none;transition:transform .2s,border-color .25s,color .25s,box-shadow .25s,opacity .35s ease,visibility 0s .35s}
 .mic-btn svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .mic-btn .off{display:none}
 .mic-btn.active{border-color:#ffffff;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.96),rgba(205,205,205,.94));color:#111111;box-shadow:0 0 42px rgba(255,255,255,.32),inset 0 1px 8px rgba(255,255,255,.5);animation:micPulse 2s ease-in-out infinite}
 .mic-btn.active .on{display:none}
 .mic-btn.active .off{display:block}
 .mic-btn:active{transform:translateX(-50%) scale(.9)}
+/* v16.23 · Revelado mágico: los controles aparecen en cascada con un gesto
+   (puntero/tacto/tecla) y se desvanecen solos; el reloj también asoma cuando
+   Viernes dice la hora. Por defecto solo se ven los ojos y la boca. */
+body.ui-show .clock-face,body.reloj-show .clock-face{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .35s ease,transform .35s ease,visibility 0s}
+body.ui-show .live-bar{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .3s ease .06s,transform .3s ease .06s,visibility 0s}
+body.ui-show .mic-btn{opacity:1;visibility:visible;transform:translateX(-50%);pointer-events:auto;transition:transform .3s ease .12s,border-color .25s,color .25s,box-shadow .25s,opacity .3s ease .12s,visibility 0s}
+body.ui-show .mic-btn:active{transform:translateX(-50%) scale(.9)}
+body.ui-show .side-btn{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s,opacity .3s ease .1s,visibility 0s}
+body.ui-show .install-chip.show{opacity:1;visibility:visible;transform:scale(1);pointer-events:auto;transition:background .2s,color .2s,border-color .2s,transform .3s ease .14s,box-shadow .2s,opacity .3s ease .14s,visibility 0s}
+body:not(.ui-show):not([data-state="speaking"]):not([data-state="listening"]) #heard,body:not(.ui-show):not([data-state="speaking"]):not([data-state="listening"]) #caption{opacity:0 !important}
+body:not(.ui-show) #chips{visibility:hidden}
 @keyframes micPulse{0%,100%{box-shadow:0 0 32px rgba(255,255,255,.26)}50%{box-shadow:0 0 58px rgba(255,255,255,.5)}}
-.side-btn{position:fixed;bottom:calc(31px + env(safe-area-inset-bottom, 0px));width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(46,46,46,.88),rgba(16,16,16,.88));border:1.5px solid rgba(255,255,255,.32);color:#f2f2f2;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(255,255,255,.08),inset 0 1px 6px rgba(255,255,255,.1);transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
+.side-btn{position:fixed;bottom:calc(31px + env(safe-area-inset-bottom, 0px));width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(46,46,46,.88),rgba(16,16,16,.88));border:1.5px solid rgba(255,255,255,.32);color:#f2f2f2;cursor:pointer;z-index:100;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 0 20px rgba(255,255,255,.08),inset 0 1px 6px rgba(255,255,255,.1);opacity:0;visibility:hidden;transform:translateY(10px);pointer-events:none;transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s,opacity .35s ease,visibility 0s .35s}
 .side-btn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .side-btn:hover{border-color:rgba(255,255,255,.65);box-shadow:0 0 26px rgba(255,255,255,.16)}
 .side-btn:active{transform:scale(.92)}
@@ -261,8 +275,8 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
 .sheet .close{background:transparent;border:1px solid rgba(255,255,255,.35);color:#e2e2e2;width:48px;height:48px;border-radius:12px;font-size:18px;cursor:pointer}
 
 /* UBICACIÓN / RUTAS */
-#locChip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:130;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.4px;color:#ededed;background:rgba(14,14,14,.78);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:6px 12px;backdrop-filter:blur(6px);opacity:0;transition:opacity .4s;pointer-events:none;max-width:86%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
-#locChip.show{opacity:.92}
+#locChip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:130;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.4px;color:#ededed;background:rgba(14,14,14,.78);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:6px 12px;backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s;pointer-events:none;max-width:86%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+body.ui-show #locChip.show{opacity:.92;visibility:visible;transition:opacity .3s ease,visibility 0s}
 .place-card{position:fixed;bottom:238px;left:50%;transform:translateX(-50%);z-index:140;width:92%;max-width:440px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(28,28,28,.96),rgba(10,10,10,.97));border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:12px 15px;text-decoration:none;color:#f2f2f2;box-shadow:0 10px 34px rgba(0,0,0,.6);backdrop-filter:blur(8px);animation:toastIn .3s ease}
 .place-card:active{transform:translateX(-50%) scale(.98)}
 .place-card .pc-ico{font-size:23px;line-height:1;flex:0 0 auto}
@@ -287,7 +301,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
 .chip{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.28);color:#ededed;border-radius:18px;padding:6px 12px;font-size:12px;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,transform .1s}
 .chip:hover{background:rgba(255,255,255,.16)}
 .chip:active{transform:scale(.96)}
-.live-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
+.live-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;opacity:0;visibility:hidden;transform:translateY(10px);pointer-events:none;transition:opacity .35s ease,transform .35s ease,visibility 0s .35s}
 .live-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;background:radial-gradient(circle at 35% 30%,rgba(52,52,52,.9),rgba(16,16,16,.9));border:1.5px solid rgba(255,255,255,.3);color:#f2f2f2;border-radius:50%;font-size:19px;line-height:1;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 0 16px rgba(255,255,255,.06),inset 0 1px 6px rgba(255,255,255,.08);transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s;white-space:nowrap}
 .live-btn .lb-ico{display:block;font-size:19px;line-height:1;pointer-events:none;filter:grayscale(1) brightness(1.25)}
 .pc-ico,.tc-ico{filter:grayscale(1) brightness(1.2)}
@@ -328,7 +342,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
 }
 
 /* INSTALAR COMO APLICACIÓN DE CHROME · burbuja con icono */
-.install-chip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:14px;z-index:136;display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:#f2f2f2;background:radial-gradient(circle at 35% 30%,rgba(52,52,52,.9),rgba(16,16,16,.9));border:1.5px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);box-shadow:0 0 16px rgba(255,255,255,.1),inset 0 1px 6px rgba(255,255,255,.08);cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s}
+.install-chip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:14px;z-index:136;display:none;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:#f2f2f2;background:radial-gradient(circle at 35% 30%,rgba(52,52,52,.9),rgba(16,16,16,.9));border:1.5px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);box-shadow:0 0 16px rgba(255,255,255,.1),inset 0 1px 6px rgba(255,255,255,.08);opacity:0;visibility:hidden;transform:scale(.7);pointer-events:none;cursor:pointer;transition:background .2s,color .2s,border-color .2s,transform .12s,box-shadow .2s,opacity .35s ease,visibility 0s .35s}
 .install-chip.show{display:inline-flex}
 .install-chip:hover{border-color:rgba(255,255,255,.65);box-shadow:0 0 24px rgba(255,255,255,.18)}
 .install-chip:active{transform:scale(.94)}
@@ -378,7 +392,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
 
 /* SEGURO PARA MÓVIL */
 @media (max-width:420px){
-  .reactor-shell{width:min(92vw,350px);height:min(92vw,350px);top:35%}
+  .reactor-shell{width:min(92vw,350px);height:min(92vw,350px);top:40%}
   .clock-time{font-size:clamp(26px, 5vh, 36px)}
   .live-btn{width:40px;height:40px}
   .live-btn .lb-ico{font-size:17px}
@@ -396,7 +410,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
   #btnKeys{left:14px}
 }
 @media (max-height:680px){
-  .reactor-shell{width:min(74vw,300px);height:min(74vw,300px);top:35%}
+  .reactor-shell{width:min(74vw,300px);height:min(74vw,300px);top:40%}
   .mic-btn{width:66px;height:66px;bottom:calc(18px + env(safe-area-inset-bottom, 0px))}
   .mic-btn svg{width:27px;height:27px}
   .side-btn{width:48px;height:48px;bottom:calc(27px + env(safe-area-inset-bottom, 0px))}
@@ -1005,7 +1019,7 @@ var _saveJsonWarned = false;
 function saveJSON(k, v){
   try{ localStorage.setItem(k, JSON.stringify(v)); }
   catch(e){
-    // v16.22: la cuota llena ya no pierde datos en silencio.
+    // v16.23: la cuota llena ya no pierde datos en silencio.
     if(!_saveJsonWarned){ _saveJsonWarned = true; try{ log("Almacenamiento lleno o bloqueado; los cambios recientes podrían no guardarse"); }catch(e2){} }
   }
 }
@@ -1158,7 +1172,7 @@ var DEFAULT_CFG = {
   addressedOnly: true,
   escuchaDiscreta: true,
   seguimientoLive: true,
-  liveThinking: false, // v16.22: pensamiento profundo en Gemini Live, experimental y apagado por defecto
+  liveThinking: false, // v16.23: pensamiento profundo en Gemini Live, experimental y apagado por defecto
   autoLearn: true,
   performanceMode: "auto",
   autoRepair: true,
@@ -1189,7 +1203,7 @@ var DEFAULT_CFG = {
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
-// v16.22: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
+// v16.23: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
 // la puerta se cerraba y la siguiente pregunta sin «Viernes» se ignoraba). Solo
 // se respeta un «cerrado» si el usuario lo eligió a propósito en Ajustes.
 if(!cfg.segUserSet) cfg.seguimientoLive = true;
@@ -1235,7 +1249,7 @@ var heardTimer = null;
 var _stateStagePrev = "__none__", _stateTextPrev = "__none__";
 function setState(stage, text){
   var st = stage || "idle";
-  // v16.22: sin escrituras DOM repetidas cuando nada cambió.
+  // v16.23: sin escrituras DOM repetidas cuando nada cambió.
   if(st === _stateStagePrev && (!text || text === _stateTextPrev)){
     if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
     return;
@@ -1246,6 +1260,36 @@ function setState(stage, text){
   if(statusText && text) statusText.textContent = text;
   if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
 }
+
+/* v16.23 · UI inmersiva: por defecto solo se ven los ojos y la boca. Los
+   controles aparecen con un gesto (mover el puntero, tocar, cualquier tecla)
+   y se desvanecen solos; el reloj asoma al revelarlo o cuando Viernes dice
+   la hora. El chip del temporizador y el de llegada quedan visibles solo
+   cuando están activos, porque son avisos temporales. */
+var _uiTimer = null, _relojTimer = null, _uiLastMove = 0;
+function mostrarUI(ms){
+  document.body.classList.add("ui-show");
+  clearTimeout(_uiTimer);
+  _uiTimer = setTimeout(function(){ document.body.classList.remove("ui-show"); }, ms || 4000);
+}
+function mostrarReloj(ms){
+  document.body.classList.add("reloj-show");
+  clearTimeout(_relojTimer);
+  _relojTimer = setTimeout(function(){ document.body.classList.remove("reloj-show"); }, ms || 9000);
+}
+function siEsHora(texto){
+  var tt = String(texto || "");
+  if(!tt) return;
+  if(/\d{1,2}:\d{2}/.test(tt) || /\b(son las|hora es|que hora|hoy es|del dia|mediodia|medianoche)\b/.test(norm(tt))) mostrarReloj(9000);
+}
+document.addEventListener("pointermove", function(){
+  var ahora = Date.now();
+  if(ahora - _uiLastMove < 300) return;
+  _uiLastMove = ahora;
+  mostrarUI(4000);
+}, { passive:true });
+document.addEventListener("pointerdown", function(){ mostrarUI(4000); }, { passive:true });
+document.addEventListener("keydown", function(){ mostrarUI(4000); });
 
 /* v16.6 · Visualizador reactivo: el halo y el núcleo siguen el nivel real
    del micrófono (escuchando) o de la voz de Gemini (respondiendo).
@@ -1816,6 +1860,7 @@ function stopSpeaking(silent){
 
 function speak(texto, voz){
   if(puenteVoz && puenteVoz.active){ puenteCerrar(limpiarVoz(texto)); return Promise.resolve(); }
+  siEsHora(texto);
   texto = limpiarVoz(texto);
   if(!texto) return Promise.resolve();
   stopSpeaking(true);
@@ -1833,7 +1878,7 @@ function speak(texto, voz){
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
-    // v16.22: cada frase suena en cuanto llega su audio (las descargas van en
+    // v16.23: cada frase suena en cuanto llega su audio (las descargas van en
     // paralelo); antes se esperaba a que llegaran todas para oír la primera.
     var promesas = partes.map(function(parte){ return fetchEdge(parte, voz); });
     var tocado = false;
@@ -3544,7 +3589,7 @@ function vozCercaDeMi(){
   var suelo = Math.max(0.02, vad.noise || 0.02);
   var pico = vad.utt.peak || 0;
   var margen = pico - suelo;
-  return pico >= 0.05 && margen >= 0.025; // v16.22: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
+  return pico >= 0.05 && margen >= 0.025; // v16.23: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
 }
 /* ¿La voz coincide con la huella grabada? true/false, o null si aún no hay
    muestras suficientes para decidir. Si no hay huella, no filtramos. */
@@ -3955,7 +4000,7 @@ function pintarHora(hm){
     }
     clockHMBox = box;
   }
-  // v16.22: solo escribo las celdas cuyo dígito cambió.
+  // v16.23: solo escribo las celdas cuyo dígito cambió.
   for(var j = 0; j < 5; j++){
     if(j === 2) continue;
     var ch = hm.charAt(j) || "";
@@ -4037,7 +4082,7 @@ function parseWhen(n){
     return null;
   }
   if(/tarde|noche|pm/.test(marc) && hh < 12) hh += 12;
-  if(/manana|madrugada|noche|am/.test(marc) && hh === 12) hh = 0; // v16.22: «12 de la noche» es medianoche, no mediodía
+  if(/manana|madrugada|noche|am/.test(marc) && hh === 12) hh = 0; // v16.23: «12 de la noche» es medianoche, no mediodía
   if(hh > 23) hh = hh % 24;
   if(mm > 59) mm = 0;
   var d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()+dia, hh, mm, 0, 0);
@@ -4089,7 +4134,7 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
-/* v16.22 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+/* v16.23 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
    tienen topes estrictos para responder dentro del puente de Gemini Live y no
    encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
@@ -4163,7 +4208,7 @@ function getCoords(force){
         at: Date.now()
       });
       if(!loc || loc.lat == null || movido){
-        // v16.22: si cambiamos de zona, el nombre anterior ya no sirve.
+        // v16.23: si cambiamos de zona, el nombre anterior ya no sirve.
         delete nuevo.place;
         delete nuevo.placeAt;
       }
@@ -4277,7 +4322,7 @@ function withLoc(force, opts){
   }
   var tIp = null;
   if(opts.usarUltima){
-    // v16.22: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    // v16.23: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
     tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
   }
   function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
@@ -4493,7 +4538,7 @@ function nearbyPlaces(lat, lon, selector, max, term){
         return j;
       });
   }
-  // v16.22: los espejos se consultan a la vez y gana el primero que responde;
+  // v16.23: los espejos se consultan a la vez y gana el primero que responde;
   // antes se probaban en serie y podían sumar casi un minuto de espera.
   function carrera(){
     return new Promise(function(resolve, reject){
@@ -4581,7 +4626,7 @@ function whereAmI(){
   });
 }
 
-/* v16.22 · Base rápida para el clima en frío: geolocalización y reserva por IP
+/* v16.23 · Base rápida para el clima en frío: geolocalización y reserva por IP
    salen a la vez; si la geolocalización no contesta en el plazo, se responde con
    la IP (o la ubicación guardada) y la geolocalización sigue en segundo plano
    para guardar las coordenadas cuando llegue. Antes se esperaba a que Windows
@@ -4621,7 +4666,7 @@ function weatherNow(){
   var ahora = Date.now();
   var base;
   if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
-    /* v16.22: con una ubicación guardada reciente respondemos al instante;
+    /* v16.23: con una ubicación guardada reciente respondemos al instante;
        si tiene más de 5 min, se refresca en segundo plano para la próxima. */
     var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
     base = Promise.resolve({
@@ -4686,7 +4731,7 @@ function nearbyNow(n){
   setState("thinking", "Buscando cerca de ti…");
   return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    // v16.22: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    // v16.23: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
     return Promise.all([
       nearbyPlaces(l.lat, l.lon, sel, max, term),
       lugarParalelo(l)
@@ -5359,14 +5404,14 @@ function editarPerfilDato(id){
   f.entry.text = nuevo.slice(0,220);
   f.entry.key = perfilClave(nuevo);
   f.entry.t = Date.now();
-  savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
   toast("Perfil actualizado.", "ok");
 }
 function borrarPerfilDato(id){
   var f = buscarPerfilDato(id);
   if(!f) return;
   perfil[f.cat].splice(f.index, 1);
-  savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
   toast("Dato borrado del perfil.", "ok");
 }
 function borrarPerfilSilencioso(){
@@ -5378,7 +5423,7 @@ function borrarPerfil(){
   if(!total) return "Tu perfil ya está vacío.";
   return pedirConfirmacion("¿Borrar los " + total + " datos de tu perfil profundo?", function(){
     borrarPerfilSilencioso();
-    savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+    savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
     return "Lista, borré todo lo que había aprendido de ti.";
   });
 }
@@ -5392,7 +5437,7 @@ function olvidarDelPerfil(query){
       return !words.every(function(w){ return b.indexOf(w) >= 0; });
     });
   });
-  savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
   return antes - perfilCount();
 }
 
@@ -5429,7 +5474,7 @@ function showPerfilCard(){
       }},
       { label:"Borrar perfil", alt:true, onClick:function(){
         if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
-        borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+        borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
         hideToolCard(); toast("Perfil borrado.", "ok", 3000);
       } }
     ]
@@ -5612,7 +5657,7 @@ function aprenderDeTexto(texto){
     });
   });
   if(added){
-    savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+    savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
     log("Perfil: " + added + " dato(s) nuevos");
   }
   programarConsolidacion();
@@ -5667,7 +5712,7 @@ function consolidarPerfil(manual){
       if(r && !r.dup) added++;
     });
     if(added){
-      savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+      savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
       log("Perfil: consolidación +" + added + " dato(s)");
     }
     if(manual && !added) log("Perfil: consolidación sin datos nuevos");
@@ -6464,7 +6509,7 @@ function agendaContexto(){
   }).join("\n").slice(0, 900);
 }
 function vidaContexto(){
-  // v16.22: sin repetir lo que agendaContexto() y tasksContext() ya incluyen.
+  // v16.23: sin repetir lo que agendaContexto() y tasksContext() ya incluyen.
   var partes = [];
   var cumples = cumplesProximos(30);
   if(cumples.length) partes.push("Cumpleaños próximos: " + cumples.slice(0,5).map(function(c){ return c.name + " en " + c.days + " días (" + cumpleTexto(c.birthday) + ")"; }).join("; ") + ".");
@@ -6730,7 +6775,7 @@ function releaseWakeLock(){
   if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
 }
 function updateLiveBar(){
-  // v16.22: si nada visible cambió, no reescribo el DOM (se llama muy seguido).
+  // v16.23: si nada visible cambió, no reescribo el DOM (se llama muy seguido).
   var firmaBar = [onHold ? 1 : 0, trMode ? trMode.target : "", can("camera") ? 1 : 0, can("screen") ? 1 : 0,
     (typeof arrival !== "undefined" && arrival && arrival.active) ? 1 : 0,
     (typeof arrival !== "undefined" && arrival && arrival.starting) ? 1 : 0,
@@ -6889,7 +6934,7 @@ function updateTimerChip(){
     return;
   }
   timerChipPrev = firma;
-  // v16.22: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  // v16.23: reutilizo los nodos del chip; solo actualizo el texto que cambió.
   if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
     el.textContent = "";
     var b = document.createElement("b");
@@ -6931,7 +6976,7 @@ function fireTimer(t){
     }
   }catch(e){}
   var texto = "Temporizador terminado" + (t.label && t.label !== "Temporizador" ? ": " + t.label : "") + ".";
-  // v16.22: si hay un puente de voz en curso, el aviso no secuestra su respuesta.
+  // v16.23: si hay un puente de voz en curso, el aviso no secuestra su respuesta.
   if(puenteVoz && puenteVoz.active){ log("Temporizador terminado durante una consulta de voz; aviso solo en pantalla"); }
   else if(typeof decir === "function") decir(texto); else speak(texto);
 }
@@ -7559,7 +7604,7 @@ function datosComando(t, n){
       lastUndo = { type:"facts-all", items:facts.slice() };
       facts = [];
       if(typeof borrarPerfilSilencioso === "function") borrarPerfilSilencioso();
-      saveFacts(); savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+      saveFacts(); savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
       return "Lista, olvidé todos tus datos personales.";
     });
   }
@@ -8630,7 +8675,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.22",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.23",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8843,7 +8888,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.22 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.23 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9072,7 +9117,7 @@ function wireTools(){
   if($("btnClearProfile")) $("btnClearProfile").addEventListener("click", function(){
     if(!perfilCount()){ toast("Tu perfil ya está vacío.", "warn"); return; }
     if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
-    borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.22: renderDataCounts ya redibuja el perfil (sin doble render)
+    borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.23: renderDataCounts ya redibuja el perfil (sin doble render)
     toast("Perfil borrado.", "ok");
   });
   if($("btnSeeProfile2")) $("btnSeeProfile2").addEventListener("click", function(){ cerrarConfig(); showPerfilCard(); });
@@ -9226,7 +9271,7 @@ function pickEffort(texto){
   var mate = /\b\d+\s*[\+\-\*\/x]\s*\d+\b|\bpor ciento\b|\bpromedio\b|\binteres(es)?\b|\bdescuento\b/.test(n);
   if(!analitico && !mate && !opinion && largo <= 180) return (necesitaWeb(texto) || /\b(que|cual|cuando|donde|como|quien|cuanto)\b/.test(n)) ? "medium" : "low";
   var profundo = largo > 340 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza)\b/.test(n);
-  return "high"; // v16.22: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
+  return "high"; // v16.23: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
 }
 
 /* Groq acepta low | medium | high. «extremo» usa el máximo real (high)
@@ -9411,7 +9456,7 @@ function askBrainClassic(texto){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 40000);
-    // v16.22: si este turno nació dentro del puente de Gemini Live y el puente
+    // v16.23: si este turno nació dentro del puente de Gemini Live y el puente
     // ya venció o se canceló, la respuesta tardía no debe sonar en voz alta.
     var enPuente = !!(puenteVoz && puenteVoz.active);
     function decirSeguro(t){
@@ -9488,7 +9533,7 @@ function onUtterance(texto){
   if(t.length < 2) return false;
   log("Oído: " + t);
   if(estaOcupada()){
-    // v16.22: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
+    // v16.23: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
     // streaming activo) durante más de 20 s, es un cuelgue falso: recupero el
     // estado y atiendo la frase en vez de ignorarla en silencio.
     var atascada = document.body.getAttribute("data-state") === "thinking" && !speaking && !brainCtrl &&
@@ -9706,7 +9751,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.22 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.23 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -9857,11 +9902,11 @@ function wire(){
     }
     if(speaking){ stopSpeaking(); toast("Voz detenida.", "warn", 1800); }
   });
-  // v16.22: el orbe también se puede activar con Enter/Espacio por teclado.
+  // v16.23: el orbe también se puede activar con Enter/Espacio por teclado.
   $("orbStage").addEventListener("keydown", function(e){
     if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("orbStage").click(); }
   });
-  // v16.22: pensamiento profundo experimental en Gemini Live (apagado por defecto).
+  // v16.23: pensamiento profundo experimental en Gemini Live (apagado por defecto).
   if($("setLiveThinking")) $("setLiveThinking").addEventListener("change", function(){
     cfg.liveThinking = !!this.checked;
     gLiveThinkingFallos = 0;
@@ -10250,7 +10295,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.22",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.23",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10461,7 +10506,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.22", at:ahora,
+      version:"16.23", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -10739,7 +10784,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.22 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.23 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -10809,7 +10854,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.22 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.23 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -12780,7 +12825,7 @@ function gLiveSystemPrompt(){
 }
 
 /* ── Configuración de la sesión (setup) ──────────────────────────────── */
-/* v16.22 · Red de seguridad del pensamiento profundo: si el servidor rechaza
+/* v16.23 · Red de seguridad del pensamiento profundo: si el servidor rechaza
    la configuración con thinking 3 veces seguidas, se apaga solo (y se avisa);
    un setupComplete correcto resetea el contador. */
 var gLiveThinkingFallos = 0;
@@ -12926,11 +12971,12 @@ function puenteTerminar(texto, ignorarMs){
   if(fin) fin(String(texto == null ? "" : texto));
 }
 function puenteCerrar(texto){
+  siEsHora(texto);
   puenteTerminar(texto, 2500);
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
-  // v16.22: invalida promesas pendientes del turno para que no respondan tarde.
+  // v16.23: invalida promesas pendientes del turno para que no respondan tarde.
   turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -13006,7 +13052,7 @@ function puenteSilencioso(peticion){
     puenteVoz.cerrar = acabar;
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
-      // v16.22: el turno vence; cualquier respuesta tardía se descarta.
+      // v16.23: el turno vence; cualquier respuesta tardía se descarta.
       turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -14810,7 +14856,7 @@ function init(){
   renderDataCounts();
   tickTimers();
   tickClock();
-  // v16.22: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  // v16.23: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
   setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
@@ -14843,8 +14889,9 @@ function init(){
   if(SR) recInit();
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
+  mostrarUI(5000); // v16.23: se enseñan los controles una vez; luego manda la cara
   orbNivelAsegurar();
-  log("VIERNES v16.22 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.23 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 
