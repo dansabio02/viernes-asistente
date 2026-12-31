@@ -2,9 +2,18 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.26>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.27>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.27
+
+- 🤖 **Viernes ahora es un agente**: con «**agente, …**» o «**encárgate de …**» trabaja por pasos (razona → usa una herramienta → observa el resultado) hasta completar encargos de varios pasos: revisar la agenda y crear lo que falte, preparar el día con clima y tareas, buscar información y dejarlo resumido, etc. En Gemini Live basta pedirlo en lenguaje natural: el modelo delega la petición tal cual al modo agente.
+- 🛠️ **Herramientas del agente** (solo locales y seguras, nada destructivo): agenda de hoy/semana, listar y crear tareas (con fecha), crear recordatorios y notas, clima, búsqueda web, temporizadores. Máximo 6 pasos por encargo, con los resultados reales alimentando cada decisión siguiente.
+- 📋 **Progreso visible y memoria**: la tarjeta del agente muestra cada paso mientras trabaja; los objetivos quedan guardados en tu dispositivo y, si un trabajo quedó a medias, al reabrir Viernes avisa para retomarlo con «agente, sigue con eso» (sin repetir lo ya hecho).
+- 🔔 **Proactividad con freno**: cada minuto revisa si tienes tareas vencidas o lluvia hoy (≥60%) sin avisar de paraguas; como mucho un aviso cada 6 horas, solo con la sesión activa y nunca interrumpiendo una conversación. Se apaga en *Ajustes → Interacción*.
+- ⏱️ **Vigía extendido para encargos largos**: las peticiones de agente por voz tienen 45 s de presupuesto en el puente (las demás siguen en 18 s).
+- ✅ **Probado**: secuencia agenda→crear tarea→final con el cerebro simulado (tarea creada con fecha real, objetivo «terminado»), aviso proactivo único con freno, y reanudación con contexto. Sin cambios en endpoints ni en el Worker.
 
 ## ✨ Lo nuevo en v16.26
 
