@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.29>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.30>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.30
+
+- 🛒 **`agregar_carrito` con las tres vías posibles**: (1) **enlace directo** cuando la tienda lo soporta — lee la página del producto y construye el permalink de Shopify (`/cart/ID:1`) o de WooCommerce (`?add-to-cart=ID`), que añade el producto al abrirse; (2) si no existe, abre la **búsqueda o página del producto** lista para tocar; (3) **`boton_carrito`**: instala en tus marcadores un botón mágico que, con un toque tuyo ya en la página del producto, pulsa «Añadir al carrito» en cualquier tienda.
+- 🗣️ **Por voz directo**: «agrega los zapatos al carrito» / «añade al carrito esto» va directo a la herramienta, sin pasar por el agente completo.
+- 🧱 **El límite, claro**: por seguridad del navegador (cross-origin), **ninguna página —ni Viernes ni ningún agente web— puede tocar botones dentro de otra página**; aplica a todas las tiendas, no solo Amazon/Mercado Libre. Tampoco puede iniciar sesión ni pagar por ti. Por eso el flujo es: Viernes busca y abre, el enlace directo añade cuando la tienda lo permite, y el toque final (o el botón mágico) lo haces tú ya dentro de la tienda.
+- ✅ **Probado**: enlace `/cart/ID:1` construido desde una página simulada, respaldo con búsqueda de Amazon, botón mágico instalado en tarjeta con su `javascript:` listo, y orden de voz «agrega… al carrito». Sin cambios en endpoints ni en el Worker.
 
 ## ✨ Lo nuevo en v16.29
 
