@@ -2,9 +2,17 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.27>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.28>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.28
+
+- 🌐 **El agente abre páginas web y actúa en ellas**: `abrir_pagina` deja el enlace en una tarjeta tocable (sitios conocidos, URLs directas o búsqueda en Google; y con búsqueda integrada en YouTube, Google y Maps — «abre YouTube y busca recetas de tacos» abre la búsqueda, no solo la portada).
+- 📖 **`leer_pagina`**: lee el contenido en texto de una URL (vía lector web, con respaldo de lectura directa) para poder resumirlo, buscar datos o encadenar pasos: buscar → abrir → leer → resumir → guardar nota, todo en un encargo.
+- 🛠️ **Más herramientas del agente**: copiar al portapapeles, compartir, descargar archivos, generar imágenes, abrir la cámara para analizar lo que ve, crear eventos de agenda con fecha/hora y completar tareas por número o por texto.
+- 🔁 **Encargos más largos**: hasta **8 pasos** por encargo (antes 6) y 60 segundos de presupuesto cuando el agente trabaja desde la voz en vivo.
+- ✅ **Probado**: abrir YouTube con búsqueda (URL de resultados en el paso), lectura de página simulada con su texto llegando al agente, crear evento + crear/completar tarea por texto, y guardas sin red. Sin cambios en endpoints ni en el Worker.
 
 ## ✨ Lo nuevo en v16.27
 
