@@ -2,9 +2,15 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.28>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.29>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.29
+
+- 🔗 **«Abre la página de…» ya no falla**: el enrutado limpiaba mal las peticiones parafraseadas («abre la página de YouTube **para el usuario**» empezaba por «la» y caía al cerebro, que decía que no podía). Ahora limpia el relleno y detecta sitios conocidos (YouTube, Google, Maps, Amazon, Mercado Libre…) **en cualquier posición**, con búsqueda cuando hay consulta («abre YouTube, recetas de tacos» → resultados de YouTube; «abre Amazon, zapatos rojos» → búsqueda en Amazon MX).
+- 🛒 **Carrito, con honestidad**: ningún agente puede pulsar «añadir al carrito» ni pagar dentro de Amazon/Mercado Libre — son páginas ajenas, con tu sesión e inicio de sesión. Lo que Viernes sí hace: buscar el producto, abrir la búsqueda o la página del producto y dejarte el enlace listo en la tarjeta para que lo toques tú. Tanto el prompt de Live como el del agente lo tienen explícito para que nunca prometa lo imposible.
+- ✅ **Probado**: parafraseo a YouTube por toolIntent y por voz clásica, búsquedas en YouTube y Amazon por ambos caminos, y el agente abriendo Amazon con búsqueda. Sin cambios en endpoints ni en el Worker.
 
 ## ✨ Lo nuevo en v16.28
 
