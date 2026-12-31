@@ -313,6 +313,93 @@ async function ttsEdge(texto, voz, rate) {
   return out;
 }
 
+/* ── CARRITO EN LA NUBE (Browser Run por CDP) ─────────────────────────────
+   Abre una sesión de navegador en Cloudflare, navega a la página del producto
+   y pulsa el botón de añadir al carrito (como haría un agente con navegador).
+   Solo funciona con CF_ACCOUNT_ID + CF_API_TOKEN (permiso Browser Run Edit)
+   como secretos del Worker; sin ellos el endpoint responde no_configurado.
+   Ojo: las tiendas pueden pedir sesión o mostrar captchas a navegadores de
+   centro de datos; en ese caso responde paso=sin_boton y la app abre la página. */
+async function carritoNubeCDP(accountId, apiToken, objetivo) {
+  const wsUrl = "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/browser-run/devtools/browser?keep_alive=120000";
+  const resp = await fetch(wsUrl, { headers: { "Authorization": "Bearer " + apiToken, "Upgrade": "websocket" } });
+  const ws = resp.webSocket;
+  if (!ws) throw new Error("Browser Run no devolvió WebSocket (HTTP " + resp.status + ")");
+  ws.accept();
+  let msgId = 0;
+  const pendientes = new Map();
+  const esperasEvento = [];
+  ws.addEventListener("message", (ev) => {
+    let m = null;
+    try { m = JSON.parse(String(ev.data)); } catch (e) { return; }
+    if (m && m.id != null && pendientes.has(m.id)) {
+      const p = pendientes.get(m.id);
+      pendientes.delete(m.id);
+      if (m.error) p.reject(new Error((m.error && m.error.message) || "CDP error"));
+      else p.resolve(m.result || {});
+    }
+    for (let i = esperasEvento.length - 1; i >= 0; i--) {
+      const w = esperasEvento[i];
+      if (w.metodo === m.method && (!w.sessionId || w.sessionId === m.sessionId)) {
+        esperasEvento.splice(i, 1);
+        w.resolve(m.params || {});
+      }
+    }
+  });
+  function enviar(method, params, sessionId) {
+    const id = ++msgId;
+    const payload = { id, method, params: params || {} };
+    if (sessionId) payload.sessionId = sessionId;
+    return new Promise((resolve, reject) => {
+      pendientes.set(id, { resolve, reject });
+      try { ws.send(JSON.stringify(payload)); } catch (e) { pendientes.delete(id); reject(e); }
+      setTimeout(() => { if (pendientes.has(id)) { pendientes.delete(id); reject(new Error("CDP timeout: " + method)); } }, 25000);
+    });
+  }
+  function esperarEvento(metodo, sessionId, ms) {
+    return new Promise((resolve) => {
+      const w = { metodo, sessionId, resolve };
+      esperasEvento.push(w);
+      setTimeout(() => {
+        const idx = esperasEvento.indexOf(w);
+        if (idx >= 0) { esperasEvento.splice(idx, 1); resolve(null); }
+      }, ms || 20000);
+    });
+  }
+  try {
+    await enviar("Target.setDiscoverTargets", { discover: true });
+    const creado = await enviar("Target.createTarget", { url: "about:blank" });
+    const adj = await enviar("Target.attachToTarget", { targetId: creado.targetId, flatten: true });
+    const sid = adj.sessionId;
+    await enviar("Page.enable", {}, sid);
+    await enviar("Runtime.enable", {}, sid);
+    try {
+      await enviar("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36" }, sid);
+    } catch (e) {}
+    const carga = esperarEvento("Page.loadEventFired", sid, 25000);
+    await enviar("Page.navigate", { url: objetivo }, sid);
+    await carga;
+    await new Promise((r) => setTimeout(r, 1800));
+    const evalRes = await enviar("Runtime.evaluate", {
+      expression: "(function(){var els=[].slice.call(document.querySelectorAll('button,a,input[type=submit],[role=button]'));var b=els.find(function(e){var t=((e.innerText||'')+' '+(e.value||'')+' '+(e.getAttribute('aria-label')||'')).toLowerCase();return !e.disabled&&e.offsetParent!==null&&/(añadir|agregar|add to cart|add-to-cart|al carrito|comprar ahora)/.test(t);});if(!b)return JSON.stringify({ok:false});b.scrollIntoView({block:'center'});b.click();return JSON.stringify({ok:true,text:(b.innerText||b.value||'').trim().slice(0,80)});})()",
+      returnByValue: true
+    }, sid);
+    let clic = null;
+    try { clic = JSON.parse((evalRes && evalRes.result && evalRes.result.value) || "null"); } catch (e) {}
+    if (!clic || !clic.ok) return { ok: false, paso: "sin_boton", mensaje: "No encontré el botón de añadir en esa página (puede pedir sesión o mostrar un captcha).", urlFinal: objetivo };
+    await new Promise((r) => setTimeout(r, 2500));
+    const evalCarrito = await enviar("Runtime.evaluate", {
+      expression: "(function(){var a=document.querySelector('a[href*=\"/cart\"],a[href*=\"carrito\"],[data-testid*=cart i],header a[href*=\"basket\"]');var t=a?(a.innerText||a.getAttribute('aria-label')||'').trim().slice(0,80):'';return JSON.stringify({carrito:t,url:location.href});})()",
+      returnByValue: true
+    }, sid);
+    let carritoTxt = "", urlFinal = objetivo;
+    try { const cj = JSON.parse((evalCarrito && evalCarrito.result && evalCarrito.result.value) || "{}"); carritoTxt = cj.carrito || ""; urlFinal = cj.url || urlFinal; } catch (e) {}
+    return { ok: true, paso: "anadido", mensaje: "Botón pulsado: " + (clic.text || "añadir al carrito") + (carritoTxt ? " · Carrito: " + carritoTxt : ""), urlFinal };
+  } finally {
+    try { ws.close(); } catch (e) {}
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -868,6 +955,29 @@ export default {
         return resp;
       } catch (e) {
         return new Response("Error de TTS: " + e.message, { status: 502 });
+      }
+    }
+
+    // ── CARRITO AGENTE · POST /cart/add (Browser Run por CDP; apagado sin secretos) ──
+    if (url.pathname === "/cart/add") {
+      const originCart = request.headers.get("Origin") || "*";
+      const permitidoCart = ((env && env.VIERNES_ORIGIN) || (request.env && request.env.VIERNES_ORIGIN)) || "";
+      const okCart = !permitidoCart || permitidoCart.split(",").some((d) => d.trim() && originCart.includes(d.trim())) || originCart.includes("localhost") || originCart.includes("127.0.0.1");
+      const hCart = cors(originCart, okCart);
+      const jsonCart = (obj, status) => { hCart.set("Content-Type", "application/json"); return new Response(JSON.stringify(obj), { status: status || 200, headers: hCart }); };
+      if (request.method !== "POST") return jsonCart({ error: "Usa POST" }, 405);
+      if (!okCart) return jsonCart({ error: "Origen no autorizado" }, 403);
+      const cfToken = ((env && env.CF_API_TOKEN) || (request.env && request.env.CF_API_TOKEN) || "");
+      const cfAccount = ((env && env.CF_ACCOUNT_ID) || (request.env && request.env.CF_ACCOUNT_ID) || "");
+      if (!cfToken || !cfAccount) return jsonCart({ ok: false, paso: "no_configurado", mensaje: "Browser Run no configurado en el Worker (faltan CF_API_TOKEN/CF_ACCOUNT_ID)." }, 503);
+      let objetivo = "";
+      try { const b = await request.json(); objetivo = String((b && b.url) || "").trim().slice(0, 600); } catch (e) {}
+      if (!/^https:\/\//i.test(objetivo)) return jsonCart({ ok: false, paso: "error", mensaje: "Necesito una URL https del producto." }, 400);
+      try {
+        const res = await carritoNubeCDP(cfAccount, cfToken, objetivo);
+        return jsonCart(res, res.ok ? 200 : 502);
+      } catch (e) {
+        return jsonCart({ ok: false, paso: "error", mensaje: "Falló el navegador en la nube: " + ((e && e.message) || e) }, 502);
       }
     }
 

@@ -2,9 +2,16 @@
 
 Asistente de voz en español que **escucha de forma discreta**. Di **«VIERNES»** y la pregunta que quieras: responde en voz alta, recuerda lo que le cuentas y ejecuta tareas reales desde el navegador.
 
-🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.30>
+🌐 **En vivo (HTTPS):** <https://dansabio02.githubio/viernes-asistente/?v=16.31>
 
 Todo corre en un único `index.html`: la interfaz, el reconocimiento de voz, los comandos y las herramientas. No hay compilación ni servidor propio; solo el Worker que guarda las claves, genera la voz y emite tokens efímeros para Gemini Live.
+
+## ✨ Lo nuevo en v16.31
+
+- ☁️ **Carrito en la nube (Browser Run)**: nuevo endpoint `POST /cart/add` en el Worker que abre un navegador real en Cloudflare (CDP), navega a la URL del producto, localiza el botón «Añadir al carrito» por su texto y lo pulsa — como hace un agente con navegador. La herramienta `carrito_nube` del agente lo usa, y `agregar_carrito` lo intenta automáticamente cuando no hay enlace directo: **directo → nube → página/botón mágico**.
+- 🔐 **Apagado hasta que tú lo configures** (sin coste ni sorpresa): sin secretos responde `no_configurado` y Viernes sigue con el enlace directo o la página lista. Para activarlo: (1) activa **Browser Run** en tu cuenta de Cloudflare (el dashboard te dice si tu plan lo incluye), (2) crea un token API con permiso **Browser Run – Edit**, (3) añade los secretos `CF_ACCOUNT_ID` y `CF_API_TOKEN` al Worker (recomendado también `VIERNES_ORIGIN` con tu origen de GitHub Pages), y (4) redespliega `proxy-worker.js`. Esto incluye además los plazos de la v16.20.
+- ⚠️ **Límites honestos**: el navegador es anónimo y de centro de datos — las tiendas pueden pedir inicio de sesión o mostrar captchas (Amazon es especialmente agresivo), en cuyo caso Viernes lo dice y deja la página lista o el botón mágico. Nunca se piden tus contraseñas ni se paga nada automáticamente: el pago y los datos de envío quedan fuera, siempre en tus manos.
+- ✅ **Probado**: cadena directo→nube con el Worker simulado (añadido en la nube), respuesta honesta sin configurar, sintaxis de página y Worker verificada, y producción en v16.31 sin errores.
 
 ## ✨ Lo nuevo en v16.30
 

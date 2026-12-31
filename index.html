@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<meta name="viernes-version" content="16.30">
+<meta name="viernes-version" content="16.31">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>VIERNES · Asistente Personal</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -29,6 +29,10 @@ button,input,select,textarea{font-family:inherit}
 #starfield{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.14}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 38%,#0b0b0b 0%,#030303 46%,#000000 86%)}
 
+/* v16.31 · CARRITO EN LA NUBE: endpoint /cart/add en el Worker con Browser Run
+   (CDP): abre la página del producto en un navegador del servidor y pulsa el
+   botón de añadir; apagado sin CF_API_TOKEN/CF_ACCOUNT_ID (responde
+   no_configurado). La cadena del agente es directo → nube → página/botón mágico */
 /* v16.30 · CARRITO CON LO QUE SÍ SE PUEDE: agregar_carrito intenta el enlace
    directo de la tienda (permalinks /cart/ID:1 de Shopify y ?add-to-cart= de
    WooCommerce detectados leyendo la página) y si no existe abre la búsqueda o el
@@ -107,14 +111,14 @@ button,input,select,textarea{font-family:inherit}
 .reactor-core{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto;transition:transform .09s linear;-webkit-tap-highlight-color:transparent}
 .reactor-core:active{transform:scale(.97)}
 .reactor-core:focus-visible{outline:2px solid #ffffff;outline-offset:4px;border-radius:50%}
-/* v16.30: halo ambiental tras la cara, según el estado (estático, sin animar). */
+/* v16.31: halo ambiental tras la cara, según el estado (estático, sin animar). */
 .reactor-shell::before{content:"";position:absolute;inset:-22%;z-index:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.13) 0%,rgba(255,255,255,.05) 42%,transparent 68%);opacity:.55;transition:opacity .6s ease;pointer-events:none}
 body[data-state="listening"] .reactor-shell::before{opacity:.8}
 body[data-state="speaking"] .reactor-shell::before{opacity:1}
 body[data-state="thinking"] .reactor-shell::before{opacity:.45}
 body[data-state="error"] .reactor-shell::before{opacity:.3}
 .bot-level{position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(calc(1 + var(--lvl, 0) * .18));transition:transform .09s ease-out;will-change:transform;animation:botBob 4.4s ease-in-out infinite}
-/* v16.30 · SOLO CARA-PANTALLA estilo ARI: sin mascota ni cuerpo; únicamente
+/* v16.31 · SOLO CARA-PANTALLA estilo ARI: sin mascota ni cuerpo; únicamente
    ojos y boca de líneas blancas sobre negro que cambian de gesto por estado
    (arcos felices, ojos abiertos que miran, planos al pensar, tristes en
    error), con mirada, parpadeo doble, inclinación de cara y asentidos. */
@@ -221,7 +225,7 @@ body[data-state="error"] .clock-time{color:#bdbdbd;text-shadow:0 0 12px rgba(255
 .mic-btn.active .on{display:none}
 .mic-btn.active .off{display:block}
 .mic-btn:active{transform:translateX(-50%) scale(.9)}
-/* v16.30 · Revelado mágico: los controles aparecen en cascada con un gesto
+/* v16.31 · Revelado mágico: los controles aparecen en cascada con un gesto
    (puntero/tacto/tecla) y se desvanecen solos; el reloj también asoma cuando
    Viernes dice la hora. Por defecto solo se ven los ojos y la boca. */
 body.ui-show .clock-face,body.reloj-show .clock-face{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .35s ease,transform .35s ease,visibility 0s}
@@ -307,7 +311,7 @@ pre.out{background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15);border-
 /* UBICACIÓN / RUTAS */
 #locChip{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:130;font-family:'Orbitron',sans-serif;font-size:9px;letter-spacing:1.4px;color:#ededed;background:rgba(14,14,14,.78);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:6px 12px;backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:opacity .4s ease,visibility 0s .4s;pointer-events:none;max-width:86%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
 body.ui-show #locChip.show{opacity:.92;visibility:visible;transition:opacity .3s ease,visibility 0s}
-#locChip{display:none !important} /* v16.30: la ubicación ya no se muestra arriba (sigue en Ajustes) */
+#locChip{display:none !important} /* v16.31: la ubicación ya no se muestra arriba (sigue en Ajustes) */
 .place-card{position:fixed;bottom:238px;left:50%;transform:translateX(-50%);z-index:140;width:92%;max-width:440px;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(28,28,28,.96),rgba(10,10,10,.97));border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:12px 15px;text-decoration:none;color:#f2f2f2;box-shadow:0 10px 34px rgba(0,0,0,.6);backdrop-filter:blur(8px);animation:toastIn .3s ease}
 .place-card:active{transform:translateX(-50%) scale(.98)}
 .place-card .pc-ico{font-size:23px;line-height:1;flex:0 0 auto}
@@ -1058,7 +1062,7 @@ var _saveJsonWarned = false;
 function saveJSON(k, v){
   try{ localStorage.setItem(k, JSON.stringify(v)); }
   catch(e){
-    // v16.30: la cuota llena ya no pierde datos en silencio.
+    // v16.31: la cuota llena ya no pierde datos en silencio.
     if(!_saveJsonWarned){ _saveJsonWarned = true; try{ log("Almacenamiento lleno o bloqueado; los cambios recientes podrían no guardarse"); }catch(e2){} }
   }
 }
@@ -1213,7 +1217,7 @@ var DEFAULT_CFG = {
   seguimientoLive: true,
   liveThinking: false,
   liveModel: "gemini-3.8-live",
-  agenteProactivo: true, // v16.30: sugerencias proactivas del agente (lluvia, tareas vencidas) // v16.30: modelo por defecto (fallback automático a gemini-live-1 si no completa sesión) // v16.30: pensamiento profundo en Gemini Live, experimental y apagado por defecto
+  agenteProactivo: true, // v16.31: sugerencias proactivas del agente (lluvia, tareas vencidas) // v16.31: modelo por defecto (fallback automático a gemini-live-1 si no completa sesión) // v16.31: pensamiento profundo en Gemini Live, experimental y apagado por defecto
   autoLearn: true,
   performanceMode: "auto",
   autoRepair: true,
@@ -1244,7 +1248,7 @@ var DEFAULT_CFG = {
 };
 var cfg = loadJSON(CFG_KEY, {});
 Object.keys(DEFAULT_CFG).forEach(function(k){ if(cfg[k] === undefined) cfg[k] = DEFAULT_CFG[k]; });
-// v16.30: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
+// v16.31: el seguimiento de 12 s tras cada respuesta pasa a ser la norma (antes
 // la puerta se cerraba y la siguiente pregunta sin «Viernes» se ignoraba). Solo
 // se respeta un «cerrado» si el usuario lo eligió a propósito en Ajustes.
 if(!cfg.segUserSet) cfg.seguimientoLive = true;
@@ -1290,7 +1294,7 @@ var heardTimer = null;
 var _stateStagePrev = "__none__", _stateTextPrev = "__none__";
 function setState(stage, text){
   var st = stage || "idle";
-  // v16.30: sin escrituras DOM repetidas cuando nada cambió.
+  // v16.31: sin escrituras DOM repetidas cuando nada cambió.
   if(st === _stateStagePrev && (!text || text === _stateTextPrev)){
     if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
     return;
@@ -1302,7 +1306,7 @@ function setState(stage, text){
   if(typeof orbNivelAsegurar === "function") orbNivelAsegurar();
 }
 
-/* v16.30 · UI inmersiva: por defecto solo se ven los ojos y la boca. Los
+/* v16.31 · UI inmersiva: por defecto solo se ven los ojos y la boca. Los
    controles aparecen con un gesto (mover el puntero, tocar, cualquier tecla)
    y se desvanecen solos; el reloj asoma al revelarlo o cuando Viernes dice
    la hora. El chip del temporizador y el de llegada quedan visibles solo
@@ -1919,7 +1923,7 @@ function speak(texto, voz){
   var p;
   if(cfg.autoSpeak){
     var partes = splitText(texto, 280);
-    // v16.30: cada frase suena en cuanto llega su audio (las descargas van en
+    // v16.31: cada frase suena en cuanto llega su audio (las descargas van en
     // paralelo); antes se esperaba a que llegaran todas para oír la primera.
     var promesas = partes.map(function(parte){ return fetchEdge(parte, voz); });
     var tocado = false;
@@ -3452,7 +3456,7 @@ function commitHeard(text){
     lastHeardKey = key;
     lastHeardAt = now;
     lastCommitAt = now;
-    hidePlace(); // v16.30: la tarjeta anterior no se queda colgada entre temas
+    hidePlace(); // v16.31: la tarjeta anterior no se queda colgada entre temas
   }
 }
 
@@ -3631,7 +3635,7 @@ function vozCercaDeMi(){
   var suelo = Math.max(0.02, vad.noise || 0.02);
   var pico = vad.utt.peak || 0;
   var margen = pico - suelo;
-  return pico >= 0.05 && margen >= 0.025; // v16.30: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
+  return pico >= 0.05 && margen >= 0.025; // v16.31: margen más humano; hablar desde el sillón ya no cuenta como «lejos»
 }
 /* ¿La voz coincide con la huella grabada? true/false, o null si aún no hay
    muestras suficientes para decidir. Si no hay huella, no filtramos. */
@@ -4042,7 +4046,7 @@ function pintarHora(hm){
     }
     clockHMBox = box;
   }
-  // v16.30: solo escribo las celdas cuyo dígito cambió.
+  // v16.31: solo escribo las celdas cuyo dígito cambió.
   for(var j = 0; j < 5; j++){
     if(j === 2) continue;
     var ch = hm.charAt(j) || "";
@@ -4124,7 +4128,7 @@ function parseWhen(n){
     return null;
   }
   if(/tarde|noche|pm/.test(marc) && hh < 12) hh += 12;
-  if(/manana|madrugada|noche|am/.test(marc) && hh === 12) hh = 0; // v16.30: «12 de la noche» es medianoche, no mediodía
+  if(/manana|madrugada|noche|am/.test(marc) && hh === 12) hh = 0; // v16.31: «12 de la noche» es medianoche, no mediodía
   if(hh > 23) hh = hh % 24;
   if(mm > 59) mm = 0;
   var d = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()+dia, hh, mm, 0, 0);
@@ -4176,7 +4180,7 @@ function checkReminders(){
 }
 
 /* ─────────────────────────── UBICACIÓN, CLIMA Y RUTAS ─────────────────────────── */
-/* v16.30 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
+/* v16.31 · Presupuesto corto: geolocalización, nombre del lugar, clima y mapas
    tienen topes estrictos para responder dentro del puente de Gemini Live y no
    encadenar esperas cuando Windows o el navegador tardan en localizar. */
 var LOC_KEY = "viernes_loc_v11";
@@ -4250,7 +4254,7 @@ function getCoords(force){
         at: Date.now()
       });
       if(!loc || loc.lat == null || movido){
-        // v16.30: si cambiamos de zona, el nombre anterior ya no sirve.
+        // v16.31: si cambiamos de zona, el nombre anterior ya no sirve.
         delete nuevo.place;
         delete nuevo.placeAt;
       }
@@ -4328,7 +4332,7 @@ function reverseGeo(lat, lon){
 function ipLocate(){
   if(ipCache && Date.now() - ipCache.at < 10 * 60000) return Promise.resolve(ipCache.data);
   if(ipPending) return ipPending;
-  // v16.30: cadena de dos proveedores. Si BigDataCloud está bloqueado o llega
+  // v16.31: cadena de dos proveedores. Si BigDataCloud está bloqueado o llega
   // a su límite desde la red del usuario, ipwho.is sostiene la reserva por IP
   // en vez de dejar el clima sin ubicación aproximada.
   ipPending = ipBigDataCloud().catch(function(){ return ipWhoIs(); }).then(function(data){
@@ -4394,7 +4398,7 @@ function withLoc(force, opts){
   }
   var tIp = null;
   if(opts.usarUltima){
-    // v16.30: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
+    // v16.31: si la geolocalización tarda, adelanto la reserva por IP en paralelo.
     tIp = setTimeout(function(){ ipLista().catch(function(){}); }, LOC_IP_ESPECULA_MS);
   }
   function limpiarIp(){ if(tIp){ clearTimeout(tIp); tIp = null; } }
@@ -4610,7 +4614,7 @@ function nearbyPlaces(lat, lon, selector, max, term){
         return j;
       });
   }
-  // v16.30: los espejos se consultan a la vez y gana el primero que responde;
+  // v16.31: los espejos se consultan a la vez y gana el primero que responde;
   // antes se probaban en serie y podían sumar casi un minuto de espera.
   function carrera(){
     return new Promise(function(resolve, reject){
@@ -4672,7 +4676,7 @@ function showPlace(titulo, subtitulo, url, icono){
   el.href = url || "#";
   el.classList.remove("hidden");
   clearTimeout(placeTimer);
-  placeTimer = setTimeout(hidePlace, 15000); // v16.30: antes 90 s y se quedaba «colgada» en pantalla
+  placeTimer = setTimeout(hidePlace, 15000); // v16.31: antes 90 s y se quedaba «colgada» en pantalla
 }
 
 function hidePlace(){
@@ -4698,7 +4702,7 @@ function whereAmI(){
   });
 }
 
-/* v16.30 · Base rápida para el clima en frío: geolocalización y reserva por IP
+/* v16.31 · Base rápida para el clima en frío: geolocalización y reserva por IP
    salen a la vez; si la geolocalización no contesta en el plazo, se responde con
    la IP (o la ubicación guardada) y la geolocalización sigue en segundo plano
    para guardar las coordenadas cuando llegue. Antes se esperaba a que Windows
@@ -4738,7 +4742,7 @@ function weatherNow(){
   var ahora = Date.now();
   var base;
   if(loc && loc.lat != null && ahora - (loc.at || 0) < LOC_CLIMA_UBICACION_MS){
-    /* v16.30: con una ubicación guardada reciente respondemos al instante;
+    /* v16.31: con una ubicación guardada reciente respondemos al instante;
        si tiene más de 5 min, se refresca en segundo plano para la próxima. */
     var edadMin = Math.max(0, Math.round((ahora - (loc.at || 0)) / 60000));
     base = Promise.resolve({
@@ -4803,7 +4807,7 @@ function nearbyNow(n){
   setState("thinking", "Buscando cerca de ti…");
   return withLoc(false, { sinLugar:true }).then(function(l){
     var max = sel === POI_SEL.general ? 7 : 5;
-    // v16.30: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
+    // v16.31: el nombre de la ciudad se resuelve en paralelo con los sitios cercanos.
     return Promise.all([
       nearbyPlaces(l.lat, l.lon, sel, max, term),
       lugarParalelo(l)
@@ -5476,14 +5480,14 @@ function editarPerfilDato(id){
   f.entry.text = nuevo.slice(0,220);
   f.entry.key = perfilClave(nuevo);
   f.entry.t = Date.now();
-  savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
   toast("Perfil actualizado.", "ok");
 }
 function borrarPerfilDato(id){
   var f = buscarPerfilDato(id);
   if(!f) return;
   perfil[f.cat].splice(f.index, 1);
-  savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
   toast("Dato borrado del perfil.", "ok");
 }
 function borrarPerfilSilencioso(){
@@ -5495,7 +5499,7 @@ function borrarPerfil(){
   if(!total) return "Tu perfil ya está vacío.";
   return pedirConfirmacion("¿Borrar los " + total + " datos de tu perfil profundo?", function(){
     borrarPerfilSilencioso();
-    savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+    savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
     return "Lista, borré todo lo que había aprendido de ti.";
   });
 }
@@ -5509,7 +5513,7 @@ function olvidarDelPerfil(query){
       return !words.every(function(w){ return b.indexOf(w) >= 0; });
     });
   });
-  savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+  savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
   return antes - perfilCount();
 }
 
@@ -5546,7 +5550,7 @@ function showPerfilCard(){
       }},
       { label:"Borrar perfil", alt:true, onClick:function(){
         if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
-        borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+        borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
         hideToolCard(); toast("Perfil borrado.", "ok", 3000);
       } }
     ]
@@ -5729,7 +5733,7 @@ function aprenderDeTexto(texto){
     });
   });
   if(added){
-    savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+    savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
     log("Perfil: " + added + " dato(s) nuevos");
   }
   programarConsolidacion();
@@ -5784,7 +5788,7 @@ function consolidarPerfil(manual){
       if(r && !r.dup) added++;
     });
     if(added){
-      savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+      savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
       log("Perfil: consolidación +" + added + " dato(s)");
     }
     if(manual && !added) log("Perfil: consolidación sin datos nuevos");
@@ -6581,7 +6585,7 @@ function agendaContexto(){
   }).join("\n").slice(0, 900);
 }
 function vidaContexto(){
-  // v16.30: sin repetir lo que agendaContexto() y tasksContext() ya incluyen.
+  // v16.31: sin repetir lo que agendaContexto() y tasksContext() ya incluyen.
   var partes = [];
   var cumples = cumplesProximos(30);
   if(cumples.length) partes.push("Cumpleaños próximos: " + cumples.slice(0,5).map(function(c){ return c.name + " en " + c.days + " días (" + cumpleTexto(c.birthday) + ")"; }).join("; ") + ".");
@@ -6847,7 +6851,7 @@ function releaseWakeLock(){
   if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
 }
 function updateLiveBar(){
-  // v16.30: si nada visible cambió, no reescribo el DOM (se llama muy seguido).
+  // v16.31: si nada visible cambió, no reescribo el DOM (se llama muy seguido).
   var firmaBar = [onHold ? 1 : 0, trMode ? trMode.target : "", can("camera") ? 1 : 0, can("screen") ? 1 : 0,
     (typeof arrival !== "undefined" && arrival && arrival.active) ? 1 : 0,
     (typeof arrival !== "undefined" && arrival && arrival.starting) ? 1 : 0,
@@ -7006,7 +7010,7 @@ function updateTimerChip(){
     return;
   }
   timerChipPrev = firma;
-  // v16.30: reutilizo los nodos del chip; solo actualizo el texto que cambió.
+  // v16.31: reutilizo los nodos del chip; solo actualizo el texto que cambió.
   if(!timerChipEls || timerChipEls.b.parentNode !== el || timerChipEls.span.parentNode !== el){
     el.textContent = "";
     var b = document.createElement("b");
@@ -7048,7 +7052,7 @@ function fireTimer(t){
     }
   }catch(e){}
   var texto = "Temporizador terminado" + (t.label && t.label !== "Temporizador" ? ": " + t.label : "") + ".";
-  // v16.30: si hay un puente de voz en curso, el aviso no secuestra su respuesta.
+  // v16.31: si hay un puente de voz en curso, el aviso no secuestra su respuesta.
   if(puenteVoz && puenteVoz.active){ log("Temporizador terminado durante una consulta de voz; aviso solo en pantalla"); }
   else if(typeof decir === "function") decir(texto); else speak(texto);
 }
@@ -7676,7 +7680,7 @@ function datosComando(t, n){
       lastUndo = { type:"facts-all", items:facts.slice() };
       facts = [];
       if(typeof borrarPerfilSilencioso === "function") borrarPerfilSilencioso();
-      saveFacts(); savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+      saveFacts(); savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
       return "Lista, olvidé todos tus datos personales.";
     });
   }
@@ -8748,7 +8752,7 @@ function ayudaResumen(){
 }
 function showAyudaCard(){
   showToolCard({
-    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.30",
+    icon:"🧭", title:"QUÉ PUEDO HACER", sub:"Comandos de voz de Viernes v16.31",
     list:[
       "«Autoanalízate» · «revisa qué pasa» · «por qué no escuchas» · «estás lenta» · «solo diagnostica»",
       "«Soluciona los problemas» · «arréglalo» · «optimiza tu rendimiento» · «modo ahorro» · «cómo va tu rendimiento»",
@@ -8811,7 +8815,7 @@ function compartirUltimo(){
   });
 }
 
-/* ── MODO AGENTE (v16.30): tareas de varios pasos con herramientas ─────────
+/* ── MODO AGENTE (v16.31): tareas de varios pasos con herramientas ─────────
    Viernes deja de responder una sola cosa por turno: con «agente, …» o
    «encárgate de …» entra en un bucle ReAct (razona → usa una herramienta →
    observa el resultado) con solo herramientas locales seguras (nada
@@ -8827,6 +8831,30 @@ function agenteTarjeta(objetivo, pasos, finalTxt){
     if(finalTxt) lista.push("— " + finalTxt);
     showToolCard({ icon:"🤖", title:"AGENTE", sub:String(objetivo || "").slice(0, 120), list: lista.slice(-8) });
   }catch(e){}
+}
+/* v16.31 · Navegador en la nube (Worker /cart/add por CDP): pulsa el botón de
+   añadir al carrito en el navegador del servidor. Si el Worker no está
+   configurado (sin secretos de Cloudflare), responde no_configurado y el
+   agente sigue con el enlace directo o la página lista. */
+function carritoNubePost(url){
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var tmo = ctrl ? setTimeout(function(){ try{ ctrl.abort(); }catch(e){} }, 70000) : null;
+  return fetch(proxyBase() + "/cart/add", {
+    method:"POST", headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ url: url }), cache:"no-store",
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    return r.json().catch(function(){ return {}; }).then(function(j){ return { status:r.status, j:j || {} }; });
+  }).then(function(res){
+    if(tmo) clearTimeout(tmo);
+    var j = res.j || {};
+    if(j.ok) return { ok:true, mensaje: String(j.mensaje || "Producto añadido al carrito en la nube.") };
+    if(j.paso === "no_configurado") return { ok:false, mensaje:"El navegador en la nube no está configurado en el servidor (faltan CF_API_TOKEN/CF_ACCOUNT_ID en el Worker)." };
+    return { ok:false, mensaje: String(j.mensaje || j.error || ("HTTP " + res.status)) };
+  }).catch(function(e){
+    if(tmo) clearTimeout(tmo);
+    return { ok:false, mensaje:"La nube del carrito no respondió (" + ((e && e.message) || e) + ")." };
+  });
 }
 function agenteHerramienta(nombre, args){
   args = args || {};
@@ -8882,7 +8910,7 @@ function agenteHerramienta(nombre, args){
   if(nombre === "abrir_pagina"){
     var dest = txt(args.destino || args.url, 300).trim();
     if(dest.length < 2) return Promise.resolve("Dime qué página abro.");
-    // v16.30: relleno de peticiones parafraseadas fuera («…para el usuario», «la página de …»).
+    // v16.31: relleno de peticiones parafraseadas fuera («…para el usuario», «la página de …»).
     dest = dest.replace(/\s+para (el|la) usuario$/i, "").replace(/^(la|el|los|las|una|un)\s+(p[aá]gina|sitio|web|enlace|link)\s+(de\s+)?/i, "").trim() || dest;
     var nd = norm(dest);
     var mlM = nd.match(/^(?:en\s+)?(?:mercado libre|mercadolibre)\s+(.+)$/);
@@ -8997,8 +9025,23 @@ function agenteHerramienta(nombre, args){
         abrirDestino(addUrl);
         return "Listo: abrí el enlace directo de carrito de esa tienda (" + addUrl + "). Al abrirse, el producto entra al carrito sin buscar el botón.";
       }
+      if(esUrlProducto){
+        return carritoNubePost(candidata).then(function(resNube){
+          if(resNube && resNube.ok) return "Listo: añadí el producto al carrito en el navegador en la nube. " + resNube.mensaje;
+          abrirDestino(candidata);
+          return "No pude añadirlo automáticamente (" + ((resNube && resNube.mensaje) || "sin detalle") + "). Te dejé la página lista: " + candidata + ". Ahí tocas «Añadir al carrito»; o instala el botón mágico (di «agente, instala el botón del carrito»).";
+        });
+      }
       abrirDestino(candidata);
-      return "Esta tienda no permite añadir desde fuera (el navegador bloquea tocar páginas ajenas: ningún agente web puede hacerlo). Te dejé lista la página: " + candidata + ". Ahí tocas «Añadir al carrito»; y si quieres, di «agente, instala el botón del carrito» y con un toque tuyo en la página se añadirá solo.";
+      return "Esta tienda no permite añadir desde fuera (el navegador bloquea tocar páginas ajenas: ningún agente web puede hacerlo). Te dejé lista la búsqueda: " + candidata + ". Ahí tocas el producto y «Añadir al carrito»; o instala el botón mágico (di «agente, instala el botón del carrito»).";
+    });
+  }
+  if(nombre === "carrito_nube"){
+    var cu = txt(args.url, 600).trim();
+    if(!/^https:\/\//i.test(cu)) return Promise.resolve("Necesito la URL https del producto para el carrito en la nube.");
+    return carritoNubePost(cu).then(function(resNube){
+      if(resNube && resNube.ok) return "Listo: añadí el producto al carrito en el navegador en la nube. " + resNube.mensaje;
+      return "No pude añadirlo en la nube (" + ((resNube && resNube.mensaje) || "sin detalle") + ").";
     });
   }
   if(nombre === "boton_carrito"){
@@ -9037,10 +9080,10 @@ function agenteEjecutar(objetivo){
     "Responde SOLO con JSON válido, sin markdown ni texto extra:\n" +
     "{\"type\":\"tool\",\"name\":\"<herramienta>\",\"args\":{...}} para usar una herramienta, o\n" +
     "{\"type\":\"final\",\"text\":\"<respuesta breve y natural para hablar en voz alta>\"} para terminar.\n" +
-    "Herramientas: agenda_hoy{} | agenda_semana{} | listar_tareas{} | crear_tarea{texto,cuando?} | crear_recordatorio{texto,cuando} | crear_nota{texto} | crear_evento{texto,cuando} | completar_tarea{numero|texto} | clima{} | buscar{consulta} | abrir_pagina{destino} | leer_pagina{url} | copiar{texto} | compartir{texto} | descargar{url,nombre} | imagen{prompt} | camara{pregunta} | agregar_carrito{tienda,producto,url} | boton_carrito{} | temporizador{minutos,etiqueta}.\n" +
+    "Herramientas: agenda_hoy{} | agenda_semana{} | listar_tareas{} | crear_tarea{texto,cuando?} | crear_recordatorio{texto,cuando} | crear_nota{texto} | crear_evento{texto,cuando} | completar_tarea{numero|texto} | clima{} | buscar{consulta} | abrir_pagina{destino} | leer_pagina{url} | copiar{texto} | compartir{texto} | descargar{url,nombre} | imagen{prompt} | camara{pregunta} | agregar_carrito{tienda,producto,url} | boton_carrito{} | carrito_nube{url} | temporizador{minutos,etiqueta}.\n" +
     "Para abrir sitios o buscar en ellos usa abrir_pagina (deja el enlace en una tarjeta); para leer el contenido de una URL usa leer_pagina; encadena varios pasos cuando haga falta (buscar → abrir → leer → resumir) y termina con type final.\n" +
     "No puedes añadir productos al carrito ni pagar dentro de las tiendas (son páginas ajenas con la sesión del usuario): abre la búsqueda o la página del producto con abrir_pagina y en el texto final di qué enlace quedó listo para que lo toque.\n" +
-    "Para carritos usa agregar_carrito{tienda,producto,url}: intenta el enlace directo de la tienda cuando exista; si no, abre la búsqueda/página y ofrece boton_carrito.\n" +
+    "Para carritos usa agregar_carrito{tienda,producto,url}: intenta el enlace directo de la tienda cuando exista; si no, usa carrito_nube{url} (navegador en la nube) y como último recurso abre la búsqueda/página y ofrece boton_carrito.\n" +
     "Usa UNA herramienta por paso. No inventes resultados: decide el siguiente paso solo con lo que devuelvan las herramientas. Termina con type final en cuanto tengas todo; resume lo hecho en el texto final.\n" +
     "Fecha y hora: " + fechaTexto(new Date()) + ", " + horaTexto(new Date()) + "." + locContext();
   var msgs = [
@@ -9154,14 +9197,14 @@ function toolIntent(texto){
   var cmdDiag = autoDiagComando(t, n);
   if(cmdDiag) return cmdDiag;
 
-  /* v16.30 · Modo agente: tareas de varios pasos («agente, …», «encárgate de …»). */
+  /* v16.31 · Modo agente: tareas de varios pasos («agente, …», «encárgate de …»). */
   var agM = t.match(/^(?:agente|actúa como agente|actua como agente|encárgate de|encargate de|modo agente)\b[:\s,]*(.+)$/i);
   if(agM && agM[1]) return agenteEjecutar(agM[1].trim());
   if(/^(?:agente|actúa como agente|actua como agente|encárgate de|encargate de|modo agente)\b[:\s,]*$/i.test(t)){
     return "Dime qué quieres que haga como agente, por ejemplo: «agente, revisa mi agenda de hoy, crea lo que falte y avísame del clima».";
   }
 
-  /* v16.30 · Carrito por voz: «agrega X al carrito» va directo a la herramienta. */
+  /* v16.31 · Carrito por voz: «agrega X al carrito» va directo a la herramienta. */
   var cartM = t.match(/^(?:agrega|añade|agregar|anadir|pon|mete)\s+(.+?)\s+al\s+carrito\b/i)
     || t.match(/^(?:agrega|añade|agregar|anadir)\s+al\s+carrito\s+(?:el|la|los|las|un|una)?\s*(.+)$/i);
   if(cartM && cartM[1]) return agenteHerramienta("agregar_carrito", { producto: cartM[1].trim() });
@@ -9275,7 +9318,7 @@ function toolIntent(texto){
   var ma;
   if((ma = t.match(/^(?:abre|abrir|entra a|entra en|ve a|llévame a|llevame a|navega a)\s+(.+)$/i))){
     var target = ma[1].trim();
-    // v16.30: peticiones parafraseadas («abre la página de YouTube para el usuario»):
+    // v16.31: peticiones parafraseadas («abre la página de YouTube para el usuario»):
     // se limpia el relleno y se busca un sitio conocido en cualquier posición.
     var limpioAbre = target
       .replace(/\s+para (el|la) usuario$/i, "")
@@ -9330,7 +9373,7 @@ function toolsTest(){
   var out = [];
   var el = $("testOut");
   function add(s){ out.push(s); if(el) el.textContent = out.join("\n"); }
-  add("VIERNES v16.30 · herramientas · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.31 · herramientas · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto());
   add("Notas: " + notes.length + " · Tareas: " + tasks.length + " · Datos: " + facts.length);
   add("Resumen programado: " + (brief.enabled ? briefHoraBonita(brief.time) : "desactivado"));
@@ -9560,7 +9603,7 @@ function wireTools(){
   if($("btnClearProfile")) $("btnClearProfile").addEventListener("click", function(){
     if(!perfilCount()){ toast("Tu perfil ya está vacío.", "warn"); return; }
     if(!window.confirm("¿Borrar todo el perfil que he aprendido de ti?")) return;
-    borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.30: renderDataCounts ya redibuja el perfil (sin doble render)
+    borrarPerfilSilencioso(); savePerfil(); renderDataCounts(); // v16.31: renderDataCounts ya redibuja el perfil (sin doble render)
     toast("Perfil borrado.", "ok");
   });
   if($("btnSeeProfile2")) $("btnSeeProfile2").addEventListener("click", function(){ cerrarConfig(); showPerfilCard(); });
@@ -9714,7 +9757,7 @@ function pickEffort(texto){
   var mate = /\b\d+\s*[\+\-\*\/x]\s*\d+\b|\bpor ciento\b|\bpromedio\b|\binteres(es)?\b|\bdescuento\b/.test(n);
   if(!analitico && !mate && !opinion && largo <= 180) return (necesitaWeb(texto) || /\b(que|cual|cuando|donde|como|quien|cuanto)\b/.test(n)) ? "medium" : "low";
   var profundo = largo > 340 || /\b(compara|estrategia|consecuencia|calcula|resuelve|analiza)\b/.test(n);
-  return "high"; // v16.30: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
+  return "high"; // v16.31: lo que llega hasta aquí pide análisis, opinión o cálculo; se razona a fondo
 }
 
 /* Groq acepta low | medium | high. «extremo» usa el máximo real (high)
@@ -9899,7 +9942,7 @@ function askBrainClassic(texto){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     brainCtrl = ctrl;
     var timer = setTimeout(function(){ if(ctrl){ try{ ctrl.abort(); }catch(e){} } }, 40000);
-    // v16.30: si este turno nació dentro del puente de Gemini Live y el puente
+    // v16.31: si este turno nació dentro del puente de Gemini Live y el puente
     // ya venció o se canceló, la respuesta tardía no debe sonar en voz alta.
     var enPuente = !!(puenteVoz && puenteVoz.active);
     function decirSeguro(t){
@@ -9976,7 +10019,7 @@ function onUtterance(texto){
   if(t.length < 2) return false;
   log("Oído: " + t);
   if(estaOcupada()){
-    // v16.30: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
+    // v16.31: si solo quedó el cartel de «pensando» (sin voz, sin cerebro y sin
     // streaming activo) durante más de 20 s, es un cuelgue falso: recupero el
     // estado y atiendo la frase en vez de ignorarla en silencio.
     var atascada = document.body.getAttribute("data-state") === "thinking" && !speaking && !brainCtrl &&
@@ -10194,7 +10237,7 @@ function selfTest(){
     out.push(s);
     if(el) el.textContent = out.join("\n");
   }
-  add("VIERNES v16.30 · " + new Date().toLocaleString("es-MX"));
+  add("VIERNES v16.31 · " + new Date().toLocaleString("es-MX"));
   add("Rendimiento: " + perfEstadoTexto() + " · autorreparación: " + (cfg.autoRepair !== false ? "activa" : "desactivada"));
   add("Autoanálisis: usa la pestaña «Autoanálisis y autorreparación» o di «Viernes, autoanalízate».");
   add("HTTPS: " + (location.protocol === "https:" ? "sí" : "NO (el micrófono puede fallar)"));
@@ -10347,11 +10390,11 @@ function wire(){
     }
     if(speaking){ stopSpeaking(); toast("Voz detenida.", "warn", 1800); }
   });
-  // v16.30: el orbe también se puede activar con Enter/Espacio por teclado.
+  // v16.31: el orbe también se puede activar con Enter/Espacio por teclado.
   $("orbStage").addEventListener("keydown", function(e){
     if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("orbStage").click(); }
   });
-  // v16.30: pensamiento profundo experimental en Gemini Live (apagado por defecto).
+  // v16.31: pensamiento profundo experimental en Gemini Live (apagado por defecto).
   if($("setLiveThinking")) $("setLiveThinking").addEventListener("change", function(){
     cfg.liveThinking = !!this.checked;
     gLiveThinkingFallos = 0;
@@ -10362,7 +10405,7 @@ function wire(){
       toast("Probando el pensamiento profundo: si Gemini lo rechaza 3 veces, se desactivará solo.", "warn", 5000);
     }
   });
-  // v16.30: cambio de modelo de Gemini Live con reconexión inmediata.
+  // v16.31: cambio de modelo de Gemini Live con reconexión inmediata.
   if($("setLiveModel")) $("setLiveModel").addEventListener("change", function(){
     cfg.liveModel = this.value;
     GEMINI_LIVE_MODEL = this.value;
@@ -10752,7 +10795,7 @@ var AUTO_DIAG_VIGILANCIA = {
 /* ── Comandos de voz del autoanálisis ─────────────────────────────────── */
 function autoDiagAyuda(){
   showToolCard({
-    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.30",
+    icon:"🩺", title:"AUTOANÁLISIS", sub:"Comandos de voz · Viernes v16.31",
     list:[
       "«Autoanalízate» · «autodiagnóstico» · «revisa qué pasa» · «verifica qué sucede»",
       "«Por qué no escuchas» · «estás lenta» · «qué te pasa» · «revisa tu estado»",
@@ -10963,7 +11006,7 @@ function autoDiagRecolectar(opts){
     }
     var hw = perf.hw || perfHardware();
     return {
-      version:"16.30", at:ahora,
+      version:"16.31", at:ahora,
       fps: perf.fps, jank: perf.jank, medicion: perf.medicion,
       fpsReciente: !!(perf.medicion && ahora - perf.ultimaMedicion < 8000),
       memoria: mem,
@@ -11241,7 +11284,7 @@ function autoDiagResumen(d, opts){
 function autoDiagTextoPlano(d, opts){
   opts = opts || {};
   var L = [];
-  L.push("VIERNES v16.30 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
+  L.push("VIERNES v16.31 · autoanálisis · " + new Date(d.at).toLocaleString("es-MX"));
   L.push("Rendimiento: " + d.perf.estadoTexto + " · FPS " + (d.medicion ? d.fps : "sin medir") + " · fluidez " + (d.medicion ? Math.max(0, Math.round((1 - d.jank) * 100)) + "%" : "—"));
   var hw = d.perf.hw || {};
   L.push("Hardware: " + (hw.nucleos ? hw.nucleos + " núcleos" : "núcleos n/d") + " · memoria equipo " + (hw.memoria ? hw.memoria + " GB" : "n/d") + " · ahorro de datos: " + (hw.saveData ? "sí" : "no") + " · movimiento reducido: " + (d.perf.reducido ? "sí" : "no"));
@@ -11311,7 +11354,7 @@ function autoDiagMostrar(d, opts){
   showToolCard({
     icon: (d.pendientes && d.pendientes.length) ? "🩺" : "✅",
     title: "AUTOANÁLISIS",
-    sub: "VIERNES v16.30 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
+    sub: "VIERNES v16.31 · " + (d.reparar ? "diagnóstico y autorreparación" : "solo diagnóstico"),
     body: d.resumen,
     list: items.slice(0, 9)
   });
@@ -13192,7 +13235,7 @@ function initLlegada(){
    token, pide un token nuevo con backoff y reanuda la sesión sin límite de
    intentos: nunca cambia al motor clásico de Viernes.
    ══════════════════════════════════════════════════════════════════════════ */
-var GEMINI_LIVE_MODEL = cfg.liveModel || "gemini-3.8-live"; // v16.30: 3.8 Live por defecto, con fallback automático
+var GEMINI_LIVE_MODEL = cfg.liveModel || "gemini-3.8-live"; // v16.31: 3.8 Live por defecto, con fallback automático
 var GEMINI_LIVE_WS = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained";
 
 /* Puente silencioso: Gemini pide algo → el cerebro de Viernes lo resuelve sin
@@ -13284,7 +13327,7 @@ function gLiveSystemPrompt(){
 }
 
 /* ── Configuración de la sesión (setup) ──────────────────────────────── */
-/* v16.30 · Red de seguridad del pensamiento profundo: si el servidor rechaza
+/* v16.31 · Red de seguridad del pensamiento profundo: si el servidor rechaza
    la configuración con thinking 3 veces seguidas, se apaga solo (y se avisa);
    un setupComplete correcto resetea el contador. */
 var gLiveThinkingFallos = 0;
@@ -13301,7 +13344,7 @@ function gLiveThinkingRevertir(motivo){
     toast("El pensamiento profundo de Gemini Live fue rechazado 3 veces; lo desactivé solo y Viernes sigue como antes.", "warn", 7000);
   }
 }
-/* v16.30 · Fallback de modelo: si el modelo elegido no completa la sesión 3
+/* v16.31 · Fallback de modelo: si el modelo elegido no completa la sesión 3
    veces seguidas (rechazo de configuración o cierre antes de setupComplete),
    se vuelve solo a gemini-live-1, que es el modelo clásico probado. */
 var gLiveModeloFallos = 0;
@@ -13357,7 +13400,7 @@ function gLiveSetup(handle){
         functionDeclarations: [{
           name: "consultar_asistente",
           description: "Ejecuta en Viernes una petición del usuario que necesita sus datos o acciones reales: agenda, citas, recordatorios, alarmas, temporizadores, listas, tareas, notas, memoria, perfil, cumpleaños, clima, ubicación, lugares cercanos, rutas, noticias, búsqueda web, abrir apps o sitios, cámara, visión, traducir o cualquier otra capacidad de Viernes. Devuelve el resultado real en texto para que lo digas con tus palabras.",
-          behavior: (GEMINI_LIVE_MODEL === "gemini-3.8-live-extended-thinking") ? "NON_BLOCKING" : "BLOCKING", // v16.30: el extended no acepta BLOCKING
+          behavior: (GEMINI_LIVE_MODEL === "gemini-3.8-live-extended-thinking") ? "NON_BLOCKING" : "BLOCKING", // v16.31: el extended no acepta BLOCKING
           parameters: {
             type: "OBJECT",
             properties: {
@@ -13457,7 +13500,7 @@ function puenteCerrar(texto){
 }
 function puenteCancelar(motivo, ignorarMs){
   if(!puenteVoz.active) return;
-  // v16.30: invalida promesas pendientes del turno para que no respondan tarde.
+  // v16.31: invalida promesas pendientes del turno para que no respondan tarde.
   turnSeq++;
   try{
     if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -13531,10 +13574,10 @@ function puenteSilencioso(peticion){
     puenteVoz.active = true;
     puenteVoz.t0 = Date.now();
     puenteVoz.cerrar = acabar;
-    var vigiaMs = /^(agente|actúa como agente|actua como agente|encárgate de|encargate de|modo agente)\b/i.test(texto) ? 60000 : 18000; // v16.30: el agente trabaja por pasos
+    var vigiaMs = /^(agente|actúa como agente|actua como agente|encárgate de|encargate de|modo agente)\b/i.test(texto) ? 60000 : 18000; // v16.31: el agente trabaja por pasos
     puenteVoz.vigia = setTimeout(function(){
       log("Puente silencioso: tiempo agotado (" + texto.slice(0, 80) + ")");
-      // v16.30: el turno vence; cualquier respuesta tardía se descarta.
+      // v16.31: el turno vence; cualquier respuesta tardía se descarta.
       turnSeq++;
       try{
         if(typeof brainCtrl !== "undefined" && brainCtrl){
@@ -14831,7 +14874,7 @@ function gLiveRecibir(gen, txt){
     gLive.salidaTexto = (gLive.salidaTexto || "") + sc.outputTranscription.text;
     gLive.ultimaSalida = String(gLive.salidaTexto).trim().slice(-1200);
     gLive.ultimaSalidaAt = Date.now();
-    siEsHora(gLive.salidaTexto); // v16.30: si Gemini Live dice la hora sin herramienta, el reloj asoma igual
+    siEsHora(gLive.salidaTexto); // v16.31: si Gemini Live dice la hora sin herramienta, el reloj asoma igual
     setCaption(gLive.salidaTexto.slice(-360));
   }
   if(sc.inputTranscription && sc.inputTranscription.text){
@@ -15343,7 +15386,7 @@ function init(){
   renderDataCounts();
   tickTimers();
   tickClock();
-  // v16.30: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
+  // v16.31: un solo latido de 1 s para reloj, temporizadores, recordatorios y resumen.
   setInterval(tickSegundo, 1000);
   // v16.7: rendimiento sostenible antes del campo de estrellas (decide si se pinta).
   perfIniciar();
@@ -15377,13 +15420,13 @@ function init(){
   updateLocStatus();
   setState("idle", "Toca el micrófono para empezar");
   mostrarUI(5000);
-  // v16.30: si quedó un trabajo de agente a medias, avisa una vez para retomarlo.
+  // v16.31: si quedó un trabajo de agente a medias, avisa una vez para retomarlo.
   try{
     var pendAg = agentGoals.filter(function(g){ return g.estado === "en curso"; });
     if(pendAg.length) setTimeout(function(){ toast("Agente: dejaste a medias «" + String(pendAg[0].objetivo).slice(0, 60) + "». Di «agente, sigue con eso» para retomarlo.", "warn", 9000); }, 4000);
-  }catch(e){} // v16.30: se enseñan los controles una vez; luego manda la cara
+  }catch(e){} // v16.31: se enseñan los controles una vez; luego manda la cara
   orbNivelAsegurar();
-  log("VIERNES v16.30 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
+  log("VIERNES v16.31 iniciado · motor vivo: Gemini Live 1 / " + (cfg.geminiVoice || "Aoede") + " (único motor) · streaming: " + (cfg.streaming ? "sí" : "no") + " · rendimiento: " + perfEstadoTexto() + " · escucha: " + (cfg.escuchaDiscreta !== false ? "discreta" : "continua") + " · seguimiento: " + (cfg.seguimientoLive === true ? "12 s" : "cerrado") + " · huella: " + (cfg.voiceGate && cfg.voiceProfile ? "activa" : "inactiva") + " · proxy: " + proxyBase());
   if(typeof gLiveEstadoWorker === "function") gLiveEstadoWorker();
 }
 
